@@ -6,7 +6,7 @@ import { classes, exams, sections } from '@/db/schema';
 import { SiteFrame } from '@/components/SiteFrame';
 import { bn } from '@/lib/format';
 import { instBase } from '@/lib/paths';
-import { classResults } from '@/lib/results';
+import { classResults, type StudentResult } from '@/lib/results';
 import { getInstitution } from '@/lib/tenant';
 import { term } from '@/lib/terms';
 
@@ -28,7 +28,7 @@ export default async function PublicResults({ params, searchParams }: {
   ]);
 
   let result: Awaited<ReturnType<typeof classResults>> | null = null;
-  let found: NonNullable<typeof result>['results'][number] | undefined;
+  let found: StudentResult | undefined;
   let searched = false;
   const roll = Number(String(sp.roll ?? '').replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d))));
   if (sp.ex && sp.c && roll > 0 && exs.some((e) => e.id === sp.ex)) {
