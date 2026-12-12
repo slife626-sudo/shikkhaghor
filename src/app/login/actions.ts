@@ -3,10 +3,10 @@ import bcrypt from 'bcryptjs';
 import { eq, or } from 'drizzle-orm';
 import { redirect } from 'next/navigation';
 import { db } from '@/db';
-import { institutions, memberships, users } from '@/db/schema';
+import { users } from '@/db/schema';
 import { createSession, destroySession } from '@/lib/auth';
 import { normalizePhone } from '@/lib/format';
-import { instBase } from '@/lib/paths';
+import { homeFor } from '@/lib/home';
 
 export async function login(fd: FormData) {
   const id = String(fd.get('id') ?? '').trim();
@@ -29,14 +29,7 @@ export async function login(fd: FormData) {
 
   // শুধু নিজের সাইটের ভেতরের পথে ফেরত পাঠাই (open redirect ঠেকাতে)
   if (next.startsWith('/') && !next.startsWith('//')) redirect(next);
-  if (user.isPlatformAdmin) redirect('/platform');
-  const m = await db
-    .select({ slug: institutions.slug })
-    .from(memberships)
-    .innerJoin(institutions, eq(institutions.id, memberships.institutionId))
-    .where(eq(memberships.userId, user.id))
-    .limit(1);
-  redirect(m[0] ? `${instBase(m[0].slug)}/admin` : '/');
+  redirect(await homeFor(user.id, user.isPlatformAdmin));
 }
 
 export async function logout() {

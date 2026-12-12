@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { db } from '@/db';
 import { users } from '@/db/schema';
 import { createSession, getSession } from '@/lib/auth';
+import { homeFor } from '@/lib/home';
 import { assertPhoneFree, errorText, passwordSchema, phoneSchema, setPassword, UserError } from '@/lib/users';
 
 const back = (q: string) => redirect('/account?' + q);
@@ -14,18 +15,22 @@ export async function changeOwnPassword(fd: FormData) {
   const session = await getSession();
   if (!session) redirect('/login');
   let error = '';
+  let forced = false;
   try {
     const p = z.object({ current: z.string().min(1), next: passwordSchema, confirm: z.string() }).parse(Object.fromEntries(fd));
     if (p.next !== p.confirm) throw new UserError('নতুন পাসওয়ার্ড দুবার একই হয়নি');
     if (p.next === p.current) throw new UserError('নতুন পাসওয়ার্ড আগেরটা থেকে আলাদা হতে হবে');
     const me = (await db.query.users.findFirst({ where: eq(users.id, session.uid) }))!;
     if (!(await bcrypt.compare(p.current, me.passwordHash))) throw new UserError('এখনকার পাসওয়ার্ড মেলেনি');
+    forced = me.mustChangePassword;
     const v = await setPassword(me.id, p.next, false);
     await createSession(me.id, v!); // এই ডিভাইসে লগইন থাকে, বাকিগুলো থেকে লগআউট
   } catch (e) {
     error = errorText(e);
   }
   if (error) back('e=' + encodeURIComponent(error));
+  // প্রথম লগইনের বাধ্যতামূলক পরিবর্তন হলে সোজা ড্যাশবোর্ডে
+  if (forced) redirect(await homeFor(session.uid, session.platform));
   back('ok=pw');
 }
 

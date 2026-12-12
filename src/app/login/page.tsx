@@ -1,3 +1,6 @@
+import { redirect } from 'next/navigation';
+import { getSession } from '@/lib/auth';
+import { homeFor } from '@/lib/home';
 import { login } from './actions';
 import { SubmitButton } from '@/components/SubmitButton';
 
@@ -5,6 +8,9 @@ export const metadata = { title: 'লগইন' };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
+  // আগে থেকেই লগইন করা থাকলে সরাসরি ড্যাশবোর্ডে
+  const session = await getSession();
+  if (session && !session.mustChange && !sp.e) redirect(await homeFor(session.uid, session.platform));
   return (
     <main style={{ maxWidth: 420, margin: '0 auto', padding: '64px 20px' }}>
       <div className="card">
