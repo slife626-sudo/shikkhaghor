@@ -179,14 +179,21 @@ export default async function AcademicPage({ params, searchParams }: {
                       </tbody>
                     </table>
                   ) : <p className="mute sm" style={{ margin: '0 0 8px' }}>এখনো কাউকে দায়িত্ব দেওয়া হয়নি।</p>}
+                  <p className="sm mute" style={{ margin: '0 0 4px' }}>শ্রেণি শিক্ষক পুরো শাখার দায়িত্বে — সব বিষয়ের নম্বর দিতে পারেন। বিষয় শিক্ষক শুধু নিজের বিষয়ের নম্বর দেন। দুজনেই শাখার হাজিরা নিতে পারেন। একজনকে কয়েকটা দায়িত্ব দেওয়া যায়।</p>
                   {teachers.length > 0 ? (
                     <form action={assignTeacherForm.bind(null, slug)} className="assign">
-                      <select name="sectionId" aria-label="শাখা">{cs.map((s) => <option key={s.id} value={s.id}>শাখা {s.name}</option>)}</select>
-                      <select name="subjectId" aria-label="দায়িত্ব">
-                        <option value="class-teacher">শ্রেণি শিক্ষক</option>
-                        {csub.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-                      </select>
-                      <select name="membershipId" aria-label="শিক্ষক">{teachers.map((t) => <option key={t.mid} value={t.mid}>{t.name}</option>)}</select>
+                      <label className="lb">শাখা<select name="sectionId">{cs.map((s) => <option key={s.id} value={s.id}>শাখা {s.name}</option>)}</select></label>
+                      <label className="lb">কী দায়িত্ব
+                        <select name="subjectId">
+                          <option value="class-teacher">শ্রেণি শিক্ষক (পুরো শাখার)</option>
+                          {csub.length > 0 && (
+                            <optgroup label="বিষয় শিক্ষক — কোন বিষয় পড়াবেন">
+                              {csub.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                            </optgroup>
+                          )}
+                        </select>
+                      </label>
+                      <label className="lb">শিক্ষক<select name="membershipId">{teachers.map((t) => <option key={t.mid} value={t.mid}>{t.name}</option>)}</select></label>
                       <SubmitButton className="btn s p">বরাদ্দ</SubmitButton>
                     </form>
                   ) : (
