@@ -11,11 +11,20 @@ const NAV: { group: string; items: [string, string, Role[]][] }[] = [
     ['/attendance', 'হাজিরা', ['admin', 'teacher']],
     ['/exams', 'পরীক্ষা ও ফলাফল', ['admin', 'teacher']],
     ['/result-center', 'ফলাফল কেন্দ্র', ['admin', 'teacher']],
+    ['/result-center/go/entry', '— নম্বর এন্ট্রি', ['admin', 'teacher']],
+    ['/result-center/go/tabulation', '— টেবুলেশন', ['admin', 'teacher']],
+    ['/result-center/go/marksheets', '— মার্কশিট (QR)', ['admin', 'teacher']],
+    ['/v', '— যাচাই পাতা ↗', ['admin', 'teacher']],
     ['/hifz', 'হিফজ বিভাগ', ['admin', 'teacher']],
     ['/academic', 'একাডেমিক সেটআপ', ['admin']],
   ] },
   { group: 'ফিন্যান্স', items: [
     ['/finance', 'হিসাব কেন্দ্র', ['admin', 'accountant']],
+    ['/finance/cashbook', '— ক্যাশ বুক', ['admin', 'accountant']],
+    ['/finance/dues', '— বকেয়া বিশ্লেষণ', ['admin', 'accountant']],
+    ['/finance/vouchers', '— ভাউচার', ['admin', 'accountant']],
+    ['/finance/payroll', '— বেতন-ভাতা', ['admin']],
+    ['/finance/reports', '— আর্থিক রিপোর্ট', ['admin', 'accountant']],
     ['/fees', 'ফি ও বকেয়া', ['admin', 'accountant']],
     ['/verify', 'পেমেন্ট যাচাই', ['admin', 'accountant']],
     ['/accounts', 'আয়-ব্যয়', ['admin', 'accountant']],
@@ -45,7 +54,14 @@ export default async function AdminLayout({ children, params }: { children: Reac
           return (
             <div key={g.group} style={{ display: 'contents' }}>
               <div className="ng">{g.group}</div>
-              {items.map(([href, label]) => <Link key={href} href={base + href}>{label}</Link>)}
+              {items.map(([href, label]) => {
+                // "— " দিয়ে শুরু = উপ-মেনু (ছোট করে); "/v" = সবার জন্য খোলা যাচাই পাতা, নতুন ট্যাবে
+                const sub = label.startsWith('— ');
+                const style = sub ? { fontSize: 14, minHeight: 34, paddingBlock: 5, opacity: 0.85 } : undefined;
+                return href === '/v'
+                  ? <Link key={href} href="/v" target="_blank" style={style}>{label}</Link>
+                  : <Link key={href} href={base + href} style={style}>{label}</Link>;
+              })}
             </div>
           );
         })}
