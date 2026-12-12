@@ -3,10 +3,13 @@ import bcrypt from 'bcryptjs';
 import { eq } from 'drizzle-orm';
 import { withTx } from '@/db';
 import { academicYears, classes, institutions, memberships, sections, subjects, users } from '@/db/schema';
+import { ALIA_CLASSES } from './alia';
 import type { InstitutionType } from './terms';
 
 /** নতুন প্রতিষ্ঠান খুললে ধরন অনুযায়ী শুরুর শ্রেণি, শাখা, বিষয় ও ফি */
-export const TEMPLATES: Record<InstitutionType, { admission: number; classes: [string, string[], number][]; subjects: string[] }> = {
+type Tpl = { admission: number; classes: [string, string[], number, string[]?][]; subjects: string[] };
+/** শ্রেণির ৪র্থ ঘরে নিজস্ব বিষয় থাকলে সেগুলো, নইলে সাধারণ subjects */
+export const TEMPLATES: Record<InstitutionType, Tpl> = {
   school: {
     admission: 1500,
     classes: [['৬ষ্ঠ শ্রেণি', ['ক'], 800], ['৭ম শ্রেণি', ['ক'], 800], ['৮ম শ্রেণি', ['ক'], 800], ['৯ম শ্রেণি', ['ক'], 1000], ['১০ম শ্রেণি', ['ক'], 1000]],
@@ -19,8 +22,9 @@ export const TEMPLATES: Record<InstitutionType, { admission: number; classes: [s
   },
   alia: {
     admission: 1000,
-    classes: [['ইবতেদায়ি ৫ম', ['ক'], 400], ['দাখিল ৬ষ্ঠ', ['ক'], 500], ['দাখিল ৭ম', ['ক'], 500], ['দাখিল ৮ম', ['ক'], 600], ['দাখিল ৯ম', ['ক'], 700]],
-    subjects: ['কুরআন মাজিদ ও তাজবিদ', 'আকাইদ ও ফিকহ', 'আরবি প্রথম পত্র', 'বাংলা', 'ইংরেজি', 'গণিত'],
+    // শিশু শ্রেণি থেকে কামিল ২য় বর্ষ + হিফজ বিভাগ, প্রতিটির নিজস্ব বিষয়
+    classes: ALIA_CLASSES.map(([name, subs, fee]): [string, string[], number, string[]] => [name, ['ক'], fee, subs]),
+    subjects: [],
   },
   qawmi: {
     admission: 500,
@@ -64,8 +68,8 @@ export async function createInstitution(o: {
     const byOrder = new Map(cls.map((c) => [c.sortOrder, c.id]));
     await tx.insert(sections).values(tpl.classes.flatMap(([, secs], i) =>
       secs.map((s) => ({ institutionId: inst.id, classId: byOrder.get(i)!, name: s }))));
-    await tx.insert(subjects).values(tpl.classes.flatMap((_, i) =>
-      tpl.subjects.map((s, j) => ({ institutionId: inst.id, classId: byOrder.get(i)!, name: s, sortOrder: j }))));
+    await tx.insert(subjects).values(tpl.classes.flatMap(([, , , own], i) =>
+      (own ?? tpl.subjects).map((s, j) => ({ institutionId: inst.id, classId: byOrder.get(i)!, name: s, sortOrder: j }))));
 
     // অ্যাডমিন: একই ফোনে আগে অ্যাকাউন্ট থাকলে সেটাতেই নতুন প্রতিষ্ঠানের সদস্যপদ যোগ হয়
     let [user] = await tx.select().from(users).where(eq(users.phone, o.adminPhone)).limit(1);

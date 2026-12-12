@@ -5,28 +5,13 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { db, withTx } from '@/db';
 import { classes, marks, memberships, sections, students, subjects, teacherAssignments } from '@/db/schema';
+import { ALIA_CLASSES } from '@/lib/alia';
 import { instBase } from '@/lib/paths';
 import { requireMember } from '@/lib/tenant';
 import { errorText, UserError } from '@/lib/users';
 
-/* ---------- আলিয়া মাদ্রাসার প্রচলিত স্তর ও বিষয় (পরে প্রতিষ্ঠান নিজে বদলাতে পারবে) ---------- */
-const SHISHU = ['কায়দা ও কুরআন', 'আরবি', 'বাংলা', 'ইংরেজি', 'গণিত'];
-const EBTEDAYI = ['কুরআন মাজিদ ও তাজবিদ', 'আকাইদ ও ফিকহ', 'আরবি', 'বাংলা', 'ইংরেজি', 'গণিত', 'বাংলাদেশ ও বিশ্বপরিচয়', 'প্রাথমিক বিজ্ঞান'];
-const DAKHIL = ['কুরআন মাজিদ ও তাজবিদ', 'হাদিস শরিফ', 'আকাইদ ও ফিকহ', 'আরবি প্রথম পত্র', 'আরবি দ্বিতীয় পত্র', 'বাংলা', 'ইংরেজি', 'গণিত', 'বিজ্ঞান', 'বাংলাদেশ ও বিশ্বপরিচয়', 'তথ্য ও যোগাযোগ প্রযুক্তি'];
-const ALIM = ['আল কুরআন', 'আল হাদিস', 'ফিকহ ও উসুলুল ফিকহ', 'আরবি প্রথম পত্র', 'আরবি দ্বিতীয় পত্র', 'বাংলা', 'ইংরেজি', 'তথ্য ও যোগাযোগ প্রযুক্তি'];
-const FAZIL = ['আল কুরআন', 'আল হাদিস', 'ফিকহ', 'আকাইদ', 'আরবি সাহিত্য', 'ইসলামের ইতিহাস'];
-const KAMIL = ['সহিহ বুখারি', 'সহিহ মুসলিম', 'জামে তিরমিজি', 'সুনানে আবু দাউদ', 'উসুলুল হাদিস'];
-const HIFZ = ['হিফজুল কুরআন', 'তাজবিদ ও মাখরাজ'];
-
-const ALIA_PRESET: [string, string[]][] = [
-  ['শিশু শ্রেণি', SHISHU],
-  ...['১ম', '২য়', '৩য়', '৪র্থ', '৫ম'].map((n) => [`ইবতেদায়ি ${n}`, EBTEDAYI] as [string, string[]]),
-  ...['৬ষ্ঠ', '৭ম', '৮ম', '৯ম', '১০ম'].map((n) => [`দাখিল ${n}`, DAKHIL] as [string, string[]]),
-  ['আলিম ১ম বর্ষ', ALIM], ['আলিম ২য় বর্ষ', ALIM],
-  ['ফাজিল ১ম বর্ষ', FAZIL], ['ফাজিল ২য় বর্ষ', FAZIL], ['ফাজিল ৩য় বর্ষ', FAZIL],
-  ['কামিল ১ম বর্ষ', KAMIL], ['কামিল ২য় বর্ষ', KAMIL],
-  ['হিফজ বিভাগ', HIFZ],
-];
+/* আলিয়া মাদ্রাসার স্তর ও বিষয়: lib/alia.ts (শিশু শ্রেণি – কামিল, হিফজ) */
+const ALIA_PRESET: [string, string[]][] = ALIA_CLASSES.map(([n, subs]): [string, string[]] => [n, subs]);
 
 /* ---------- সাধারণ ---------- */
 async function run(slug: string, fn: () => Promise<string>) {
