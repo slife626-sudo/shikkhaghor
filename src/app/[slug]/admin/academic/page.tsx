@@ -62,7 +62,7 @@ export default async function AcademicPage({ params, searchParams }: {
           {inst.type === 'alia' && (
             <form action={loadPreset.bind(null, slug)} className="card">
               <h2>আলিয়া মাদ্রাসার পূর্ণ তালিকা</h2>
-              <p>ইবতেদায়ি ১ম থেকে কামিল ২য় বর্ষ পর্যন্ত সব {P} একবারে যোগ হবে, সাথে প্রতিটি স্তরের প্রচলিত বিষয় আর হিফজ বিভাগ। যেগুলো আগে থেকে আছে সেগুলো বাদ যাবে — কিছু মুছবে না।</p>
+              <p>শিশু শ্রেণি থেকে কামিল ২য় বর্ষ পর্যন্ত সব {P} একবারে যোগ হবে, সাথে প্রতিটি স্তরের প্রচলিত বিষয় আর হিফজ বিভাগ। যেগুলো আগে থেকে আছে সেগুলো বাদ যাবে — কিছু মুছবে না।</p>
               <p className="sm mute">বেতন ০ টাকা দিয়ে যোগ হবে — পরে প্রতিটির পাশে বসিয়ে নেবেন।</p>
               <div className="actions"><SubmitButton className="btn">পূর্ণ তালিকা যোগ করুন</SubmitButton></div>
             </form>
