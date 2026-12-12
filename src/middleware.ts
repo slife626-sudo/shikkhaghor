@@ -6,7 +6,7 @@ import { NextResponse, type NextRequest } from 'next/server';
  *   পুরোনো /<slug>/... লিংক  →  ছোট ঠিকানায় পাঠিয়ে দেয়
  */
 export function middleware(req: NextRequest) {
-  const slug = process.env.DEFAULT_INSTITUTION;
+  const slug = (process.env.DEFAULT_INSTITUTION || 'tuyuruljannah').trim();
   if (!slug) return NextResponse.next();
   const { pathname, search } = req.nextUrl;
 

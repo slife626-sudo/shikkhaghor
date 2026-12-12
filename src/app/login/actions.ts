@@ -28,7 +28,8 @@ export async function login(fd: FormData) {
   if (user.mustChangePassword) redirect('/account?force=1');
 
   // শুধু নিজের সাইটের ভেতরের পথে ফেরত পাঠাই (open redirect ঠেকাতে)
-  if (next.startsWith('/') && !next.startsWith('//')) redirect(next);
+  // প্ল্যাটফর্ম পাতা থেকে লগইনে এলেও প্রতিষ্ঠানের ড্যাশবোর্ডে যাবেন; প্ল্যাটফর্ম লাগলে /platform নিজে খুলবেন
+  if (next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/platform')) redirect(next);
   redirect(await homeFor(user.id, user.isPlatformAdmin));
 }
 
