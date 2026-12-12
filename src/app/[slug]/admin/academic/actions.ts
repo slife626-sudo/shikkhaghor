@@ -1,6 +1,7 @@
 'use server';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
+import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { db, withTx } from '@/db';
@@ -18,7 +19,10 @@ async function run(slug: string, fn: () => Promise<string>) {
   let ok = '', error = '';
   try { ok = await fn(); } catch (e) { error = errorText(e); }
   revalidatePath(`/${slug}/admin`, 'layout');
-  redirect(`${instBase(slug)}/admin/academic?` + (error ? 'e=' + encodeURIComponent(error) : 'ok=' + ok));
+  // যে শ্রেণি খোলা ছিল সেটাতেই ফেরা
+  let c = '';
+  try { c = new URL((await headers()).get('referer') ?? '').searchParams.get('c') ?? ''; } catch { /* নেই */ }
+  redirect(`${instBase(slug)}/admin/academic?` + (error ? 'e=' + encodeURIComponent(error) : 'ok=' + ok) + (c ? '&c=' + encodeURIComponent(c) : ''));
 }
 const money = z.coerce.number().int().min(0).max(1_000_000);
 const name = z.string().trim().min(1, 'নাম দিন').max(80);
@@ -198,6 +202,11 @@ export async function assignTeacher(slug: string, sectionId: string, fd: FormDat
     await db.insert(teacherAssignments).values({ institutionId: inst.id, membershipId: m.id, sectionId: s.id, subjectId: sub.id });
     return 'saved';
   });
+}
+
+/** এক ফর্ম থেকে শাখা বেছে দায়িত্ব দেওয়া */
+export async function assignTeacherForm(slug: string, fd: FormData) {
+  await assignTeacher(slug, String(fd.get('sectionId') ?? ''), fd);
 }
 
 export async function removeAssignment(slug: string, id: string) {
