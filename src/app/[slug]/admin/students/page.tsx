@@ -9,10 +9,11 @@ import { term } from '@/lib/terms';
 import { instBase } from '@/lib/paths';
 
 export default async function StudentsPage({ params, searchParams }: {
-  params: Promise<{ slug: string }>; searchParams: Promise<{ q?: string; c?: string }>;
+  params: Promise<{ slug: string }>; searchParams: Promise<{ q?: string; c?: string; st?: string }>;
 }) {
   const { slug } = await params;
-  const { q = '', c = '' } = await searchParams;
+  const { q = '', c = '', st = 'active' } = await searchParams;
+  const status = (['active', 'left', 'graduated'].includes(st) ? st : 'active') as 'active' | 'left' | 'graduated';
   const { inst, role } = await requireMember(slug);
   const P = term(inst.type).program;
 
@@ -31,7 +32,7 @@ export default async function StudentsPage({ params, searchParams }: {
     .innerJoin(guardians, eq(guardians.id, students.guardianId))
     .where(and(
       eq(students.institutionId, inst.id),
-      eq(students.status, 'active'),
+      eq(students.status, status),
       c ? eq(students.classId, c) : undefined,
       q ? or(ilike(students.name, `%${q}%`), eq(students.code, q), phone.length >= 5 ? ilike(guardians.phone, `%${phone}%`) : undefined) : undefined,
     ))
@@ -40,12 +41,15 @@ export default async function StudentsPage({ params, searchParams }: {
 
   return (
     <>
-      <PageHead title="শিক্ষার্থী">{role === 'admin' && <Link className="btn p" href={`${instBase(slug)}/admin/students/new`}>নতুন ভর্তি</Link>}</PageHead>
+      <PageHead title="শিক্ষার্থী">{role !== 'teacher' && <Link className="btn" href={`${instBase(slug)}/admin/students/id-cards`}>আইডি কার্ড</Link>}{role === 'admin' && <Link className="btn p" href={`${instBase(slug)}/admin/students/new`}>নতুন ভর্তি</Link>}</PageHead>
       <main className="page">
         <form className="card row">
           <label className="lb">খুঁজুন<input name="q" defaultValue={q} placeholder="নাম, আইডি বা অভিভাবকের ফোন" /></label>
           <label className="lb">{P}
             <select name="c" defaultValue={c}><option value="">সব {P}</option>{cls.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
+          </label>
+          <label className="lb">অবস্থা
+            <select name="st" defaultValue={status}><option value="active">অধ্যয়নরত</option><option value="left">ছেড়ে গেছে</option><option value="graduated">পাস করে বেরিয়েছে</option></select>
           </label>
           <button className="btn">খুঁজুন</button>
         </form>

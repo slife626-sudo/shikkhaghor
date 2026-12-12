@@ -6,9 +6,26 @@ import { instBase } from '@/lib/paths';
 
 const NAV: { group: string; items: [string, string, Role[]][] }[] = [
   { group: 'ওভারভিউ', items: [['', 'ড্যাশবোর্ড', ['admin', 'teacher', 'accountant']]] },
-  { group: 'একাডেমিক্স', items: [['/students', 'শিক্ষার্থী', ['admin', 'teacher', 'accountant']], ['/attendance', 'হাজিরা', ['admin', 'teacher']], ['/academic', 'একাডেমিক সেটআপ', ['admin']]] },
-  { group: 'ফিন্যান্স', items: [['/fees', 'ফি ও বকেয়া', ['admin', 'accountant']]] },
-  { group: 'যোগাযোগ', items: [['/notices', 'নোটিশ', ['admin', 'teacher', 'accountant']]] },
+  { group: 'একাডেমিক্স', items: [
+    ['/students', 'শিক্ষার্থী', ['admin', 'teacher', 'accountant']],
+    ['/attendance', 'হাজিরা', ['admin', 'teacher']],
+    ['/exams', 'পরীক্ষা ও ফলাফল', ['admin', 'teacher']],
+    ['/hifz', 'হিফজ বিভাগ', ['admin', 'teacher']],
+    ['/academic', 'একাডেমিক সেটআপ', ['admin']],
+  ] },
+  { group: 'ফিন্যান্স', items: [
+    ['/fees', 'ফি ও বকেয়া', ['admin', 'accountant']],
+    ['/verify', 'পেমেন্ট যাচাই', ['admin', 'accountant']],
+    ['/accounts', 'আয়-ব্যয়', ['admin', 'accountant']],
+  ] },
+  { group: 'আবাসিক ও লিল্লাহ', items: [
+    ['/hostel', 'হোস্টেল', ['admin', 'accountant']],
+    ['/lillah', 'লিল্লাহ বোর্ডিং ও দান', ['admin', 'accountant']],
+  ] },
+  { group: 'যোগাযোগ', items: [
+    ['/notices', 'নোটিশ', ['admin', 'teacher', 'accountant']],
+    ['/admissions', 'অনলাইন ভর্তি', ['admin']],
+  ] },
   { group: 'প্রশাসন', items: [['/users', 'কর্মচারী ও লগইন', ['admin']], ['/settings', 'সেটিংস ও ওয়েবসাইট', ['admin']]] },
 ];
 

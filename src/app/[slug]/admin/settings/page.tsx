@@ -37,11 +37,16 @@ export default async function SettingsPage({ params, searchParams }: { params: P
             <label>প্রধান শিরোনাম<input name="heroTitle" defaultValue={s.heroTitle ?? ''} /></label>
             <label>উপশিরোনাম<textarea name="heroSubtitle" defaultValue={s.heroSubtitle ?? ''} /></label>
             <label>{T.head}-এর বাণী<textarea name="headMessage" defaultValue={s.headMessage ?? ''} /></label>
+            <label>অফিস সময় (যোগাযোগ পাতায় দেখাবে)<textarea name="officeHours" defaultValue={s.officeHours ?? ''} placeholder={'শনি – বৃহস্পতিবার, সকাল ৮টা – বিকাল ৪টা\nশুক্রবার বন্ধ'} /></label>
+            <label>অভিভাবকদের জন্য টাকা পাঠানোর নির্দেশনা (পোর্টালে দেখাবে)<textarea name="paymentNote" defaultValue={s.paymentNote ?? ''} placeholder="যেমন: বিকাশ মার্চেন্ট 01XXXXXXXXX-এ Payment করুন, রেফারেন্সে শিক্ষার্থীর আইডি লিখুন।" /></label>
           </div>
           <div className="fg" style={{ marginTop: 12 }}>
             <label>থিমের রং<input name="color" type="color" defaultValue={s.color ?? '#1240e0'} style={{ padding: 4 }} /></label>
             <label style={{ display: 'flex', gap: 10, alignItems: 'center', color: 'inherit' }}>
               <input type="checkbox" name="admissionOpen" defaultChecked={s.admissionOpen ?? true} style={{ width: 22, minHeight: 22 }} /> অনলাইন ভর্তি চালু
+            </label>
+            <label style={{ display: 'flex', gap: 10, alignItems: 'center', color: 'inherit' }}>
+              <input type="checkbox" name="showResults" defaultChecked={s.showResults ?? true} style={{ width: 22, minHeight: 22 }} /> ওয়েবসাইটে ফলাফল খোঁজার পাতা
             </label>
           </div>
           <div className="actions"><a className="btn" href={instBase(slug) || '/'} target="_blank">ওয়েবসাইট দেখুন ↗</a><SubmitButton>সেভ করুন</SubmitButton></div>

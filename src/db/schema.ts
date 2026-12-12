@@ -22,6 +22,8 @@ export const reportStatus = pgEnum('report_status', ['pending', 'accepted', 'rej
 export const ledgerType = pgEnum('ledger_type', ['income', 'expense']);
 export const audience = pgEnum('audience', ['all', 'guardian', 'teacher']);
 export const applicationStatus = pgEnum('application_status', ['new', 'admitted', 'rejected']);
+export const hifzQuality = pgEnum('hifz_quality', ['excellent', 'good', 'fair', 'weak']);
+export const donationFund = pgEnum('donation_fund', ['lillah', 'zakat', 'sadaqah', 'general']);
 
 const createdAt = () => timestamp('created_at', { withTimezone: true }).defaultNow().notNull();
 
@@ -33,6 +35,9 @@ export type SiteSettings = {
   color?: string;
   admissionOpen?: boolean;
   showResults?: boolean;
+  /** অভিভাবক পোর্টালে টাকা পাঠানোর নির্দেশনা (বিকাশ/নগদ নম্বর ইত্যাদি) */
+  paymentNote?: string;
+  officeHours?: string;
 };
 
 export const institutions = pgTable('institutions', {
@@ -181,6 +186,8 @@ export const students = pgTable('students', {
   address: text('address'),
   photoFileId: uuid('photo_file_id').references(() => files.id, { onDelete: 'set null' }),
   discountPct: integer('discount_pct').notNull().default(0),
+  /** লিল্লাহ বোর্ডিংয়ের শিক্ষার্থী (এতিম / অসচ্ছল) */
+  isLillah: boolean('is_lillah').notNull().default(false),
   status: studentStatus('status').notNull().default('active'),
   admittedOn: date('admitted_on').notNull().default(sql`CURRENT_DATE`),
   createdAt: createdAt(),
@@ -318,6 +325,72 @@ export const admissionApplications = pgTable('admission_applications', {
   createdAt: createdAt(),
 }, (t) => [uniqueIndex('application_inst_no').on(t.institutionId, t.appNo)]);
 
+/* ---------------- হোস্টেল / আবাসিক ---------------- */
+export const hostelRooms = pgTable('hostel_rooms', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  institutionId: uuid('institution_id').notNull().references(() => institutions.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  capacity: integer('capacity').notNull().default(4),
+  monthlyFee: integer('monthly_fee').notNull().default(0),
+  note: text('note'),
+  createdAt: createdAt(),
+}, (t) => [index('rooms_inst').on(t.institutionId)]);
+
+export const hostelResidents = pgTable('hostel_residents', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  institutionId: uuid('institution_id').notNull().references(() => institutions.id, { onDelete: 'cascade' }),
+  studentId: uuid('student_id').notNull().references(() => students.id, { onDelete: 'cascade' }),
+  roomId: uuid('room_id').notNull().references(() => hostelRooms.id, { onDelete: 'cascade' }),
+  fromDate: date('from_date').notNull(),
+  toDate: date('to_date'),
+  active: boolean('active').notNull().default(true),
+}, (t) => [index('residents_inst').on(t.institutionId), index('residents_room').on(t.roomId)]);
+
+/* ---------------- হিফজ বিভাগ: প্রতিদিনের সবক ---------------- */
+export const hifzLogs = pgTable('hifz_logs', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  institutionId: uuid('institution_id').notNull().references(() => institutions.id, { onDelete: 'cascade' }),
+  studentId: uuid('student_id').notNull().references(() => students.id, { onDelete: 'cascade' }),
+  date: date('date').notNull(),
+  /** নতুন পড়া */
+  sabak: text('sabak'),
+  /** সাম্প্রতিক পড়ার পুনরাবৃত্তি */
+  sabqi: text('sabqi'),
+  /** পুরোনো পড়ার পুনরাবৃত্তি */
+  amukhta: text('amukhta'),
+  /** এ পর্যন্ত মোট মুখস্থ পারা (০–৩০) */
+  parasDone: integer('paras_done').notNull().default(0),
+  quality: hifzQuality('quality'),
+  note: text('note'),
+  teacherId: uuid('teacher_id').references(() => users.id, { onDelete: 'set null' }),
+}, (t) => [uniqueIndex('hifz_student_date').on(t.studentId, t.date), index('hifz_inst_date').on(t.institutionId, t.date)]);
+
+/* ---------------- লিল্লাহ বোর্ডিং: দাতা ও দান ---------------- */
+export const donors = pgTable('donors', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  institutionId: uuid('institution_id').notNull().references(() => institutions.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  phone: text('phone'),
+  address: text('address'),
+  createdAt: createdAt(),
+}, (t) => [index('donors_inst').on(t.institutionId)]);
+
+export const donations = pgTable('donations', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  institutionId: uuid('institution_id').notNull().references(() => institutions.id, { onDelete: 'cascade' }),
+  donorId: uuid('donor_id').references(() => donors.id, { onDelete: 'set null' }),
+  donorName: text('donor_name').notNull(),
+  fund: donationFund('fund').notNull().default('lillah'),
+  amount: integer('amount').notNull(),
+  method: text('method').notNull().default('ক্যাশ'),
+  trxId: text('trx_id'),
+  receivedOn: date('received_on').notNull(),
+  receiptNo: text('receipt_no').notNull(),
+  note: text('note'),
+  receivedBy: uuid('received_by').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex('donation_inst_receipt').on(t.institutionId, t.receiptNo), index('donations_inst_date').on(t.institutionId, t.receivedOn)]);
+
 /* ---------------- relations (db.query-র জন্য) ---------------- */
 export const institutionsRelations = relations(institutions, ({ one }) => ({
   logo: one(files, { fields: [institutions.logoFileId], references: [files.id] }),
@@ -342,6 +415,13 @@ export const paymentLinesRelations = relations(paymentLines, ({ one }) => ({
   payment: one(payments, { fields: [paymentLines.paymentId], references: [payments.id] }),
   invoice: one(invoices, { fields: [paymentLines.invoiceId], references: [invoices.id] }),
 }));
+export const paymentReportsRelations = relations(paymentReports, ({ one }) => ({ student: one(students, { fields: [paymentReports.studentId], references: [students.id] }) }));
+export const hostelRoomsRelations = relations(hostelRooms, ({ many }) => ({ residents: many(hostelResidents) }));
+export const hostelResidentsRelations = relations(hostelResidents, ({ one }) => ({
+  room: one(hostelRooms, { fields: [hostelResidents.roomId], references: [hostelRooms.id] }),
+  student: one(students, { fields: [hostelResidents.studentId], references: [students.id] }),
+}));
+export const donationsRelations = relations(donations, ({ one }) => ({ donor: one(donors, { fields: [donations.donorId], references: [donors.id] }) }));
 export const noticesRelations = relations(notices, ({ one }) => ({ attachment: one(files, { fields: [notices.attachmentFileId], references: [files.id] }) }));
 export const membershipsRelations = relations(memberships, ({ one }) => ({
   user: one(users, { fields: [memberships.userId], references: [users.id] }),

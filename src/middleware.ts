@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 
 /**
  * এক-প্রতিষ্ঠান মোড (DEFAULT_INSTITUTION সেট থাকলে):
- *   /, /admin/..., /docs/...  →  ভেতরে /<slug>, /<slug>/admin/..., /<slug>/docs/... দেখায় (ঠিকানা বদলায় না)
+ *   /, /admin, /portal, /docs, /results, /apply, /notices, /contact  →  ভেতরে /<slug>/... দেখায় (ঠিকানা বদলায় না)
  *   পুরোনো /<slug>/... লিংক  →  ছোট ঠিকানায় পাঠিয়ে দেয়
  */
 export function middleware(req: NextRequest) {
@@ -10,7 +10,8 @@ export function middleware(req: NextRequest) {
   if (!slug) return NextResponse.next();
   const { pathname, search } = req.nextUrl;
 
-  if (pathname === '/' || pathname === '/admin' || pathname.startsWith('/admin/') || pathname.startsWith('/docs/')) {
+  const local = ['/admin', '/portal', '/docs', '/results', '/apply', '/notices', '/contact'];
+  if (pathname === '/' || local.some((p) => pathname === p || pathname.startsWith(p + '/'))) {
     const url = req.nextUrl.clone();
     url.pathname = pathname === '/' ? `/${slug}` : `/${slug}${pathname}`;
     return NextResponse.rewrite(url);

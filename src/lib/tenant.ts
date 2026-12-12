@@ -3,7 +3,7 @@ import { and, eq } from 'drizzle-orm';
 import { notFound, redirect } from 'next/navigation';
 import { cache } from 'react';
 import { db } from '@/db';
-import { academicYears, institutions, memberships } from '@/db/schema';
+import { academicYears, guardians, institutions, memberships } from '@/db/schema';
 import { getSession, type Session } from './auth';
 import { instBase } from '@/lib/paths';
 
@@ -79,5 +79,10 @@ export async function canSeeInstitutionFiles(institutionId: string | null) {
   const m = await db.query.memberships.findFirst({
     where: and(eq(memberships.userId, session.uid), eq(memberships.institutionId, institutionId)),
   });
-  return Boolean(m);
+  if (m) return true;
+  // অভিভাবকও নিজের প্রতিষ্ঠানের (অভিভাবকদের জন্য দেওয়া) নোটিশের PDF দেখতে পারেন
+  const g = await db.query.guardians.findFirst({
+    where: and(eq(guardians.userId, session.uid), eq(guardians.institutionId, institutionId)),
+  });
+  return Boolean(g);
 }

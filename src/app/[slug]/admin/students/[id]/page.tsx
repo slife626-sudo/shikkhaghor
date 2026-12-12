@@ -1,18 +1,20 @@
-import { and, desc, eq, gte } from 'drizzle-orm';
+import { and, desc, eq } from 'drizzle-orm';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { db } from '@/db';
-import { attendance, invoices, payments, students } from '@/db/schema';
+import { exams, invoices, payments, students } from '@/db/schema';
+import { AttendanceCalendar } from '@/components/AttendanceCalendar';
+import { SubmitButton } from '@/components/SubmitButton';
 import { PageHead } from '@/components/PageHead';
 import { PayForm } from '@/components/PayForm';
-import { bn, bnDate, taka, todayBD } from '@/lib/format';
+import { bn, bnDate, taka } from '@/lib/format';
 import { requireMember } from '@/lib/tenant';
 import { term } from '@/lib/terms';
-import { takePayment } from '../actions';
+import { enableGuardianLogin, resetGuardianPassword, setStudentStatus, takePayment } from '../actions';
 import { instBase } from '@/lib/paths';
 
 export default async function StudentProfile({ params, searchParams }: {
-  params: Promise<{ slug: string; id: string }>; searchParams: Promise<{ e?: string; new?: string }>;
+  params: Promise<{ slug: string; id: string }>; searchParams: Promise<{ e?: string; new?: string; saved?: string; ok?: string }>;
 }) {
   const { slug, id } = await params;
   const sp = await searchParams;
@@ -22,30 +24,32 @@ export default async function StudentProfile({ params, searchParams }: {
     with: { class: true, section: true, guardian: true, photo: true },
   });
   if (!s) notFound();
-  const today = todayBD();
-  const from = new Date(Date.parse(today) - 34 * 86400000).toISOString().slice(0, 10);
-  const [inv, pays, att] = await Promise.all([
+  const [inv, pays, exs] = await Promise.all([
     db.query.invoices.findMany({ where: eq(invoices.studentId, s.id), orderBy: desc(invoices.dueDate) }),
     db.query.payments.findMany({ where: eq(payments.studentId, s.id), orderBy: desc(payments.createdAt), limit: 20 }),
-    db.select({ date: attendance.date, status: attendance.status }).from(attendance).where(and(eq(attendance.studentId, s.id), gte(attendance.date, from))),
+    db.query.exams.findMany({ where: and(eq(exams.institutionId, inst.id), eq(exams.yearId, s.yearId)), orderBy: desc(exams.createdAt) }),
   ]);
-  // গত ৫ সপ্তাহের ক্যালেন্ডার (রবিবার থেকে শুরু)
-  const attMap = new Map(att.map((a) => [a.date, a.status]));
-  const start = new Date(Date.parse(from));
-  start.setUTCDate(start.getUTCDate() - start.getUTCDay());
-  const calDays: string[] = [];
-  for (let d = new Date(start); d.toISOString().slice(0, 10) <= today; d.setUTCDate(d.getUTCDate() + 1)) calDays.push(d.toISOString().slice(0, 10));
-  const attPresent = att.filter((a) => a.status !== 'A').length;
+  const base = `${instBase(slug)}/admin`;
   const due = inv.filter((i) => i.amount > i.paid).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
   const dueTotal = due.reduce((a, i) => a + i.amount - i.paid, 0);
   const canCollect = role !== 'teacher';
 
   return (
     <>
-      <PageHead title={s.name} sub={`${s.class.name} · ${s.section.name} · রোল ${bn(s.roll)} · আইডি ${bn(s.code)}`} />
+      <PageHead title={s.name} sub={`${s.class.name} · ${s.section.name} · রোল ${bn(s.roll)} · আইডি ${bn(s.code)}`}>
+        {role === 'admin' && <Link className="btn" href={`${base}/students/${s.id}/edit`}>সম্পাদনা</Link>}
+        {role !== 'teacher' && <Link className="btn" href={`${base}/students/id-cards?st=${s.id}`}>আইডি কার্ড</Link>}
+      </PageHead>
       <main className="page">
         {sp.new && <p className="alert ok">ভর্তি সম্পন্ন হয়েছে। ভর্তি ফি ও চলতি মাসের বেতনের ইনভয়েস তৈরি হয়েছে।</p>}
         {sp.e && <p className="alert bad">{sp.e}</p>}
+        {sp.saved && <p className="alert ok">সেভ হয়েছে।</p>}
+        {sp.ok && <p className="alert ok">{{
+          'guardian-new': 'অভিভাবকের লগইন চালু হয়েছে। মোবাইল নম্বর আর অস্থায়ী পাসওয়ার্ডটা তাঁকে জানিয়ে দিন — প্রথম লগইনে তিনি নিজের পাসওয়ার্ড বানাবেন।',
+          'guardian-linked': 'এই নম্বরে আগে থেকেই অ্যাকাউন্ট ছিল — অভিভাবক তাঁর পুরোনো পাসওয়ার্ড দিয়েই পোর্টালে ঢুকবেন।',
+          'guardian-reset': 'অভিভাবকের পাসওয়ার্ড রিসেট হয়েছে।',
+        }[sp.ok] ?? 'সেভ হয়েছে।'}</p>}
+        {s.status !== 'active' && <p className="alert bad">এই শিক্ষার্থী এখন {s.status === 'left' ? 'প্রতিষ্ঠান ছেড়ে গেছে' : 'পাস করে বেরিয়ে গেছে'} — তালিকা, হাজিরা ও ইনভয়েসে আসবে না।</p>}
         <div className="g2">
           <div className="card">
             <div style={{ display: 'flex', gap: 14, alignItems: 'center', marginBottom: 14 }}>
@@ -72,18 +76,52 @@ export default async function StudentProfile({ params, searchParams }: {
         </div>
 
         <div className="card">
-          <div className="hd">
-            <h2>হাজিরা — গত ৫ সপ্তাহ</h2>
-            <span>{att.length ? <>উপস্থিতি <b className={attPresent * 100 / att.length < 75 ? 'bad' : 'ok'}>{bn(Math.round(attPresent * 100 / att.length))}%</b> · অনুপস্থিত {bn(att.length - attPresent)} দিন</> : <span className="mute">এখনো হাজিরা নেই</span>}</span>
+          <h2>হাজিরা — গত ৫ সপ্তাহ</h2>
+          <AttendanceCalendar studentId={s.id} />
+        </div>
+
+        <div className="g2">
+          <div className="card">
+            <h2>পরীক্ষার ফল</h2>
+            <div className="list">
+              {exs.map((ex) => (
+                <div key={ex.id}>
+                  <span>{ex.name} {ex.published ? <span className="chip">প্রকাশিত</span> : <span className="chip">খসড়া</span>}</span>
+                  <Link className="sm" href={`${base}/exams/${ex.id}/cards?c=${s.classId}&st=${s.id}`}>রিপোর্ট কার্ড</Link>
+                </div>
+              ))}
+              {!exs.length && <p className="mute">এ শিক্ষাবর্ষে এখনো কোনো পরীক্ষা নেই।</p>}
+            </div>
           </div>
-          <div className="cal" style={{ maxWidth: 520 }}>
-            {['রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহঃ', 'শুক্র', 'শনি'].map((w) => <b key={w} className="sm mute">{w}</b>)}
-            {calDays.map((d) => {
-              const st = attMap.get(d);
-              return <span key={d} className={st ?? (d < from ? 'x' : '')} title={bnDate(d)}>{bn(+d.slice(8))}</span>;
-            })}
-          </div>
-          <p className="sm mute">সবুজ উপস্থিত, লাল অনুপস্থিত, কমলা দেরিতে, ধূসর হাজিরা নেওয়া হয়নি।</p>
+          {role === 'admin' && (
+            <div className="card">
+              <h2>অভিভাবকের লগইন</h2>
+              {s.guardian.userId ? (
+                <>
+                  <p>চালু আছে — অভিভাবক <b>{bn(s.guardian.phone)}</b> নম্বর দিয়ে লগইন করে পোর্টালে সন্তানের হাজিরা, ফল, বকেয়া আর নোটিশ দেখেন।</p>
+                  <form action={resetGuardianPassword.bind(null, slug, s.id)} className="row">
+                    <label className="lb">নতুন অস্থায়ী পাসওয়ার্ড<input name="password" required minLength={8} autoComplete="new-password" /></label>
+                    <SubmitButton className="btn s">পাসওয়ার্ড রিসেট</SubmitButton>
+                  </form>
+                </>
+              ) : (
+                <form action={enableGuardianLogin.bind(null, slug, s.id)}>
+                  <p className="sm">লগইন আইডি হবে অভিভাবকের মোবাইল <b>{bn(s.guardian.phone)}</b>। একটা অস্থায়ী পাসওয়ার্ড দিন — প্রথম লগইনে তিনি নিজেরটা বানাবেন। ভাইবোন থাকলে একই লগইনে সবাইকে দেখবেন।</p>
+                  <div className="row">
+                    <label className="lb">অস্থায়ী পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)<input name="password" minLength={8} autoComplete="new-password" /></label>
+                    <SubmitButton className="btn s p">লগইন চালু করুন</SubmitButton>
+                  </div>
+                </form>
+              )}
+              <h3 style={{ marginTop: 18 }}>অবস্থা</h3>
+              <form action={setStudentStatus.bind(null, slug, s.id)} className="row">
+                <select name="status" defaultValue={s.status} aria-label="অবস্থা">
+                  <option value="active">অধ্যয়নরত</option><option value="left">প্রতিষ্ঠান ছেড়ে গেছে</option><option value="graduated">পাস করে বেরিয়েছে</option>
+                </select>
+                <SubmitButton className="btn s">বদলান</SubmitButton>
+              </form>
+            </div>
+          )}
         </div>
 
         <div className="g2">
@@ -106,7 +144,7 @@ export default async function StudentProfile({ params, searchParams }: {
               {pays.length ? pays.map((p) => (
                 <div key={p.id}>
                   <span>{p.receiptNo}<br /><small className="mute">{bnDate(p.paidOn)} · {p.method}</small></span>
-                  <span><b>{taka(p.amount)}</b> <Link className="sm" href={`${instBase(slug)}/admin/receipts/${p.id}`}>দেখুন</Link></span>
+                  <span><b>{taka(p.amount)}</b> <Link className="sm" href={`${base}/receipts/${p.id}`}>দেখুন</Link></span>
                 </div>
               )) : <p className="mute">এখনো কোনো রসিদ নেই।</p>}
             </div>

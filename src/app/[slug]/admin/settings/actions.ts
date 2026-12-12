@@ -19,6 +19,8 @@ export async function saveSettings(slug: string, fd: FormData) {
     heroTitle: z.string().trim().optional(),
     heroSubtitle: z.string().trim().optional(),
     headMessage: z.string().trim().optional(),
+    paymentNote: z.string().trim().max(500).optional(),
+    officeHours: z.string().trim().max(300).optional(),
     color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
     logoFileId: z.string().optional(),
   }).parse(Object.fromEntries(fd));
@@ -34,7 +36,7 @@ export async function saveSettings(slug: string, fd: FormData) {
     headName: p.headName, established: p.established ?? null, logoFileId,
     site: {
       ...inst.site,
-      heroTitle: p.heroTitle, heroSubtitle: p.heroSubtitle, headMessage: p.headMessage,
+      heroTitle: p.heroTitle, heroSubtitle: p.heroSubtitle, headMessage: p.headMessage, paymentNote: p.paymentNote, officeHours: p.officeHours, showResults: fd.get('showResults') === 'on',
       color: p.color ?? inst.site.color, admissionOpen: fd.get('admissionOpen') === 'on',
     },
   }).where(eq(institutions.id, inst.id));
