@@ -69,6 +69,8 @@ export const users = pgTable('users', {
   passwordHash: text('password_hash').notNull(),
   isPlatformAdmin: boolean('is_platform_admin').notNull().default(false),
   mustChangePassword: boolean('must_change_password').notNull().default(false),
+  /** পাসওয়ার্ড বদলালে বাড়ে — পুরোনো সেশনগুলো বাতিল হয় */
+  sessionVersion: integer('session_version').notNull().default(0),
   lastLoginAt: timestamp('last_login_at', { withTimezone: true }),
   createdAt: createdAt(),
 });

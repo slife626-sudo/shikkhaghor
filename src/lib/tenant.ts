@@ -32,6 +32,7 @@ export type Ctx = {
 export const requireMember = cache(async (slug: string, roles?: Role[]): Promise<Ctx> => {
   const session = await getSession();
   if (!session) redirect(`/login?next=/${slug}/admin`);
+  if (session.mustChange) redirect('/account?force=1');
   const inst = await getInstitution(slug);
   if (!inst) notFound();
   let role: Role = 'admin';
@@ -50,6 +51,7 @@ export const requireMember = cache(async (slug: string, roles?: Role[]): Promise
 export async function requirePlatform() {
   const session = await getSession();
   if (!session) redirect('/login?next=/platform');
+  if (session.mustChange) redirect('/account?force=1');
   if (!session.platform) notFound();
   return session;
 }
@@ -57,7 +59,7 @@ export async function requirePlatform() {
 /** রুট হ্যান্ডলারের জন্য — redirect না করে null ফেরত দেয় */
 export async function memberOrNull(slug: string, roles?: Role[]): Promise<Ctx | null> {
   const session = await getSession();
-  if (!session) return null;
+  if (!session || session.mustChange) return null;
   const inst = await getInstitution(slug);
   if (!inst) return null;
   if (session.platform) return { session, inst, role: 'admin' };

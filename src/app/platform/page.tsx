@@ -24,7 +24,7 @@ export default async function PlatformPage({ searchParams }: { searchParams: Pro
 
   return (
     <main className="page" style={{ margin: '0 auto' }}>
-      <div className="hd"><h1>প্ল্যাটফর্ম — প্রতিষ্ঠানসমূহ</h1><form action={logout}><button className="btn">লগআউট</button></form></div>
+      <div className="hd"><h1>প্ল্যাটফর্ম — প্রতিষ্ঠানসমূহ</h1><span className="row" style={{ flex: 'none' }}><Link className="btn" href="/platform/users">সব ব্যবহারকারী</Link><Link className="btn" href="/account">আমার অ্যাকাউন্ট</Link><form action={logout}><button className="btn">লগআউট</button></form></span></div>
       {sp.e && <p className="alert bad">{sp.e}</p>}
       {sp.ok && <p className="alert ok">প্রতিষ্ঠান তৈরি হয়েছে।</p>}
       <div className="tiles">
@@ -50,6 +50,7 @@ export default async function PlatformPage({ searchParams }: { searchParams: Pro
                     </select>{' '}
                     <button className="btn s">বদলান</button>
                   </form>{' '}
+                  <Link className="btn s" href={`/platform/institutions/${r.slug}`}>ব্যবহারকারী</Link>{' '}
                   <Link className="btn p s" href={`/${r.slug}/admin`}>প্রবেশ</Link>
                 </td>
               </tr>

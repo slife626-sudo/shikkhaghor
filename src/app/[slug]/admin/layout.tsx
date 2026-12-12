@@ -8,7 +8,7 @@ const NAV: { group: string; items: [string, string, Role[]][] }[] = [
   { group: 'একাডেমিক্স', items: [['/students', 'শিক্ষার্থী', ['admin', 'teacher', 'accountant']]] },
   { group: 'ফিন্যান্স', items: [['/fees', 'ফি ও বকেয়া', ['admin', 'accountant']]] },
   { group: 'যোগাযোগ', items: [['/notices', 'নোটিশ', ['admin', 'teacher', 'accountant']]] },
-  { group: 'প্রশাসন', items: [['/settings', 'সেটিংস ও ওয়েবসাইট', ['admin']]] },
+  { group: 'প্রশাসন', items: [['/users', 'কর্মচারী ও লগইন', ['admin']], ['/settings', 'সেটিংস ও ওয়েবসাইট', ['admin']]] },
 ];
 
 export default async function AdminLayout({ children, params }: { children: React.ReactNode; params: Promise<{ slug: string }> }) {
@@ -30,6 +30,8 @@ export default async function AdminLayout({ children, params }: { children: Reac
           );
         })}
         <Link href={`/${slug}`} target="_blank">পাবলিক ওয়েবসাইট ↗</Link>
+        <Link href="/account">আমার অ্যাকাউন্ট</Link>
+        {session.platform && <Link href="/platform">← প্ল্যাটফর্ম</Link>}
         <form action={logout}><button className="btn s">লগআউট</button></form>
       </nav>
       <div>{children}</div>

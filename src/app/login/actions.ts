@@ -20,8 +20,11 @@ export async function login(fd: FormData) {
   const ok = user ? await bcrypt.compare(password, user.passwordHash) : false;
   if (!user || !ok) redirect('/login?e=1');
 
-  await createSession({ uid: user.id, name: user.name, platform: user.isPlatformAdmin });
+  await createSession(user.id, user.sessionVersion);
   await db.update(users).set({ lastLoginAt: new Date() }).where(eq(users.id, user.id));
+
+  // অ্যাডমিন পাসওয়ার্ড রিসেট করে দিলে প্রথম লগইনে নিজের পাসওয়ার্ড বানাতে হবে
+  if (user.mustChangePassword) redirect('/account?force=1');
 
   // শুধু নিজের সাইটের ভেতরের পথে ফেরত পাঠাই (open redirect ঠেকাতে)
   if (next.startsWith('/') && !next.startsWith('//')) redirect(next);
