@@ -15,6 +15,7 @@ const NAV: { group: string; items: [string, string, Role[]][] }[] = [
     ['/academic', 'একাডেমিক সেটআপ', ['admin']],
   ] },
   { group: 'ফিন্যান্স', items: [
+    ['/finance', 'হিসাব কেন্দ্র', ['admin', 'accountant']],
     ['/fees', 'ফি ও বকেয়া', ['admin', 'accountant']],
     ['/verify', 'পেমেন্ট যাচাই', ['admin', 'accountant']],
     ['/accounts', 'আয়-ব্যয়', ['admin', 'accountant']],

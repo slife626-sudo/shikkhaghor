@@ -72,6 +72,7 @@ export default async function StudentProfile({ params, searchParams }: {
             {due.length > 0 && canCollect
               ? <PayForm action={takePayment.bind(null, slug)} studentId={s.id} invoices={due.map((i) => ({ id: i.id, label: i.label, due: i.amount - i.paid }))} />
               : due.length > 0 && <div className="list">{due.map((i) => <div key={i.id}><span>{i.label}</span><b>{taka(i.amount - i.paid)}</b></div>)}</div>}
+            {canCollect && <p className="sm"><Link href={`${base}/finance/statement/${s.id}`}>পুরো হিসাব বিবরণী, মওকুফ ও রসিদ বাতিল →</Link></p>}
           </div>
         </div>
 
