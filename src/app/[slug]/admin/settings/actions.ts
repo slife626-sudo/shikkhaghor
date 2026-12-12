@@ -1,0 +1,43 @@
+'use server';
+import { and, eq } from 'drizzle-orm';
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import { z } from 'zod';
+import { db } from '@/db';
+import { files, institutions } from '@/db/schema';
+import { requireMember } from '@/lib/tenant';
+
+const opt = z.string().trim().optional().transform((v) => v || null);
+
+export async function saveSettings(slug: string, fd: FormData) {
+  const { inst } = await requireMember(slug, ['admin']);
+  const p = z.object({
+    name: z.string().trim().min(2),
+    nameEn: opt, address: opt, phone: opt, email: opt, eiin: opt, headName: opt,
+    established: z.coerce.number().int().min(1800).max(2100).optional().or(z.literal('').transform(() => undefined)),
+    heroTitle: z.string().trim().optional(),
+    heroSubtitle: z.string().trim().optional(),
+    headMessage: z.string().trim().optional(),
+    color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+    logoFileId: z.string().optional(),
+  }).parse(Object.fromEntries(fd));
+
+  let logoFileId = inst.logoFileId;
+  if (p.logoFileId) {
+    const f = await db.query.files.findFirst({ where: and(eq(files.id, p.logoFileId), eq(files.institutionId, inst.id)) });
+    if (f) logoFileId = f.id;
+  }
+
+  await db.update(institutions).set({
+    name: p.name, nameEn: p.nameEn, address: p.address, phone: p.phone, email: p.email, eiin: p.eiin,
+    headName: p.headName, established: p.established ?? null, logoFileId,
+    site: {
+      ...inst.site,
+      heroTitle: p.heroTitle, heroSubtitle: p.heroSubtitle, headMessage: p.headMessage,
+      color: p.color ?? inst.site.color, admissionOpen: fd.get('admissionOpen') === 'on',
+    },
+  }).where(eq(institutions.id, inst.id));
+
+  revalidatePath(`/${slug}`, 'layout');
+  redirect(`/${slug}/admin/settings?saved=1`);
+}

@@ -1,0 +1,73 @@
+import { and, asc, eq, ilike, or, sql } from 'drizzle-orm';
+import Link from 'next/link';
+import { db } from '@/db';
+import { classes, guardians, invoices, sections, students } from '@/db/schema';
+import { PageHead } from '@/components/PageHead';
+import { bn, normalizePhone, taka } from '@/lib/format';
+import { requireMember } from '@/lib/tenant';
+import { term } from '@/lib/terms';
+
+export default async function StudentsPage({ params, searchParams }: {
+  params: Promise<{ slug: string }>; searchParams: Promise<{ q?: string; c?: string }>;
+}) {
+  const { slug } = await params;
+  const { q = '', c = '' } = await searchParams;
+  const { inst, role } = await requireMember(slug);
+  const P = term(inst.type).program;
+
+  const cls = await db.query.classes.findMany({ where: eq(classes.institutionId, inst.id), orderBy: asc(classes.sortOrder) });
+  const phone = normalizePhone(q);
+  const due = sql<number>`coalesce((select sum(${invoices.amount} - ${invoices.paid}) from ${invoices} where ${invoices.studentId} = ${students.id}), 0)`.mapWith(Number);
+
+  const rows = await db
+    .select({
+      id: students.id, code: students.code, name: students.name, roll: students.roll,
+      cls: classes.name, sec: sections.name, guardian: guardians.name, phone: guardians.phone, due,
+    })
+    .from(students)
+    .innerJoin(classes, eq(classes.id, students.classId))
+    .innerJoin(sections, eq(sections.id, students.sectionId))
+    .innerJoin(guardians, eq(guardians.id, students.guardianId))
+    .where(and(
+      eq(students.institutionId, inst.id),
+      eq(students.status, 'active'),
+      c ? eq(students.classId, c) : undefined,
+      q ? or(ilike(students.name, `%${q}%`), eq(students.code, q), phone.length >= 5 ? ilike(guardians.phone, `%${phone}%`) : undefined) : undefined,
+    ))
+    .orderBy(asc(classes.sortOrder), asc(sections.name), asc(students.roll))
+    .limit(500);
+
+  return (
+    <>
+      <PageHead title="শিক্ষার্থী">{role === 'admin' && <Link className="btn p" href={`/${slug}/admin/students/new`}>নতুন ভর্তি</Link>}</PageHead>
+      <main className="page">
+        <form className="card row">
+          <label className="lb">খুঁজুন<input name="q" defaultValue={q} placeholder="নাম, আইডি বা অভিভাবকের ফোন" /></label>
+          <label className="lb">{P}
+            <select name="c" defaultValue={c}><option value="">সব {P}</option>{cls.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
+          </label>
+          <button className="btn">খুঁজুন</button>
+        </form>
+        <div className="card">
+          <p className="sm mute">{bn(rows.length)} জন</p>
+          {rows.length ? (
+            <div className="scroll"><table className="stack">
+              <thead><tr><th>আইডি</th><th>নাম</th><th>{P}</th><th>রোল</th><th>অভিভাবক</th><th>ফোন</th><th className="r">বকেয়া</th></tr></thead>
+              <tbody>{rows.map((s) => (
+                <tr key={s.id}>
+                  <td data-l="আইডি">{bn(s.code)}</td>
+                  <td data-l="নাম"><Link href={`/${slug}/admin/students/${s.id}`}><b>{s.name}</b></Link></td>
+                  <td data-l={P}>{s.cls} · {s.sec}</td>
+                  <td data-l="রোল">{bn(s.roll)}</td>
+                  <td data-l="অভিভাবক">{s.guardian}</td>
+                  <td data-l="ফোন">{bn(s.phone)}</td>
+                  <td data-l="বকেয়া" className={'r ' + (s.due ? 'bad' : 'ok')}>{s.due ? taka(s.due) : 'পরিশোধিত'}</td>
+                </tr>
+              ))}</tbody>
+            </table></div>
+          ) : <p className="empty">কোনো শিক্ষার্থী পাওয়া যায়নি।</p>}
+        </div>
+      </main>
+    </>
+  );
+}

@@ -1,0 +1,50 @@
+import { ImageUpload } from '@/components/ImageUpload';
+import { PageHead } from '@/components/PageHead';
+import { requireMember } from '@/lib/tenant';
+import { term } from '@/lib/terms';
+import { saveSettings } from './actions';
+
+export default async function SettingsPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ saved?: string }> }) {
+  const { slug } = await params;
+  const { saved } = await searchParams;
+  const { inst } = await requireMember(slug, ['admin']);
+  const s = inst.site;
+  const T = term(inst.type);
+
+  return (
+    <>
+      <PageHead title="সেটিংস ও ওয়েবসাইট" />
+      <main className="page">
+        {saved && <p className="alert ok">সেভ হয়েছে।</p>}
+        <form action={saveSettings.bind(null, slug)} className="card">
+          <h2>প্রতিষ্ঠানের তথ্য</h2>
+          <div className="fg">
+            <label>নাম<input name="name" defaultValue={inst.name} required /></label>
+            <label>নাম (ইংরেজি)<input name="nameEn" defaultValue={inst.nameEn ?? ''} /></label>
+            <label>ঠিকানা<input name="address" defaultValue={inst.address ?? ''} /></label>
+            <label>ফোন<input name="phone" defaultValue={inst.phone ?? ''} /></label>
+            <label>ইমেইল<input name="email" type="email" defaultValue={inst.email ?? ''} /></label>
+            <label>EIIN<input name="eiin" defaultValue={inst.eiin ?? ''} /></label>
+            <label>{T.head}-এর নাম<input name="headName" defaultValue={inst.headName ?? ''} /></label>
+            <label>প্রতিষ্ঠার সাল<input name="established" type="number" defaultValue={inst.established ?? ''} /></label>
+          </div>
+          <div style={{ marginTop: 14 }}><ImageUpload slug={slug} institutionId={inst.id} name="logoFileId" label="লোগো" initialUrl={inst.logo?.url} /></div>
+
+          <h2 style={{ marginTop: 24 }}>ওয়েবসাইট</h2>
+          <div className="fg" style={{ gridTemplateColumns: '1fr' }}>
+            <label>প্রধান শিরোনাম<input name="heroTitle" defaultValue={s.heroTitle ?? ''} /></label>
+            <label>উপশিরোনাম<textarea name="heroSubtitle" defaultValue={s.heroSubtitle ?? ''} /></label>
+            <label>{T.head}-এর বাণী<textarea name="headMessage" defaultValue={s.headMessage ?? ''} /></label>
+          </div>
+          <div className="fg" style={{ marginTop: 12 }}>
+            <label>থিমের রং<input name="color" type="color" defaultValue={s.color ?? '#1240e0'} style={{ padding: 4 }} /></label>
+            <label style={{ display: 'flex', gap: 10, alignItems: 'center', color: 'inherit' }}>
+              <input type="checkbox" name="admissionOpen" defaultChecked={s.admissionOpen ?? true} style={{ width: 22, minHeight: 22 }} /> অনলাইন ভর্তি চালু
+            </label>
+          </div>
+          <div className="actions"><a className="btn" href={`/${slug}`} target="_blank">ওয়েবসাইট দেখুন ↗</a><button className="btn p">সেভ করুন</button></div>
+        </form>
+      </main>
+    </>
+  );
+}

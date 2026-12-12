@@ -1,0 +1,38 @@
+import Link from 'next/link';
+import { logout } from '@/app/login/actions';
+import { requireMember, type Role } from '@/lib/tenant';
+import { term } from '@/lib/terms';
+
+const NAV: { group: string; items: [string, string, Role[]][] }[] = [
+  { group: 'ওভারভিউ', items: [['', 'ড্যাশবোর্ড', ['admin', 'teacher', 'accountant']]] },
+  { group: 'একাডেমিক্স', items: [['/students', 'শিক্ষার্থী', ['admin', 'teacher', 'accountant']]] },
+  { group: 'ফিন্যান্স', items: [['/fees', 'ফি ও বকেয়া', ['admin', 'accountant']]] },
+  { group: 'যোগাযোগ', items: [['/notices', 'নোটিশ', ['admin', 'teacher', 'accountant']]] },
+  { group: 'প্রশাসন', items: [['/settings', 'সেটিংস ও ওয়েবসাইট', ['admin']]] },
+];
+
+export default async function AdminLayout({ children, params }: { children: React.ReactNode; params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const { inst, role, session } = await requireMember(slug);
+  const base = `/${slug}/admin`;
+  return (
+    <div className="app">
+      <nav className="side" aria-label="প্রধান মেনু">
+        <div className="brand"><b>{inst.name}</b><span>{term(inst.type).label} · {session.name}</span></div>
+        {NAV.map((g) => {
+          const items = g.items.filter((i) => i[2].includes(role));
+          if (!items.length) return null;
+          return (
+            <div key={g.group} style={{ display: 'contents' }}>
+              <div className="ng">{g.group}</div>
+              {items.map(([href, label]) => <Link key={href} href={base + href}>{label}</Link>)}
+            </div>
+          );
+        })}
+        <Link href={`/${slug}`} target="_blank">পাবলিক ওয়েবসাইট ↗</Link>
+        <form action={logout}><button className="btn s">লগআউট</button></form>
+      </nav>
+      <div>{children}</div>
+    </div>
+  );
+}
