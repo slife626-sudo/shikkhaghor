@@ -72,8 +72,8 @@ export default async function Dashboard({ params, searchParams }: { params: Prom
             </div>
           </div>
         </div>
-        {role === 'admin' && (
-          <div className="row"><Link className="btn p" href={`${instBase(slug)}/admin/students/new`}>নতুন ভর্তি</Link><Link className="btn" href={`${instBase(slug)}/admin/notices`}>নোটিশ দিন</Link></div>
+        {role !== 'accountant' && (
+          <div className="row"><Link className="btn p" href={`${instBase(slug)}/admin/attendance`}>হাজিরা নিন</Link>{role === 'admin' && <><Link className="btn" href={`${instBase(slug)}/admin/students/new`}>নতুন ভর্তি</Link><Link className="btn" href={`${instBase(slug)}/admin/notices`}>নোটিশ দিন</Link></>}</div>
         )}
       </main>
     </>

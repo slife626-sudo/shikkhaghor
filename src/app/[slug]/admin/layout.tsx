@@ -6,7 +6,7 @@ import { instBase } from '@/lib/paths';
 
 const NAV: { group: string; items: [string, string, Role[]][] }[] = [
   { group: 'ওভারভিউ', items: [['', 'ড্যাশবোর্ড', ['admin', 'teacher', 'accountant']]] },
-  { group: 'একাডেমিক্স', items: [['/students', 'শিক্ষার্থী', ['admin', 'teacher', 'accountant']], ['/academic', 'একাডেমিক সেটআপ', ['admin']]] },
+  { group: 'একাডেমিক্স', items: [['/students', 'শিক্ষার্থী', ['admin', 'teacher', 'accountant']], ['/attendance', 'হাজিরা', ['admin', 'teacher']], ['/academic', 'একাডেমিক সেটআপ', ['admin']]] },
   { group: 'ফিন্যান্স', items: [['/fees', 'ফি ও বকেয়া', ['admin', 'accountant']]] },
   { group: 'যোগাযোগ', items: [['/notices', 'নোটিশ', ['admin', 'teacher', 'accountant']]] },
   { group: 'প্রশাসন', items: [['/users', 'কর্মচারী ও লগইন', ['admin']], ['/settings', 'সেটিংস ও ওয়েবসাইট', ['admin']]] },

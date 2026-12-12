@@ -74,3 +74,9 @@ td { padding: 9px 8px; border-bottom: 1px solid var(--line); vertical-align: mid
   .stack td { display: flow-root; border: 0; padding: 3px 0; padding-inline-start: 8em; text-align: start; }
   .stack td::before { content: attr(data-l); float: inline-start; width: 7.5em; margin-inline-start: -8em; color: var(--mute); font-size: 13px; }
 }
+
+/* হাজিরার ক্যালেন্ডার */
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; font-size: 13px; text-align: center; }
+.cal span { padding: 6px 0; border-radius: 6px; background: var(--pale); }
+.cal .P { background: var(--ok); color: #fff; } .cal .A { background: var(--bad); color: #fff; } .cal .L { background: var(--warn); color: #fff; }
+.cal .x { background: none; }

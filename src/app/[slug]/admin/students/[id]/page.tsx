@@ -1,11 +1,11 @@
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, gte } from 'drizzle-orm';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { db } from '@/db';
-import { invoices, payments, students } from '@/db/schema';
+import { attendance, invoices, payments, students } from '@/db/schema';
 import { PageHead } from '@/components/PageHead';
 import { PayForm } from '@/components/PayForm';
-import { bn, bnDate, taka } from '@/lib/format';
+import { bn, bnDate, taka, todayBD } from '@/lib/format';
 import { requireMember } from '@/lib/tenant';
 import { term } from '@/lib/terms';
 import { takePayment } from '../actions';
@@ -22,10 +22,20 @@ export default async function StudentProfile({ params, searchParams }: {
     with: { class: true, section: true, guardian: true, photo: true },
   });
   if (!s) notFound();
-  const [inv, pays] = await Promise.all([
+  const today = todayBD();
+  const from = new Date(Date.parse(today) - 34 * 86400000).toISOString().slice(0, 10);
+  const [inv, pays, att] = await Promise.all([
     db.query.invoices.findMany({ where: eq(invoices.studentId, s.id), orderBy: desc(invoices.dueDate) }),
     db.query.payments.findMany({ where: eq(payments.studentId, s.id), orderBy: desc(payments.createdAt), limit: 20 }),
+    db.select({ date: attendance.date, status: attendance.status }).from(attendance).where(and(eq(attendance.studentId, s.id), gte(attendance.date, from))),
   ]);
+  // গত ৫ সপ্তাহের ক্যালেন্ডার (রবিবার থেকে শুরু)
+  const attMap = new Map(att.map((a) => [a.date, a.status]));
+  const start = new Date(Date.parse(from));
+  start.setUTCDate(start.getUTCDate() - start.getUTCDay());
+  const calDays: string[] = [];
+  for (let d = new Date(start); d.toISOString().slice(0, 10) <= today; d.setUTCDate(d.getUTCDate() + 1)) calDays.push(d.toISOString().slice(0, 10));
+  const attPresent = att.filter((a) => a.status !== 'A').length;
   const due = inv.filter((i) => i.amount > i.paid).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
   const dueTotal = due.reduce((a, i) => a + i.amount - i.paid, 0);
   const canCollect = role !== 'teacher';
@@ -59,6 +69,21 @@ export default async function StudentProfile({ params, searchParams }: {
               ? <PayForm action={takePayment.bind(null, slug)} studentId={s.id} invoices={due.map((i) => ({ id: i.id, label: i.label, due: i.amount - i.paid }))} />
               : due.length > 0 && <div className="list">{due.map((i) => <div key={i.id}><span>{i.label}</span><b>{taka(i.amount - i.paid)}</b></div>)}</div>}
           </div>
+        </div>
+
+        <div className="card">
+          <div className="hd">
+            <h2>হাজিরা — গত ৫ সপ্তাহ</h2>
+            <span>{att.length ? <>উপস্থিতি <b className={attPresent * 100 / att.length < 75 ? 'bad' : 'ok'}>{bn(Math.round(attPresent * 100 / att.length))}%</b> · অনুপস্থিত {bn(att.length - attPresent)} দিন</> : <span className="mute">এখনো হাজিরা নেই</span>}</span>
+          </div>
+          <div className="cal" style={{ maxWidth: 520 }}>
+            {['রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহঃ', 'শুক্র', 'শনি'].map((w) => <b key={w} className="sm mute">{w}</b>)}
+            {calDays.map((d) => {
+              const st = attMap.get(d);
+              return <span key={d} className={st ?? (d < from ? 'x' : '')} title={bnDate(d)}>{bn(+d.slice(8))}</span>;
+            })}
+          </div>
+          <p className="sm mute">সবুজ উপস্থিত, লাল অনুপস্থিত, কমলা দেরিতে, ধূসর হাজিরা নেওয়া হয়নি।</p>
         </div>
 
         <div className="g2">
