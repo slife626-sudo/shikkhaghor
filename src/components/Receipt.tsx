@@ -2,6 +2,7 @@ import { eq, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import { invoices, payments } from '@/db/schema';
 import { finVoids } from '@/db/schema-finance';
+import { isMissingTable } from '@/lib/db-ready';
 import { bn, bnDate, isoDate, taka } from '@/lib/format';
 
 /** মানি রসিদ (ছাপার মতো) — রসিদটা কোন প্রতিষ্ঠানের, তা ডাকার আগে যাচাই করে নিতে হবে */
@@ -12,7 +13,8 @@ export async function Receipt({ paymentId, inst, program }: { paymentId: string;
   });
   if (!p) return null;
   // হিসাব কেন্দ্রে বাতিল করা রসিদ — মূল লাইনগুলো সেখানে রাখা থাকে
-  const [voided] = await db.select().from(finVoids).where(eq(finVoids.paymentId, p.id));
+  // neon-update-5.sql চালানো না হলেও রসিদ দেখাবে
+  const [voided] = await db.select().from(finVoids).where(eq(finVoids.paymentId, p.id)).catch((e) => { if (isMissingTable(e)) return []; throw e; });
   const [{ left }] = await db.select({ left: sql<number>`coalesce(sum(${invoices.amount} - ${invoices.paid}),0)`.mapWith(Number) })
     .from(invoices).where(eq(invoices.studentId, p.studentId));
   const s = p.student;

@@ -8,6 +8,7 @@ import {
   type WorkflowStatus,
 } from '@/db/schema-results';
 import { computeClass, SCALE_PRESETS, TOTAL_KEY, type EngineSettings, type EngineSubject } from './result-engine';
+import { isMissingTable } from './db-ready';
 import type { Ctx } from './tenant';
 import { UserError } from './users';
 
@@ -53,8 +54,13 @@ export async function requireSettings(institutionId: string, examId: string) {
 
 /** পুরোনো পাতাগুলোর জন্য: এই পরীক্ষা কি ফলাফল কেন্দ্রে চলছে? */
 export async function isAdvanced(examId: string) {
-  const [s] = await db.select({ id: resultSettings.examId }).from(resultSettings).where(eq(resultSettings.examId, examId));
-  return Boolean(s);
+  try {
+    const [s] = await db.select({ id: resultSettings.examId }).from(resultSettings).where(eq(resultSettings.examId, examId));
+    return Boolean(s);
+  } catch (e) {
+    if (isMissingTable(e)) return false; // neon-update-4.sql চালানো না হলেও পুরোনো পাতা চলবে
+    throw e;
+  }
 }
 
 export const engineSettings = (s: typeof resultSettings.$inferSelect): EngineSettings => ({
@@ -221,7 +227,13 @@ export async function assertEditable(ctx: Ctx, examId: string, sectionId: string
 
 /** পুরোনো results.ts-এর জন্য: হিসাব করা ফল (ফলাফল কেন্দ্র চালু না থাকলে null) */
 export async function recordsFor(examId: string, studentIds: string[]) {
-  const [s] = await db.select({ c: resultSettings.computedAt }).from(resultSettings).where(eq(resultSettings.examId, examId));
+  let s: { c: Date | null } | undefined;
+  try {
+    [s] = await db.select({ c: resultSettings.computedAt }).from(resultSettings).where(eq(resultSettings.examId, examId));
+  } catch (e) {
+    if (isMissingTable(e)) return null; // টেবিল না থাকলে পুরোনো হিসাব
+    throw e;
+  }
   if (!s?.c) return null;
   const rows = studentIds.length
     ? await db.select().from(resultRecords).where(and(eq(resultRecords.examId, examId), inArray(resultRecords.studentId, studentIds)))

@@ -1,0 +1,24 @@
+import 'server-only';
+import { sql } from 'drizzle-orm';
+import { cache } from 'react';
+import { db } from '@/db';
+
+/**
+ * নতুন ফিচারের টেবিলগুলো ডেটাবেসে আছে কিনা (SQL আপডেট চালানো হয়েছে কিনা)।
+ * না থাকলে পাতা ক্র্যাশ না করে কোন ফাইল চালাতে হবে সেটা দেখায়।
+ */
+export const missingTables = cache(async (names: string[]) => {
+  const list = sql.join(names.map((n) => sql`${'public.' + n}`), sql`, `);
+  const res = await db.execute(sql`select t.name from unnest(array[${list}]::text[]) as t(name) where to_regclass(t.name) is null`);
+  const rows = (res as unknown as { rows?: { name: string }[] }).rows ?? (res as unknown as { name: string }[]);
+  return rows.map((r) => r.name.replace(/^public\./, ''));
+});
+
+/** টেবিল না থাকার ভুল (Postgres 42P01) */
+export function isMissingTable(e: unknown) {
+  const x = e as { code?: string; message?: string; cause?: { code?: string } };
+  return x?.code === '42P01' || x?.cause?.code === '42P01' || /relation .* does not exist/i.test(x?.message ?? '');
+}
+
+export const RESULT_TABLES = ['result_settings', 'result_subject_rules', 'result_optional_choices', 'result_entries', 'result_submissions', 'result_records', 'result_audit', 'result_reviews', 'result_combos'];
+export const FINANCE_TABLES = ['fin_heads', 'fin_head_amounts', 'fin_concessions', 'fin_invoice_meta', 'fin_adjustments', 'fin_voids', 'fin_accounts', 'fin_transfers', 'fin_closings', 'fin_vouchers', 'fin_budgets', 'fin_staff', 'fin_salaries', 'fin_audit'];
