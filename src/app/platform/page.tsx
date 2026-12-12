@@ -5,6 +5,7 @@ import { institutions, students } from '@/db/schema';
 import { bn, bnDate } from '@/lib/format';
 import { requirePlatform } from '@/lib/tenant';
 import { TERMS, term } from '@/lib/terms';
+import { SubmitButton } from '@/components/SubmitButton';
 import { logout } from '../login/actions';
 import { addInstitution, setStatus } from './actions';
 
@@ -72,7 +73,8 @@ export default async function PlatformPage({ searchParams }: { searchParams: Pro
             <label>অ্যাডমিনের মোবাইল (লগইন আইডি)<input name="adminPhone" required inputMode="tel" /></label>
             <label>অ্যাডমিনের প্রথম পাসওয়ার্ড<input name="adminPassword" required minLength={8} /></label>
           </div>
-          <div className="actions"><button className="btn p">নিবন্ধন করুন</button></div>
+          {sp.e && <p className="alert bad" style={{ marginTop: 12 }}>{sp.e}</p>}
+          <div className="actions"><SubmitButton pendingText="তৈরি হচ্ছে… (কয়েক সেকেন্ড লাগতে পারে)">নিবন্ধন করুন</SubmitButton></div>
         </form>
       </div>
     </main>

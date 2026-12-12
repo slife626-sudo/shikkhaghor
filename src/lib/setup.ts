@@ -1,7 +1,7 @@
 import 'server-only';
 import bcrypt from 'bcryptjs';
 import { eq } from 'drizzle-orm';
-import { db } from '@/db';
+import { withTx } from '@/db';
 import { academicYears, classes, institutions, memberships, sections, subjects, users } from '@/db/schema';
 import type { InstitutionType } from './terms';
 
@@ -43,31 +43,38 @@ export async function createInstitution(o: {
   if (RESERVED_SLUGS.has(o.slug)) throw new Error('এই ওয়েব ঠিকানা ব্যবহার করা যাবে না');
   const tpl = TEMPLATES[o.type];
 
-  const [inst] = await db.insert(institutions).values({
-    slug: o.slug, name: o.name, type: o.type, address: o.address, phone: o.phone, headName: o.headName,
-    established: o.year, status: 'trial',
-    site: { heroTitle: 'জ্ঞান, নৈতিকতা ও আধুনিকতার সমন্বয়ে আগামীর নাগরিক গড়ি', admissionOpen: true, showResults: true, color: '#1240e0' },
-  }).returning();
+  const hash = await bcrypt.hash(o.adminPassword, 10);
 
-  await db.insert(academicYears).values({
-    institutionId: inst.id, name: String(o.year), startDate: `${o.year}-01-01`, endDate: `${o.year}-12-31`, isCurrent: true,
-  });
+  // সব একসাথে একটা ট্রানজ্যাকশনে — মাঝপথে কিছু ব্যর্থ হলে আধা-তৈরি প্রতিষ্ঠান থেকে যায় না,
+  // আর কয়েকটা বড় কোয়েরিতে সারে বলে দ্রুত হয়
+  return withTx(async (tx) => {
+    const [inst] = await tx.insert(institutions).values({
+      slug: o.slug, name: o.name, type: o.type, address: o.address, phone: o.phone, headName: o.headName,
+      established: o.year, status: 'trial',
+      site: { heroTitle: 'জ্ঞান, নৈতিকতা ও আধুনিকতার সমন্বয়ে আগামীর নাগরিক গড়ি', admissionOpen: true, showResults: true, color: '#1240e0' },
+    }).returning();
 
-  for (const [i, [name, secs, fee]] of tpl.classes.entries()) {
-    const [c] = await db.insert(classes).values({
+    await tx.insert(academicYears).values({
+      institutionId: inst.id, name: String(o.year), startDate: `${o.year}-01-01`, endDate: `${o.year}-12-31`, isCurrent: true,
+    });
+
+    const cls = await tx.insert(classes).values(tpl.classes.map(([name, , fee], i) => ({
       institutionId: inst.id, name, sortOrder: i, monthlyFee: fee, admissionFee: tpl.admission,
-    }).returning();
-    await db.insert(sections).values(secs.map((s) => ({ institutionId: inst.id, classId: c.id, name: s })));
-    await db.insert(subjects).values(tpl.subjects.map((s, j) => ({ institutionId: inst.id, classId: c.id, name: s, sortOrder: j })));
-  }
+    }))).returning();
+    const byOrder = new Map(cls.map((c) => [c.sortOrder, c.id]));
+    await tx.insert(sections).values(tpl.classes.flatMap(([, secs], i) =>
+      secs.map((s) => ({ institutionId: inst.id, classId: byOrder.get(i)!, name: s }))));
+    await tx.insert(subjects).values(tpl.classes.flatMap((_, i) =>
+      tpl.subjects.map((s, j) => ({ institutionId: inst.id, classId: byOrder.get(i)!, name: s, sortOrder: j }))));
 
-  // অ্যাডমিন: একই ফোনে আগে অ্যাকাউন্ট থাকলে সেটাতেই নতুন প্রতিষ্ঠানের সদস্যপদ যোগ হয়
-  let user = await db.query.users.findFirst({ where: eq(users.phone, o.adminPhone) });
-  if (!user) {
-    [user] = await db.insert(users).values({
-      name: o.adminName, phone: o.adminPhone, passwordHash: await bcrypt.hash(o.adminPassword, 10), mustChangePassword: true,
-    }).returning();
-  }
-  await db.insert(memberships).values({ userId: user.id, institutionId: inst.id, role: 'admin', designation: 'অ্যাডমিন' }).onConflictDoNothing();
-  return inst;
+    // অ্যাডমিন: একই ফোনে আগে অ্যাকাউন্ট থাকলে সেটাতেই নতুন প্রতিষ্ঠানের সদস্যপদ যোগ হয়
+    let [user] = await tx.select().from(users).where(eq(users.phone, o.adminPhone)).limit(1);
+    if (!user) {
+      [user] = await tx.insert(users).values({
+        name: o.adminName, phone: o.adminPhone, passwordHash: hash, mustChangePassword: true,
+      }).returning();
+    }
+    await tx.insert(memberships).values({ userId: user.id, institutionId: inst.id, role: 'admin', designation: 'অ্যাডমিন' }).onConflictDoNothing();
+    return inst;
+  });
 }

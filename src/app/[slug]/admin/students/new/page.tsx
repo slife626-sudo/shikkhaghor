@@ -6,6 +6,7 @@ import { PageHead } from '@/components/PageHead';
 import { requireMember } from '@/lib/tenant';
 import { term } from '@/lib/terms';
 import { admitStudent } from '../actions';
+import { SubmitButton } from '@/components/SubmitButton';
 
 export default async function NewStudent({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ e?: string }> }) {
   const { slug } = await params;
@@ -41,7 +42,7 @@ export default async function NewStudent({ params, searchParams }: { params: Pro
           </div>
           <div style={{ marginTop: 16 }}><ImageUpload slug={slug} institutionId={inst.id} name="photoFileId" label="শিক্ষার্থীর ছবি" /></div>
           <p className="sm mute">একই মোবাইল নম্বরে আগে কোনো অভিভাবক থাকলে নতুন শিক্ষার্থী তাঁর সাথেই যুক্ত হবে (ভাইবোন)।</p>
-          <div className="actions"><button className="btn p">ভর্তি সম্পন্ন করুন</button></div>
+          <div className="actions"><SubmitButton>ভর্তি সম্পন্ন করুন</SubmitButton></div>
         </form>
       </main>
     </>

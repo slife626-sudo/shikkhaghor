@@ -6,6 +6,7 @@ import { bn, bnDate } from '@/lib/format';
 import { requireMember } from '@/lib/tenant';
 import { onlyInInstitution, ROLE_LABEL } from '@/lib/users';
 import { addStaff, removeStaff, resetStaffPassword, updateStaff } from './actions';
+import { SubmitButton } from '@/components/SubmitButton';
 
 export const metadata = { title: 'কর্মচারী ও লগইন' };
 
@@ -58,7 +59,7 @@ export default async function StaffPage({ params, searchParams }: {
             <label>প্রথম পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)<input name="password" minLength={8} autoComplete="new-password" /></label>
           </div>
           <p className="sm mute">প্রথম পাসওয়ার্ডটা কর্মচারীকে জানিয়ে দিন। প্রথম লগইনেই তাঁকে নিজের পাসওয়ার্ড বানাতে বলা হবে।</p>
-          <div className="actions"><button className="btn p">যোগ করুন</button></div>
+          <div className="actions"><SubmitButton>যোগ করুন</SubmitButton></div>
         </form>
 
         <div className="card">
@@ -96,7 +97,7 @@ export default async function StaffPage({ params, searchParams }: {
                             </label>
                             <label>পদবি<input name="designation" defaultValue={r.designation ?? ''} /></label>
                           </div>
-                          <div className="actions"><button className="btn s p">সেভ</button></div>
+                          <div className="actions"><SubmitButton className="btn s p">সেভ</SubmitButton></div>
                         </form>
                         <div>
                           {editable ? (

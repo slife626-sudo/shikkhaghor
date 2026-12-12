@@ -8,6 +8,7 @@ import { bn } from '@/lib/format';
 import { ROLE_LABEL } from '@/lib/users';
 import { logout } from '../login/actions';
 import { changeOwnPassword, updateOwnProfile } from './actions';
+import { SubmitButton } from '@/components/SubmitButton';
 
 export const metadata = { title: 'আমার অ্যাকাউন্ট' };
 
@@ -43,7 +44,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           <label>নতুন পাসওয়ার্ড আবার<input name="confirm" type="password" required minLength={8} autoComplete="new-password" /></label>
         </div>
         <p className="sm mute">পাসওয়ার্ড বদলালে অন্য যেসব মোবাইল বা কম্পিউটারে লগইন করা আছে, সেখান থেকে নিজে নিজে লগআউট হয়ে যাবে।</p>
-        <div className="actions"><button className="btn p">পাসওয়ার্ড বদলান</button></div>
+        <div className="actions"><SubmitButton>পাসওয়ার্ড বদলান</SubmitButton></div>
       </form>
 
       {!forced && (
@@ -54,7 +55,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
             <label>মোবাইল নম্বর (লগইন আইডি)<input name="phone" defaultValue={me.phone ?? ''} required inputMode="tel" /></label>
             <label>ইমেইল (ঐচ্ছিক — এটা দিয়েও লগইন করা যাবে)<input name="email" type="email" defaultValue={me.email ?? ''} /></label>
           </div>
-          <div className="actions"><button className="btn p">সেভ করুন</button></div>
+          <div className="actions"><SubmitButton>সেভ করুন</SubmitButton></div>
         </form>
       )}
 

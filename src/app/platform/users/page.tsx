@@ -6,6 +6,7 @@ import { bn, bnDate, normalizePhone } from '@/lib/format';
 import { requirePlatform } from '@/lib/tenant';
 import { ROLE_LABEL } from '@/lib/users';
 import { platformResetPassword, platformUpdateUser } from '../actions';
+import { SubmitButton } from '@/components/SubmitButton';
 
 export const metadata = { title: 'সব ব্যবহারকারী' };
 
@@ -65,7 +66,7 @@ export default async function PlatformUsers({ searchParams }: { searchParams: Pr
                           <label>নাম<input name="name" defaultValue={u.name} required /></label>
                           <label>মোবাইল নম্বর<input name="phone" defaultValue={u.phone ?? ''} required inputMode="tel" /></label>
                         </div>
-                        <div className="actions"><button className="btn s p">সেভ</button></div>
+                        <div className="actions"><SubmitButton className="btn s p">সেভ</SubmitButton></div>
                       </form>
                       <form action={platformResetPassword.bind(null, u.id, '/platform/users')}>
                         <label className="lb">নতুন অস্থায়ী পাসওয়ার্ড<input name="password" required minLength={8} autoComplete="new-password" /></label>

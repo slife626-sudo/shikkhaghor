@@ -7,6 +7,7 @@ import { PdfUpload } from '@/components/PdfUpload';
 import { bnDate } from '@/lib/format';
 import { requireMember } from '@/lib/tenant';
 import { createNotice, deleteNotice } from './actions';
+import { SubmitButton } from '@/components/SubmitButton';
 
 const AUD = { all: 'সবার জন্য', guardian: 'অভিভাবক', teacher: 'শিক্ষক' } as const;
 
@@ -38,7 +39,7 @@ export default async function NoticesPage({ params }: { params: Promise<{ slug: 
               </label>
             </div>
             <div style={{ marginTop: 12 }}><PdfUpload slug={slug} name="attachmentFileId" /></div>
-            <div className="actions"><button className="btn p">প্রকাশ করুন</button></div>
+            <div className="actions"><SubmitButton>প্রকাশ করুন</SubmitButton></div>
           </form>
         )}
         <div className="card">

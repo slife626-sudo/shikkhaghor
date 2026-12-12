@@ -8,6 +8,7 @@ import { getInstitution, requirePlatform } from '@/lib/tenant';
 import { term } from '@/lib/terms';
 import { ROLE_LABEL } from '@/lib/users';
 import { platformAddMember, platformRemoveMember, platformResetPassword, platformSetRole } from '../../actions';
+import { SubmitButton } from '@/components/SubmitButton';
 
 const MSG: Record<string, string> = {
   added: 'যোগ হয়েছে। প্রথম লগইনে তিনি নিজের পাসওয়ার্ড বানাবেন।',
@@ -50,7 +51,7 @@ export default async function PlatformInstitution({ params, searchParams }: {
           <label>পদবি<input name="designation" /></label>
           <label>প্রথম পাসওয়ার্ড<input name="password" minLength={8} autoComplete="new-password" /></label>
         </div>
-        <div className="actions"><button className="btn p">যোগ করুন</button></div>
+        <div className="actions"><SubmitButton>যোগ করুন</SubmitButton></div>
       </form>
 
       <div className="card">
@@ -67,7 +68,7 @@ export default async function PlatformInstitution({ params, searchParams }: {
                 <div className="g2" style={{ marginTop: 10 }}>
                   <form action={platformSetRole.bind(null, r.mid, back)} className="row">
                     <label className="lb">ভূমিকা<select name="role" defaultValue={r.role}>{Object.entries(ROLE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-                    <button className="btn s p">সেভ</button>
+                    <SubmitButton className="btn s p">সেভ</SubmitButton>
                   </form>
                   <form action={platformResetPassword.bind(null, r.uid, back)} className="row">
                     <label className="lb">নতুন অস্থায়ী পাসওয়ার্ড<input name="password" required minLength={8} autoComplete="new-password" /></label>

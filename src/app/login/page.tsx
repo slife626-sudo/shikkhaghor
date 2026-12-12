@@ -1,4 +1,5 @@
 import { login } from './actions';
+import { SubmitButton } from '@/components/SubmitButton';
 
 export const metadata = { title: 'লগইন' };
 
@@ -14,7 +15,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <input type="hidden" name="next" value={sp.next ?? ''} />
           <label>মোবাইল নম্বর বা ইমেইল<input name="id" required autoComplete="username" /></label>
           <label>পাসওয়ার্ড<input name="password" type="password" required autoComplete="current-password" /></label>
-          <button className="btn p" type="submit">লগইন</button>
+          <SubmitButton>লগইন</SubmitButton>
         </form>
         <p className="sm mute" style={{ marginTop: 14 }}>পাসওয়ার্ড ভুলে গেলে আপনার প্রতিষ্ঠানের অ্যাডমিনের সাথে যোগাযোগ করুন।</p>
       </div>
