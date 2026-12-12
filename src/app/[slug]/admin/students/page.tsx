@@ -6,6 +6,7 @@ import { PageHead } from '@/components/PageHead';
 import { bn, normalizePhone, taka } from '@/lib/format';
 import { requireMember } from '@/lib/tenant';
 import { term } from '@/lib/terms';
+import { instBase } from '@/lib/paths';
 
 export default async function StudentsPage({ params, searchParams }: {
   params: Promise<{ slug: string }>; searchParams: Promise<{ q?: string; c?: string }>;
@@ -39,7 +40,7 @@ export default async function StudentsPage({ params, searchParams }: {
 
   return (
     <>
-      <PageHead title="শিক্ষার্থী">{role === 'admin' && <Link className="btn p" href={`/${slug}/admin/students/new`}>নতুন ভর্তি</Link>}</PageHead>
+      <PageHead title="শিক্ষার্থী">{role === 'admin' && <Link className="btn p" href={`${instBase(slug)}/admin/students/new`}>নতুন ভর্তি</Link>}</PageHead>
       <main className="page">
         <form className="card row">
           <label className="lb">খুঁজুন<input name="q" defaultValue={q} placeholder="নাম, আইডি বা অভিভাবকের ফোন" /></label>
@@ -56,7 +57,7 @@ export default async function StudentsPage({ params, searchParams }: {
               <tbody>{rows.map((s) => (
                 <tr key={s.id}>
                   <td data-l="আইডি">{bn(s.code)}</td>
-                  <td data-l="নাম"><Link href={`/${slug}/admin/students/${s.id}`}><b>{s.name}</b></Link></td>
+                  <td data-l="নাম"><Link href={`${instBase(slug)}/admin/students/${s.id}`}><b>{s.name}</b></Link></td>
                   <td data-l={P}>{s.cls} · {s.sec}</td>
                   <td data-l="রোল">{bn(s.roll)}</td>
                   <td data-l="অভিভাবক">{s.guardian}</td>

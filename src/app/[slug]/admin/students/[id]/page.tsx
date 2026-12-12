@@ -9,6 +9,7 @@ import { bn, bnDate, taka } from '@/lib/format';
 import { requireMember } from '@/lib/tenant';
 import { term } from '@/lib/terms';
 import { takePayment } from '../actions';
+import { instBase } from '@/lib/paths';
 
 export default async function StudentProfile({ params, searchParams }: {
   params: Promise<{ slug: string; id: string }>; searchParams: Promise<{ e?: string; new?: string }>;
@@ -80,7 +81,7 @@ export default async function StudentProfile({ params, searchParams }: {
               {pays.length ? pays.map((p) => (
                 <div key={p.id}>
                   <span>{p.receiptNo}<br /><small className="mute">{bnDate(p.paidOn)} · {p.method}</small></span>
-                  <span><b>{taka(p.amount)}</b> <Link className="sm" href={`/${slug}/admin/receipts/${p.id}`}>দেখুন</Link></span>
+                  <span><b>{taka(p.amount)}</b> <Link className="sm" href={`${instBase(slug)}/admin/receipts/${p.id}`}>দেখুন</Link></span>
                 </div>
               )) : <p className="mute">এখনো কোনো রসিদ নেই।</p>}
             </div>

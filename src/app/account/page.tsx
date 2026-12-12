@@ -9,6 +9,7 @@ import { ROLE_LABEL } from '@/lib/users';
 import { logout } from '../login/actions';
 import { changeOwnPassword, updateOwnProfile } from './actions';
 import { SubmitButton } from '@/components/SubmitButton';
+import { instBase } from '@/lib/paths';
 
 export const metadata = { title: 'আমার অ্যাকাউন্ট' };
 
@@ -65,7 +66,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           <div className="list">
             {me.isPlatformAdmin && <div><span><b>প্ল্যাটফর্ম মালিক</b><br /><small className="mute">সব প্রতিষ্ঠান</small></span><Link className="btn s p" href="/platform">প্ল্যাটফর্ম</Link></div>}
             {mine.map((m) => (
-              <div key={m.slug}><span><b>{m.name}</b><br /><small className="mute">{ROLE_LABEL[m.role]}</small></span><Link className="btn s" href={`/${m.slug}/admin`}>প্রবেশ</Link></div>
+              <div key={m.slug}><span><b>{m.name}</b><br /><small className="mute">{ROLE_LABEL[m.role]}</small></span><Link className="btn s" href={`${instBase(m.slug)}/admin`}>প্রবেশ</Link></div>
             ))}
             {!me.isPlatformAdmin && !mine.length && <p className="mute">কোনো প্রতিষ্ঠানের সাথে যুক্ত নন।</p>}
           </div>

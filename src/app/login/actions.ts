@@ -6,6 +6,7 @@ import { db } from '@/db';
 import { institutions, memberships, users } from '@/db/schema';
 import { createSession, destroySession } from '@/lib/auth';
 import { normalizePhone } from '@/lib/format';
+import { instBase } from '@/lib/paths';
 
 export async function login(fd: FormData) {
   const id = String(fd.get('id') ?? '').trim();
@@ -35,7 +36,7 @@ export async function login(fd: FormData) {
     .innerJoin(institutions, eq(institutions.id, memberships.institutionId))
     .where(eq(memberships.userId, user.id))
     .limit(1);
-  redirect(m[0] ? `/${m[0].slug}/admin` : '/');
+  redirect(m[0] ? `${instBase(m[0].slug)}/admin` : '/');
 }
 
 export async function logout() {

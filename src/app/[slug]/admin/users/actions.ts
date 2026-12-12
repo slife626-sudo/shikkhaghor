@@ -10,13 +10,14 @@ import {
   addMember, assertPhoneFree, errorText, guardLastAdmin, onlyInInstitution, passwordSchema, phoneSchema, roleSchema,
   setPassword, UserError,
 } from '@/lib/users';
+import { instBase } from '@/lib/paths';
 
 /** কাজ চালিয়ে সফল/ব্যর্থ বার্তা নিয়ে তালিকায় ফেরত */
 async function run(slug: string, fn: () => Promise<string>) {
   let ok = '', error = '';
   try { ok = await fn(); } catch (e) { error = errorText(e); }
   revalidatePath(`/${slug}/admin/users`);
-  redirect(`/${slug}/admin/users?` + (error ? 'e=' + encodeURIComponent(error) : 'ok=' + ok));
+  redirect(`${instBase(slug)}/admin/users?` + (error ? 'e=' + encodeURIComponent(error) : 'ok=' + ok));
 }
 
 /** সদস্যপদটা যে এই প্রতিষ্ঠানেরই, তা যাচাই */

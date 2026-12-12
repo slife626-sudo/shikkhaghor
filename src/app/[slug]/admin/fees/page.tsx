@@ -6,6 +6,7 @@ import { PageHead } from '@/components/PageHead';
 import { bn, bnDate, MONTHS, taka, todayBD } from '@/lib/format';
 import { requireMember } from '@/lib/tenant';
 import { generateMonth } from './actions';
+import { instBase } from '@/lib/paths';
 
 export default async function FeesPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ made?: string }> }) {
   const { slug } = await params;
@@ -67,7 +68,7 @@ export default async function FeesPage({ params, searchParams }: { params: Promi
                   <td data-l="বকেয়া খাত"><span className={'chip ' + (d.months >= 3 ? 'bad' : '')}>{bn(d.months)}টি</span></td>
                   <td data-l="টাকা" className="r"><b>{taka(d.due)}</b></td>
                   <td data-l="ফোন">{bn(d.phone)}</td>
-                  <td className="r"><Link className="btn p s" href={`/${slug}/admin/students/${d.id}`}>আদায়</Link></td>
+                  <td className="r"><Link className="btn p s" href={`${instBase(slug)}/admin/students/${d.id}`}>আদায়</Link></td>
                 </tr>
               ))}</tbody>
             </table>
@@ -78,7 +79,7 @@ export default async function FeesPage({ params, searchParams }: { params: Promi
           <div className="list">
             {todays.length ? todays.map((p) => (
               <div key={p.id}><span>{p.student.name}<br /><small className="mute">{p.receiptNo} · {p.method} · {bnDate(p.paidOn)}</small></span>
-                <span><b>{taka(p.amount)}</b> <Link className="sm" href={`/${slug}/admin/receipts/${p.id}`}>রসিদ</Link></span></div>
+                <span><b>{taka(p.amount)}</b> <Link className="sm" href={`${instBase(slug)}/admin/receipts/${p.id}`}>রসিদ</Link></span></div>
             )) : <p className="mute">আজ এখনো কোনো আদায় হয়নি।</p>}
           </div>
         </div>

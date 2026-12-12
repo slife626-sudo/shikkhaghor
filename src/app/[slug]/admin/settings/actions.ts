@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { db } from '@/db';
 import { files, institutions } from '@/db/schema';
 import { requireMember } from '@/lib/tenant';
+import { instBase } from '@/lib/paths';
 
 const opt = z.string().trim().optional().transform((v) => v || null);
 
@@ -39,5 +40,5 @@ export async function saveSettings(slug: string, fd: FormData) {
   }).where(eq(institutions.id, inst.id));
 
   revalidatePath(`/${slug}`, 'layout');
-  redirect(`/${slug}/admin/settings?saved=1`);
+  redirect(`${instBase(slug)}/admin/settings?saved=1`);
 }

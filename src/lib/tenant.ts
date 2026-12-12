@@ -5,6 +5,7 @@ import { cache } from 'react';
 import { db } from '@/db';
 import { academicYears, institutions, memberships } from '@/db/schema';
 import { getSession, type Session } from './auth';
+import { instBase } from '@/lib/paths';
 
 export type Role = 'admin' | 'teacher' | 'accountant';
 
@@ -31,7 +32,7 @@ export type Ctx = {
  */
 export const requireMember = cache(async (slug: string, roles?: Role[]): Promise<Ctx> => {
   const session = await getSession();
-  if (!session) redirect(`/login?next=/${slug}/admin`);
+  if (!session) redirect(`/login?next=${instBase(slug)}/admin`);
   if (session.mustChange) redirect('/account?force=1');
   const inst = await getInstitution(slug);
   if (!inst) notFound();
@@ -44,7 +45,7 @@ export const requireMember = cache(async (slug: string, roles?: Role[]): Promise
     role = m.role;
   }
   if (inst.status === 'suspended' && !session.platform) redirect(`/login?suspended=1`);
-  if (roles && !roles.includes(role)) redirect(`/${slug}/admin?denied=1`);
+  if (roles && !roles.includes(role)) redirect(`${instBase(slug)}/admin?denied=1`);
   return { session, inst, role };
 });
 

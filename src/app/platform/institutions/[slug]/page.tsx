@@ -9,6 +9,7 @@ import { term } from '@/lib/terms';
 import { ROLE_LABEL } from '@/lib/users';
 import { platformAddMember, platformRemoveMember, platformResetPassword, platformSetRole } from '../../actions';
 import { SubmitButton } from '@/components/SubmitButton';
+import { instBase } from '@/lib/paths';
 
 const MSG: Record<string, string> = {
   added: 'যোগ হয়েছে। প্রথম লগইনে তিনি নিজের পাসওয়ার্ড বানাবেন।',
@@ -37,7 +38,7 @@ export default async function PlatformInstitution({ params, searchParams }: {
     <main className="page" style={{ margin: '0 auto' }}>
       <div className="hd">
         <div><h1 style={{ margin: 0 }}>{inst.name}</h1><span className="mute">{term(inst.type).label} · /{inst.slug}</span></div>
-        <span className="row" style={{ flex: 'none' }}><Link className="btn" href="/platform">← প্রতিষ্ঠানসমূহ</Link><Link className="btn p" href={`/${slug}/admin`}>প্যানেলে প্রবেশ</Link></span>
+        <span className="row" style={{ flex: 'none' }}><Link className="btn" href="/platform">← প্রতিষ্ঠানসমূহ</Link><Link className="btn p" href={`${instBase(slug)}/admin`}>প্যানেলে প্রবেশ</Link></span>
       </div>
       {sp.ok && MSG[sp.ok] && <p className="alert ok">{MSG[sp.ok]}</p>}
       {sp.e && <p className="alert bad">{sp.e}</p>}

@@ -8,6 +8,7 @@ import { classes, files, guardians, invoices, sections, students } from '@/db/sc
 import { collectPayment } from '@/lib/fees';
 import { MONTHS, normalizePhone, todayBD } from '@/lib/format';
 import { getCurrentYear, requireMember } from '@/lib/tenant';
+import { instBase } from '@/lib/paths';
 
 const admitSchema = z.object({
   name: z.string().trim().min(2),
@@ -27,15 +28,15 @@ const admitSchema = z.object({
 export async function admitStudent(slug: string, fd: FormData) {
   const { inst } = await requireMember(slug, ['admin']);
   const p = admitSchema.safeParse(Object.fromEntries(fd));
-  if (!p.success) redirect(`/${slug}/admin/students/new?e=` + encodeURIComponent('তারকা চিহ্নিত ঘর ও মোবাইল নম্বর (১১ সংখ্যা) দেখুন'));
+  if (!p.success) redirect(`${instBase(slug)}/admin/students/new?e=` + encodeURIComponent('তারকা চিহ্নিত ঘর ও মোবাইল নম্বর (১১ সংখ্যা) দেখুন'));
   const f = p.data;
 
   const year = await getCurrentYear(inst.id);
-  if (!year) redirect(`/${slug}/admin/students/new?e=` + encodeURIComponent('চলতি শিক্ষাবর্ষ সেট করা নেই'));
+  if (!year) redirect(`${instBase(slug)}/admin/students/new?e=` + encodeURIComponent('চলতি শিক্ষাবর্ষ সেট করা নেই'));
 
   // শাখাটা যে এই প্রতিষ্ঠানেরই, তা যাচাই
   const sec = await db.query.sections.findFirst({ where: and(eq(sections.id, f.sectionId), eq(sections.institutionId, inst.id)) });
-  if (!sec) redirect(`/${slug}/admin/students/new?e=` + encodeURIComponent('শাখা পাওয়া যায়নি'));
+  if (!sec) redirect(`${instBase(slug)}/admin/students/new?e=` + encodeURIComponent('শাখা পাওয়া যায়নি'));
   const cls = (await db.query.classes.findFirst({ where: eq(classes.id, sec.classId) }))!;
   const siblings = await db.query.sections.findMany({ where: eq(sections.classId, cls.id), orderBy: (t, { asc }) => asc(t.name) });
   const secNo = siblings.findIndex((x) => x.id === sec.id) + 1;
@@ -81,7 +82,7 @@ export async function admitStudent(slug: string, fd: FormData) {
   }
 
   revalidatePath(`/${slug}/admin/students`);
-  redirect(`/${slug}/admin/students/${student!.id}?new=1`);
+  redirect(`${instBase(slug)}/admin/students/${student!.id}?new=1`);
 }
 
 const paySchema = z.object({
@@ -96,7 +97,7 @@ export async function takePayment(slug: string, fd: FormData) {
   const { inst, session } = await requireMember(slug, ['admin', 'accountant']);
   const p = paySchema.safeParse(Object.fromEntries(fd));
   const invoiceIds = fd.getAll('inv').map(String);
-  if (!p.success || !invoiceIds.length) redirect(`/${slug}/admin/students/${fd.get('studentId')}?e=` + encodeURIComponent('ইনভয়েস ও টাকার পরিমাণ দিন'));
+  if (!p.success || !invoiceIds.length) redirect(`${instBase(slug)}/admin/students/${fd.get('studentId')}?e=` + encodeURIComponent('ইনভয়েস ও টাকার পরিমাণ দিন'));
   let paymentId = '';
   let error = '';
   try {
@@ -105,7 +106,7 @@ export async function takePayment(slug: string, fd: FormData) {
   } catch (e) {
     error = e instanceof Error ? e.message : 'আদায় করা যায়নি';
   }
-  if (error) redirect(`/${slug}/admin/students/${p.data.studentId}?e=` + encodeURIComponent(error));
+  if (error) redirect(`${instBase(slug)}/admin/students/${p.data.studentId}?e=` + encodeURIComponent(error));
   revalidatePath(`/${slug}/admin`, 'layout');
-  redirect(`/${slug}/admin/receipts/${paymentId}`);
+  redirect(`${instBase(slug)}/admin/receipts/${paymentId}`);
 }

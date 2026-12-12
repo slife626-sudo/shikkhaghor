@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { logout } from '@/app/login/actions';
 import { requireMember, type Role } from '@/lib/tenant';
 import { term } from '@/lib/terms';
+import { instBase } from '@/lib/paths';
 
 const NAV: { group: string; items: [string, string, Role[]][] }[] = [
   { group: 'ওভারভিউ', items: [['', 'ড্যাশবোর্ড', ['admin', 'teacher', 'accountant']]] },
@@ -14,7 +15,7 @@ const NAV: { group: string; items: [string, string, Role[]][] }[] = [
 export default async function AdminLayout({ children, params }: { children: React.ReactNode; params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const { inst, role, session } = await requireMember(slug);
-  const base = `/${slug}/admin`;
+  const base = `${instBase(slug)}/admin`;
   return (
     <div className="app">
       <nav className="side" aria-label="প্রধান মেনু">
@@ -29,7 +30,7 @@ export default async function AdminLayout({ children, params }: { children: Reac
             </div>
           );
         })}
-        <Link href={`/${slug}`} target="_blank">পাবলিক ওয়েবসাইট ↗</Link>
+        <Link href={instBase(slug) || '/'} target="_blank">পাবলিক ওয়েবসাইট ↗</Link>
         <Link href="/account">আমার অ্যাকাউন্ট</Link>
         {session.platform && <Link href="/platform">← প্ল্যাটফর্ম</Link>}
         <form action={logout}><button className="btn s">লগআউট</button></form>

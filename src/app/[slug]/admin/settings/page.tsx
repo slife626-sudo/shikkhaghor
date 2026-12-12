@@ -4,6 +4,7 @@ import { requireMember } from '@/lib/tenant';
 import { term } from '@/lib/terms';
 import { saveSettings } from './actions';
 import { SubmitButton } from '@/components/SubmitButton';
+import { instBase } from '@/lib/paths';
 
 export default async function SettingsPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ saved?: string }> }) {
   const { slug } = await params;
@@ -43,7 +44,7 @@ export default async function SettingsPage({ params, searchParams }: { params: P
               <input type="checkbox" name="admissionOpen" defaultChecked={s.admissionOpen ?? true} style={{ width: 22, minHeight: 22 }} /> অনলাইন ভর্তি চালু
             </label>
           </div>
-          <div className="actions"><a className="btn" href={`/${slug}`} target="_blank">ওয়েবসাইট দেখুন ↗</a><SubmitButton>সেভ করুন</SubmitButton></div>
+          <div className="actions"><a className="btn" href={instBase(slug) || '/'} target="_blank">ওয়েবসাইট দেখুন ↗</a><SubmitButton>সেভ করুন</SubmitButton></div>
         </form>
       </main>
     </>

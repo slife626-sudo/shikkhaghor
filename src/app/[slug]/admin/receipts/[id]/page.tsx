@@ -7,6 +7,7 @@ import { PrintButton } from '@/components/PrintButton';
 import { bn, bnDate, taka } from '@/lib/format';
 import { requireMember } from '@/lib/tenant';
 import { term } from '@/lib/terms';
+import { instBase } from '@/lib/paths';
 
 export default async function Receipt({ params }: { params: Promise<{ slug: string; id: string }> }) {
   const { slug, id } = await params;
@@ -22,7 +23,7 @@ export default async function Receipt({ params }: { params: Promise<{ slug: stri
 
   return (
     <main className="page">
-      <div className="row noprint"><Link className="btn" href={`/${slug}/admin/students/${s.id}`}>← শিক্ষার্থীর প্রোফাইল</Link><PrintButton /></div>
+      <div className="row noprint"><Link className="btn" href={`${instBase(slug)}/admin/students/${s.id}`}>← শিক্ষার্থীর প্রোফাইল</Link><PrintButton /></div>
       <div className="paper">
         <div className="ph"><b>{inst.name}</b>{inst.address}{inst.eiin ? ` · EIIN ${inst.eiin}` : ''}<br /><span>মানি রসিদ</span></div>
         <table style={{ fontSize: 14, marginBottom: 10 }}><tbody>

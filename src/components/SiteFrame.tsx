@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { bn } from '@/lib/format';
 import type { getInstitution } from '@/lib/tenant';
+import { instBase } from '@/lib/paths';
 
 type Inst = NonNullable<Awaited<ReturnType<typeof getInstitution>>>;
 
@@ -19,7 +20,7 @@ export function SiteFrame({ inst, children }: { inst: Inst; children: React.Reac
         <div className="av" style={{ background: color }}>
           {inst.logo?.url ? <img src={inst.logo.url} alt="" /> : inst.name[0]}
         </div>
-        <Link href={`/${inst.slug}`} style={{ color: 'inherit', textDecoration: 'none' }}>
+        <Link href={instBase(inst.slug) || '/'} style={{ color: 'inherit', textDecoration: 'none' }}>
           <b style={{ fontSize: 22, display: 'block', lineHeight: 1.1 }}>{inst.name}</b>
           <small className="mute">{inst.address}</small>
         </Link>

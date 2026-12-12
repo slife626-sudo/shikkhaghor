@@ -8,6 +8,7 @@ import { bnDate } from '@/lib/format';
 import { requireMember } from '@/lib/tenant';
 import { createNotice, deleteNotice } from './actions';
 import { SubmitButton } from '@/components/SubmitButton';
+import { instBase } from '@/lib/paths';
 
 const AUD = { all: 'সবার জন্য', guardian: 'অভিভাবক', teacher: 'শিক্ষক' } as const;
 
@@ -52,7 +53,7 @@ export default async function NoticesPage({ params }: { params: Promise<{ slug: 
                 </div>
                 {n.body && <p style={{ margin: '.3em 0', whiteSpace: 'pre-line' }}>{n.body}</p>}
                 <small className="mute">{bnDate(n.publishedOn)}</small>
-                {n.attachment && <> · <Link className="sm" href={`/${slug}/docs/${n.attachment.id}`} target="_blank">সংযুক্ত PDF দেখুন</Link></>}
+                {n.attachment && <> · <Link className="sm" href={`${instBase(slug)}/docs/${n.attachment.id}`} target="_blank">সংযুক্ত PDF দেখুন</Link></>}
                 {role === 'admin' && (
                   <form action={deleteNotice.bind(null, slug, n.id)} style={{ display: 'inline', marginLeft: 10 }}>
                     <button className="btn s d">মুছুন</button>

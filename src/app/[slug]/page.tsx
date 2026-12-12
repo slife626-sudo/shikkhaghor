@@ -8,6 +8,7 @@ import { SiteFrame } from '@/components/SiteFrame';
 import { bn, bnDate } from '@/lib/format';
 import { getInstitution } from '@/lib/tenant';
 import { term } from '@/lib/terms';
+import { instBase } from '@/lib/paths';
 
 export const revalidate = 300; // ৫ মিনিট ক্যাশ — নোটিশ দিলে সাথে সাথে revalidatePath হয়
 
@@ -55,7 +56,7 @@ export default async function PublicHome({ params }: { params: Promise<{ slug: s
               <small className="mute">{bnDate(n.publishedOn)}</small>
               <h3 style={{ margin: '.2em 0' }}>{n.title}</h3>
               {n.body && <p style={{ margin: 0, whiteSpace: 'pre-line' }}>{n.body}</p>}
-              {n.attachment && <Link className="btn s" style={{ marginTop: 8 }} href={`/${slug}/docs/${n.attachment.id}`}>PDF দেখুন</Link>}
+              {n.attachment && <Link className="btn s" style={{ marginTop: 8 }} href={`${instBase(slug)}/docs/${n.attachment.id}`}>PDF দেখুন</Link>}
             </div>
           )) : <p className="mute">এখনো কোনো নোটিশ নেই।</p>}
         </div>

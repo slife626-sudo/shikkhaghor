@@ -8,6 +8,7 @@ import { TERMS, term } from '@/lib/terms';
 import { SubmitButton } from '@/components/SubmitButton';
 import { logout } from '../login/actions';
 import { addInstitution, setStatus } from './actions';
+import { instBase } from '@/lib/paths';
 
 export const metadata = { title: 'প্ল্যাটফর্ম' };
 
@@ -52,7 +53,7 @@ export default async function PlatformPage({ searchParams }: { searchParams: Pro
                     <button className="btn s">বদলান</button>
                   </form>{' '}
                   <Link className="btn s" href={`/platform/institutions/${r.slug}`}>ব্যবহারকারী</Link>{' '}
-                  <Link className="btn p s" href={`/${r.slug}/admin`}>প্রবেশ</Link>
+                  <Link className="btn p s" href={`${instBase(r.slug)}/admin`}>প্রবেশ</Link>
                 </td>
               </tr>
             ))}

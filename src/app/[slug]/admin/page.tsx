@@ -5,6 +5,7 @@ import { attendance, invoices, notices, payments, students } from '@/db/schema';
 import { PageHead } from '@/components/PageHead';
 import { bn, bnDate, MONTHS, taka, todayBD } from '@/lib/format';
 import { requireMember } from '@/lib/tenant';
+import { instBase } from '@/lib/paths';
 
 export default async function Dashboard({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ denied?: string }> }) {
   const { slug } = await params;
@@ -52,19 +53,19 @@ export default async function Dashboard({ params, searchParams }: { params: Prom
         <div className="g2">
           {role !== 'teacher' && (
             <div className="card">
-              <div className="hd"><h2>সাম্প্রতিক আদায়</h2><Link className="btn s" href={`/${slug}/admin/fees`}>ফি ও বকেয়া</Link></div>
+              <div className="hd"><h2>সাম্প্রতিক আদায়</h2><Link className="btn s" href={`${instBase(slug)}/admin/fees`}>ফি ও বকেয়া</Link></div>
               <div className="list">
                 {recent.length ? recent.map((p) => (
                   <div key={p.id}>
                     <span>{p.student.name}<br /><small className="mute">{p.receiptNo} · {bnDate(p.paidOn)} · {p.method}</small></span>
-                    <span><b>{taka(p.amount)}</b> <Link className="sm" href={`/${slug}/admin/receipts/${p.id}`}>রসিদ</Link></span>
+                    <span><b>{taka(p.amount)}</b> <Link className="sm" href={`${instBase(slug)}/admin/receipts/${p.id}`}>রসিদ</Link></span>
                   </div>
                 )) : <p className="mute">এখনো কোনো আদায় নেই।</p>}
               </div>
             </div>
           )}
           <div className="card">
-            <div className="hd"><h2>নোটিশ</h2><Link className="btn s" href={`/${slug}/admin/notices`}>সব নোটিশ</Link></div>
+            <div className="hd"><h2>নোটিশ</h2><Link className="btn s" href={`${instBase(slug)}/admin/notices`}>সব নোটিশ</Link></div>
             <div className="list">
               {latest.length ? latest.map((n) => <div key={n.id}><span><b>{n.title}</b><br /><small className="mute">{bnDate(n.publishedOn)}</small></span></div>)
                 : <p className="mute">কোনো নোটিশ নেই।</p>}
@@ -72,7 +73,7 @@ export default async function Dashboard({ params, searchParams }: { params: Prom
           </div>
         </div>
         {role === 'admin' && (
-          <div className="row"><Link className="btn p" href={`/${slug}/admin/students/new`}>নতুন ভর্তি</Link><Link className="btn" href={`/${slug}/admin/notices`}>নোটিশ দিন</Link></div>
+          <div className="row"><Link className="btn p" href={`${instBase(slug)}/admin/students/new`}>নতুন ভর্তি</Link><Link className="btn" href={`${instBase(slug)}/admin/notices`}>নোটিশ দিন</Link></div>
         )}
       </main>
     </>
