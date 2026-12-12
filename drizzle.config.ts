@@ -5,7 +5,8 @@ config({ path: '.env.local' });
 config();
 
 export default defineConfig({
-  schema: './src/db/schema.ts',
+  // schema-results.ts = ফলাফল কেন্দ্রের টেবিল; এখানে না থাকলে db:push সেগুলো মুছে ফেলতে চাইবে
+  schema: ['./src/db/schema.ts', './src/db/schema-results.ts'],
   out: './drizzle',
   dialect: 'postgresql',
   // স্কিমা বদলানোর সময় pooled নয়, সরাসরি কানেকশন ব্যবহার করা ভালো

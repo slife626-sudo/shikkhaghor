@@ -10,6 +10,7 @@ const NAV: { group: string; items: [string, string, Role[]][] }[] = [
     ['/students', 'শিক্ষার্থী', ['admin', 'teacher', 'accountant']],
     ['/attendance', 'হাজিরা', ['admin', 'teacher']],
     ['/exams', 'পরীক্ষা ও ফলাফল', ['admin', 'teacher']],
+    ['/result-center', 'ফলাফল কেন্দ্র', ['admin', 'teacher']],
     ['/hifz', 'হিফজ বিভাগ', ['admin', 'teacher']],
     ['/academic', 'একাডেমিক সেটআপ', ['admin']],
   ] },

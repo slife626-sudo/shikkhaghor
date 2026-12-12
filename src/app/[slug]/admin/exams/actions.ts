@@ -7,6 +7,7 @@ import { db } from '@/db';
 import { exams, marks, sections, students, subjects } from '@/db/schema';
 import { instBase } from '@/lib/paths';
 import { canMark, markPermissions } from '@/lib/permissions';
+import { isAdvanced } from '@/lib/result-center';
 import { getCurrentYear, requireMember } from '@/lib/tenant';
 import { errorText, UserError } from '@/lib/users';
 
@@ -41,6 +42,7 @@ export async function togglePublish(slug: string, id: string) {
   let to = '';
   await run(slug, list(slug), async () => {
     const ex = await ownExam(inst.id, id);
+    if (await isAdvanced(ex.id)) throw new UserError('এই পরীক্ষা ফলাফল কেন্দ্রে চলছে — সেখান থেকে অনুমোদন ও প্রকাশ করুন');
     await db.update(exams).set({ published: !ex.published }).where(eq(exams.id, ex.id));
     to = ex.published ? 'unpub' : 'pub';
     return to;
@@ -65,6 +67,7 @@ export async function saveMarks(slug: string, examId: string, sectionId: string,
   await run(slug, back, async () => {
     const ex = await ownExam(ctx.inst.id, examId);
     if (ex.published) throw new UserError('ফলাফল প্রকাশিত — নম্বর বদলাতে আগে অ্যাডমিন প্রকাশ বাতিল করবেন');
+    if (await isAdvanced(ex.id)) throw new UserError('এই পরীক্ষা ফলাফল কেন্দ্রে চলছে — নম্বর দিন "ফলাফল কেন্দ্র" থেকে');
     const [sec, sub] = await Promise.all([
       db.query.sections.findFirst({ where: and(eq(sections.id, sectionId), eq(sections.institutionId, ctx.inst.id)) }),
       db.query.subjects.findFirst({ where: and(eq(subjects.id, subjectId), eq(subjects.institutionId, ctx.inst.id)) }),

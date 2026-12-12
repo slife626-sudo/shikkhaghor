@@ -7,6 +7,7 @@ import { PrintButton } from '@/components/PrintButton';
 import { ReportCard } from '@/components/ReportCard';
 import { requireGuardian } from '@/lib/guardian';
 import { instBase } from '@/lib/paths';
+import { isAdvanced } from '@/lib/result-center';
 import { classResults } from '@/lib/results';
 import { term } from '@/lib/terms';
 
@@ -24,9 +25,15 @@ export default async function PortalResult({ params, searchParams }: {
   const data = await classResults(inst.id, ex.id, kid.classId);
   const r = data?.results.find((x) => x.student.id === kid.id);
   if (!data || !r) notFound();
+  const advanced = await isAdvanced(ex.id);
   return (
     <main className="page" style={{ margin: '0 auto' }}>
-      <div className="row noprint"><Link className="btn" href={`${instBase(slug)}/portal?c=${kid.id}`}>← পোর্টাল</Link><PrintButton /></div>
+      <div className="row noprint">
+        <Link className="btn" href={`${instBase(slug)}/portal?c=${kid.id}`}>← পোর্টাল</Link>
+        <PrintButton />
+        {/* ফলাফল কেন্দ্রে প্রকাশিত হলে: অংশভিত্তিক মার্কশিট, QR ও পুনঃনিরীক্ষণ */}
+        {advanced && <Link className="btn" href={`${instBase(slug)}/portal/marksheet/${ex.id}?c=${kid.id}`}>বিস্তারিত মার্কশিট ও পুনঃনিরীক্ষণ</Link>}
+      </div>
       <ReportCard inst={inst} examName={ex.name} className={data.cls.name} subjects={data.subs} r={r} outOf={data.ranked.length} headTitle={term(inst.type).head} />
     </main>
   );

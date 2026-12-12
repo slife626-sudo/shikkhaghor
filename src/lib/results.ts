@@ -3,6 +3,7 @@ import { and, asc, eq, inArray } from 'drizzle-orm';
 import { db } from '@/db';
 import { classes, exams, guardians, marks, sections, students, subjects } from '@/db/schema';
 import { computeResult } from './grading';
+import { recordsFor } from './result-center';
 
 export type StudentResult = {
   student: typeof students.$inferSelect;
@@ -38,6 +39,28 @@ export async function classResults(institutionId: string, examId: string, classI
   const mk = ids.length ? await db.select().from(marks).where(and(eq(marks.examId, examId), inArray(marks.studentId, ids))) : [];
   const m = new Map(mk.map((x) => [`${x.studentId}|${x.subjectId}`, x.marks]));
   const secName = new Map(secs.map((s) => [s.id, s.name]));
+
+  // ফলাফল কেন্দ্র চালু থাকলে সেখানকার হিসাব (অংশ, ৪র্থ বিষয়, গ্রেস, মেধাক্রম) দেখানো হয়
+  const recs = await recordsFor(examId, ids);
+  if (recs) {
+    const results: StudentResult[] = rows.map(({ s, father }) => {
+      const rec = recs.get(s.id);
+      const detail = subs.map((sub) => {
+        const d = rec?.detail.find((x) => x.subjectId === sub.id);
+        return { subjectId: sub.id, fullMarks: d?.full ?? sub.fullMarks, marks: d?.total ?? null, letter: d?.letter ?? null, point: d?.point ?? null };
+      }) as unknown as StudentResult['detail'];
+      const missing = rec ? (rec.status === 'incomplete' ? Math.max(1, rec.detail.filter((d) => d.total == null).length) : 0) : subs.length;
+      return {
+        student: s, section: secName.get(s.sectionId) ?? '', father, detail,
+        total: rec?.total ?? 0, gpa: rec && rec.status !== 'incomplete' ? rec.gpa : null, fail: rec?.status === 'failed',
+        missing, letter: rec && rec.status !== 'incomplete' ? rec.letter : null,
+        merit: rec ? (sectionId ? rec.meritSection : rec.meritClass) : null,
+      };
+    });
+    const ranked = results.filter((r) => r.gpa != null && r.merit != null).sort((a, b) => a.merit! - b.merit!);
+    const entered = mk.length, needed = ids.length * subs.length;
+    return { exam, cls, subs, results, ranked, progress: needed ? Math.min(100, Math.round((entered * 100) / needed)) : 0 };
+  }
 
   const results: StudentResult[] = rows.map(({ s, father }) => {
     const r = computeResult(subs.map((sub) => ({ subjectId: sub.id, fullMarks: sub.fullMarks, marks: m.get(`${s.id}|${sub.id}`) ?? null })));
