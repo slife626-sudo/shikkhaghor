@@ -5,6 +5,11 @@ import './rich-text.css';
 
 const COLORS = ['#14201b', '#0f6b4f', '#1240e0', '#b3261e', '#b45309', '#7c3aed', '#64748b'];
 const MARKS = ['#fff3b0', '#d9f2e3', '#dbe6ff', '#fde2e1'];
+/** অনুচ্ছেদের ফাঁক — '' মানে ডিফল্ট (ওয়েবসাইটের নিজস্ব মাপ) */
+const SPACES: [string, string][] = [['', 'ডিফল্ট'], ['0', 'নেই'], ['0.4em', 'ছোট'], ['0.8em', 'মাঝারি'], ['1.4em', 'বড়'], ['2em', 'খুব বড়']];
+const LINES: [string, string][] = [['', 'ডিফল্ট'], ['1.3', '১.৩'], ['1.5', '১.৫'], ['1.75', '১.৭৫'], ['2', '২'], ['2.5', '২.৫']];
+const BLOCKS = 'p,h3,h4,blockquote,li';
+type Spacing = { marginTop: string; marginBottom: string; lineHeight: string };
 
 type Cmd = { cmd: string; arg?: string; label: string; title: string; key?: string };
 const GROUPS: Cmd[][] = [
@@ -34,7 +39,8 @@ export function RichTextEditor({ name, initial, placeholder, maxLength = 20000, 
   const box = useRef<HTMLDivElement>(null);
   const [html, setHtml] = useState(() => sanitizeRich(initial, maxLength));
   const [active, setActive] = useState<Record<string, boolean>>({});
-  const [panel, setPanel] = useState<'' | 'color' | 'mark' | 'link'>('');
+  const [panel, setPanel] = useState<'' | 'color' | 'mark' | 'link' | 'space'>('');
+  const [cur, setCur] = useState<Spacing>({ marginTop: '', marginBottom: '', lineHeight: '' });
   const [link, setLink] = useState('');
   const saved = useRef<Range | null>(null);
 
@@ -70,6 +76,40 @@ export function RichTextEditor({ name, initial, placeholder, maxLength = 20000, 
     sync(); keepSel();
   };
 
+  /** নির্বাচনের ভেতরের অনুচ্ছেদগুলো (কার্সার থাকলে সেটার অনুচ্ছেদ) */
+  const selectedBlocks = (): HTMLElement[] => {
+    const el = box.current;
+    const r = saved.current;
+    if (!el || !r) return [];
+    const up = (n: Node | null) => {
+      let x: Node | null = n;
+      while (x && x !== el) { if (x instanceof HTMLElement && x.matches(BLOCKS)) return x; x = x.parentNode; }
+      return null;
+    };
+    const all = [...el.querySelectorAll<HTMLElement>(BLOCKS)].filter((b) => !b.querySelector(BLOCKS.split(',').filter((t) => t !== 'li').join(',')) || b.tagName === 'LI');
+    const hit = all.filter((b) => r.intersectsNode(b));
+    const start = up(r.startContainer);
+    if (!hit.length && start) return [start];
+    // বাইরের blockquote/li-এর ভেতরে p থাকলে ভেতরেরটাই
+    return hit.filter((b) => !hit.some((o) => o !== b && b.contains(o)));
+  };
+  const openSpace = () => {
+    keepSel();
+    const b = selectedBlocks()[0];
+    setCur({ marginTop: b?.style.marginTop ?? '', marginBottom: b?.style.marginBottom ?? '', lineHeight: b?.style.lineHeight ?? '' });
+    setPanel(panel === 'space' ? '' : 'space');
+  };
+  const setSpace = (k: keyof Spacing, v: string) => {
+    let blocks = selectedBlocks();
+    if (!blocks.length && box.current) {
+      // লেখা কোনো অনুচ্ছেদে না থাকলে (শুধু লেখা) আগে অনুচ্ছেদ বানিয়ে নেওয়া
+      restoreSel(); document.execCommand('formatBlock', false, 'p'); keepSel(); blocks = selectedBlocks();
+    }
+    for (const b of blocks) b.style[k] = v;
+    setCur((c) => ({ ...c, [k]: v }));
+    sync();
+  };
+
   const onPaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
     // অন্য জায়গা (Word, ওয়েবসাইট) থেকে আনা বাড়তি স্টাইল বাদ দিয়ে বসানো
     e.preventDefault();
@@ -100,6 +140,7 @@ export function RichTextEditor({ name, initial, placeholder, maxLength = 20000, 
           <button type="button" title="লেখার রং" aria-label="লেখার রং" onClick={() => { keepSel(); setPanel(panel === 'color' ? '' : 'color'); }}><span className="rte-a">A</span></button>
           <button type="button" title="হাইলাইট" aria-label="হাইলাইট" onClick={() => { keepSel(); setPanel(panel === 'mark' ? '' : 'mark'); }}><span className="rte-hl">ab</span></button>
           <button type="button" title="লিংক" aria-label="লিংক" onClick={() => { keepSel(); setPanel(panel === 'link' ? '' : 'link'); }}>🔗</button>
+          <button type="button" title="অনুচ্ছেদের আগে/পরে ফাঁক ও লাইনের ফাঁক" aria-label="অনুচ্ছেদের ফাঁক" className={panel === 'space' ? 'on' : ''} onClick={openSpace}><span className="rte-sp">↕¶</span></button>
           <button type="button" title="বিন্যাস মুছুন" aria-label="বিন্যাস মুছুন" onClick={() => { run('removeFormat'); run('unlink'); }}>⌫</button>
         </span>
         {panel === 'color' && (
@@ -109,6 +150,19 @@ export function RichTextEditor({ name, initial, placeholder, maxLength = 20000, 
           <div className="rte-pop">
             {MARKS.map((c) => <button key={c} type="button" className="sw" style={{ background: c }} aria-label={`হাইলাইট ${c}`} onClick={() => { run('hiliteColor', c); setPanel(''); }} />)}
             <button type="button" className="sw none" aria-label="হাইলাইট মুছুন" onClick={() => { run('hiliteColor', 'transparent'); setPanel(''); }}>✕</button>
+          </div>
+        )}
+        {panel === 'space' && (
+          <div className="rte-pop space" role="dialog" aria-label="অনুচ্ছেদের ফাঁক">
+            {([['marginTop', 'অনুচ্ছেদের আগে ফাঁক', SPACES], ['marginBottom', 'অনুচ্ছেদের পরে ফাঁক', SPACES], ['lineHeight', 'লাইনের ফাঁক', LINES]] as [keyof Spacing, string, [string, string][]][]).map(([k, label, opts]) => (
+              <div key={k} className="rte-row">
+                <span>{label}</span>
+                <div>{opts.map(([v, t]) => (
+                  <button key={v || 'd'} type="button" className={`chip${cur[k] === v ? ' on' : ''}`} onClick={() => setSpace(k, v)}>{t}</button>
+                ))}</div>
+              </div>
+            ))}
+            <small>কার্সার যে অনুচ্ছেদে আছে, বা নির্বাচন করা সব অনুচ্ছেদে বসবে।</small>
           </div>
         )}
         {panel === 'link' && (

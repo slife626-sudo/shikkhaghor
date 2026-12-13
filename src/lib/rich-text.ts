@@ -17,6 +17,10 @@ const DROP = /<(script|style|iframe|object|embed|noscript|template|svg|math|head
 
 const COLOR = /^(#[0-9a-f]{3,8}|rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*(,\s*(0|1|0?\.\d+)\s*)?\))$/i;
 const ALIGN = /^(left|right|center|justify|start|end)$/i;
+/** ০ থেকে ৩em (বা ৪৮px) */
+const SPACE = /^(0|0?\.\d{1,2}em|[12](\.\d{1,2})?em|3em|[0-9]px|[1-3][0-9]px|4[0-8]px)$/;
+/** লাইনের ফাঁক ১ থেকে ৩ */
+const LINE = /^([12](\.\d{1,2})?|3)$/;
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 /** HTML entity খুলে আবার নিরাপদে বাঁধা — দ্বিগুণ escape হয় না */
@@ -51,6 +55,9 @@ function style(tag: string, a: Record<string, string>) {
   for (const [k0, ...rest] of decl) {
     const k = k0.trim().toLowerCase(), v = rest.join(':').trim();
     if (k === 'text-align' && BLOCK_ALIGN.has(tag) && ALIGN.test(v)) keep.push(`text-align:${v.toLowerCase()}`);
+    // অনুচ্ছেদের আগে/পরে ফাঁক ও লাইনের ফাঁক — সীমার মধ্যে
+    if ((k === 'margin-top' || k === 'margin-bottom') && BLOCK_ALIGN.has(tag) && SPACE.test(v)) keep.push(`${k}:${v}`);
+    if (k === 'line-height' && BLOCK_ALIGN.has(tag) && LINE.test(v)) keep.push(`line-height:${v}`);
     if ((k === 'color' || k === 'background-color') && (tag === 'span' || tag === 'mark') && COLOR.test(v)) keep.push(`${k}:${v}`);
     if (k === 'font-weight' && tag === 'span' && /^(bold|[6-9]00)$/.test(v)) keep.push('font-weight:700');
     if (k === 'font-style' && tag === 'span' && v === 'italic') keep.push('font-style:italic');

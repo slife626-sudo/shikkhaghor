@@ -12,6 +12,9 @@ assert.equal(S('<span style="color: #c00; position:fixed">লাল</span>'), '<
 assert.equal(S('<span style="color:url(javascript:alert(1))">x</span>'), 'x');
 assert.equal(S('<ul><li>এক<li>দুই</ul>'), '<ul><li>এক</li><li>দুই</li></ul>');
 assert.equal(S('<p><ul><li>ক</li></ul></p>'), '<ul><li>ক</li></ul>');
+assert.equal(S('<p style="margin-top:1.4em;margin-bottom:0;line-height:1.75">x</p>'), '<p style="margin-top:1.4em;margin-bottom:0;line-height:1.75">x</p>');
+assert.equal(S('<p style="margin-top:900px;line-height:40">x</p>'), '<p>x</p>');
+assert.equal(S('<span style="margin-top:1em">x</span>'), 'x');
 // আক্রমণ বাদ
 assert.equal(S('<script>alert(1)</script><p>ঠিক</p>'), '<p>ঠিক</p>');
 assert.equal(S('<img src=x onerror=alert(1)>ছবি'), 'ছবি');

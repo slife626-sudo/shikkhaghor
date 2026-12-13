@@ -13,6 +13,14 @@
 .rte-pop { position: absolute; z-index: 5; top: calc(100% + 4px); right: 6px; display: flex; gap: 6px; padding: 8px; background: #fff; border: 1px solid #dfe3ec; border-radius: 10px; box-shadow: 0 12px 28px -12px #0003; }
 .rte-pop .sw { width: 28px; min-width: 28px; height: 28px; min-height: 28px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #0002; padding: 0; }
 .rte-pop .sw.none { background: #fff; color: #b3261e; font-size: 12px; }
+.rte-sp { font-size: 13px; letter-spacing: -1px; }
+.rte-pop.space { display: grid; gap: 10px; width: min(460px, calc(100vw - 40px)); }
+.rte-row { display: grid; gap: 4px; }
+.rte-row > span { font-size: 13px; font-weight: 600; color: #374151; }
+.rte-row > div { display: flex; flex-wrap: wrap; gap: 4px; }
+.rte-pop .chip { min-height: 30px; height: 30px; min-width: 0; padding: 0 10px; border-radius: 999px; border: 1px solid #dfe3ec; background: #fff; font-size: 13px; font-weight: 500; }
+.rte-pop .chip.on { background: var(--acc, #1240e0); border-color: var(--acc, #1240e0); color: #fff; }
+.rte-pop.space small { color: #6b7280; font-size: 12px; }
 .rte-pop.link input { min-height: 34px; width: 240px; padding: 4px 10px; }
 .rte-area { padding: 14px 16px; outline: none; line-height: 1.75; font-size: 16px; overflow-wrap: anywhere; }
 .rte-area[data-empty]::before { content: attr(data-ph); color: #9aa3b2; pointer-events: none; position: absolute; }
