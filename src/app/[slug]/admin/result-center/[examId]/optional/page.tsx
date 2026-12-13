@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { db } from '@/db';
 import { classes, exams, sections, students } from '@/db/schema';
 import { resultOptionalChoices } from '@/db/schema-results';
+import { AutoSubmitSelect } from '@/components/AutoSubmitSelect';
 import { PageHead } from '@/components/PageHead';
 import { ResultNav } from '@/components/ResultNav';
 import { SubmitButton } from '@/components/SubmitButton';
@@ -43,7 +44,7 @@ export default async function OptionalPage({ params, searchParams }: {
         {sp.ok && <p className="alert ok">{sp.ok}</p>}
         {sp.e && <p className="alert bad">{sp.e}</p>}
         <form className="card row" action={`${base}/optional`}>
-          <label className="lb">শ্রেণি<select name="c" defaultValue={c?.id}>{cls.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+          <label className="lb">শ্রেণি<AutoSubmitSelect name="c" defaultValue={c?.id}>{cls.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</AutoSubmitSelect></label>
           <button className="btn">দেখুন</button>
         </form>
         {!opts.length ? (

@@ -6,7 +6,9 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { db, withTx } from '@/db';
 import { classes, marks, memberships, sections, students, subjects, teacherAssignments } from '@/db/schema';
+import { resultEntries } from '@/db/schema-results';
 import { ALIA_CLASSES } from '@/lib/alia';
+import { isMissingTable } from '@/lib/db-ready';
 import { instBase } from '@/lib/paths';
 import { requireMember } from '@/lib/tenant';
 import { errorText, UserError } from '@/lib/users';
@@ -41,7 +43,15 @@ export async function addClass(slug: string, fd: FormData) {
     const secs = [...new Set(p.sections.split(/[,،]/).map((s) => s.trim()).filter(Boolean))];
     const all = await db.query.classes.findMany({ where: eq(classes.institutionId, inst.id), orderBy: asc(classes.sortOrder) });
     if (all.some((c) => c.name === p.name)) throw new UserError('এই নামে আগেই আছে');
-    const template = all.length ? await db.query.subjects.findMany({ where: eq(subjects.classId, all[0].id), orderBy: asc(subjects.sortOrder) }) : [];
+    // বিষয় কোথা থেকে আসবে: আগে সব শ্রেণিতে প্রথম শ্রেণির বিষয় কপি হতো (যেমন কামিলে শিশু শ্রেণির বিষয়) — এখন বেছে নেওয়া যায়
+    const from = String(fd.get('copyFrom') ?? 'auto');
+    const preset = inst.type === 'alia' ? ALIA_CLASSES.find(([n]) => n === p.name)?.[1] : undefined;
+    let template: { name: string; fullMarks: number; sortOrder: number }[] = [];
+    if (from !== 'none' && from !== 'auto' && all.some((c) => c.id === from)) {
+      template = await db.query.subjects.findMany({ where: and(eq(subjects.classId, from), eq(subjects.institutionId, inst.id)), orderBy: asc(subjects.sortOrder) });
+    } else if (from === 'auto' && preset) {
+      template = preset.map((n, j) => ({ name: n, fullMarks: 100, sortOrder: j }));
+    }
     await withTx(async (tx) => {
       const [c] = await tx.insert(classes).values({
         institutionId: inst.id, name: p.name, monthlyFee: p.monthlyFee, admissionFee: p.admissionFee,
@@ -214,5 +224,41 @@ export async function removeAssignment(slug: string, id: string) {
   await run(slug, async () => {
     await db.delete(teacherAssignments).where(and(eq(teacherAssignments.id, id), eq(teacherAssignments.institutionId, inst.id)));
     return 'deleted';
+  });
+}
+
+/**
+ * আলিয়া তালিকার শ্রেণিতে সঠিক বিষয় বসানো — যেসব শ্রেণিতে ভুল করে অন্য শ্রেণির বিষয় কপি হয়েছিল।
+ * যে বিষয়ে নম্বর দেওয়া আছে সেটা মোছা হয় না (তথ্য হারাবে বলে); বাকি ভুল বিষয় সরে, তালিকার বিষয় যোগ হয়।
+ */
+export async function fixPresetSubjects(slug: string, classId: string) {
+  const { inst } = await requireMember(slug, ['admin']);
+  await run(slug, async () => {
+    const c = await ownClass(inst.id, classId);
+    const preset = ALIA_CLASSES.find(([n]) => n === c.name)?.[1];
+    if (!preset) throw new UserError('এই নামের শ্রেণি আলিয়া তালিকায় নেই');
+    const have = await db.query.subjects.findMany({ where: and(eq(subjects.classId, c.id), eq(subjects.institutionId, inst.id)), orderBy: asc(subjects.sortOrder) });
+    const wrong = have.filter((x) => !preset.includes(x.name));
+    const used = new Set<string>();
+    for (const x of wrong) {
+      const [m] = await db.select({ n: sql<number>`count(*)`.mapWith(Number) }).from(marks).where(eq(marks.subjectId, x.id));
+      let r = 0;
+      try {
+        [{ n: r }] = await db.select({ n: sql<number>`count(*)`.mapWith(Number) }).from(resultEntries).where(eq(resultEntries.subjectId, x.id));
+      } catch (e) {
+        if (!isMissingTable(e)) throw e; // ফলাফল কেন্দ্রের টেবিল না থাকলে সেখানে নম্বরও নেই
+      }
+      if (m.n > 0 || r > 0) used.add(x.id);
+    }
+    const names = new Set(have.map((x) => x.name));
+    const add = preset.filter((n) => !names.has(n));
+    await withTx(async (tx) => {
+      for (const x of wrong) if (!used.has(x.id)) await tx.delete(subjects).where(eq(subjects.id, x.id));
+      if (add.length) {
+        await tx.insert(subjects).values(add.map((n) => ({ institutionId: inst.id, classId: c.id, name: n, sortOrder: preset.indexOf(n) })));
+      }
+      for (const x of have) if (preset.includes(x.name)) await tx.update(subjects).set({ sortOrder: preset.indexOf(x.name) }).where(eq(subjects.id, x.id));
+    });
+    return used.size ? 'fixed_kept' : 'fixed';
   });
 }

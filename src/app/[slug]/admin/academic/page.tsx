@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { asc, eq, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import { classes, memberships, sections, students, subjects, teacherAssignments, users } from '@/db/schema';
+import { ALIA_CLASSES } from '@/lib/alia';
 import { PageHead } from '@/components/PageHead';
 import { SubmitButton } from '@/components/SubmitButton';
 import { bn, taka } from '@/lib/format';
@@ -9,13 +10,16 @@ import { instBase } from '@/lib/paths';
 import { getCurrentYear, requireMember } from '@/lib/tenant';
 import { term } from '@/lib/terms';
 import {
-  addClass, addSection, addSubject, assignTeacherForm, deleteClass, deleteSection, deleteSubject, loadPreset, moveClass,
+  addClass, addSection, addSubject, fixPresetSubjects, assignTeacherForm, deleteClass, deleteSection, deleteSubject, loadPreset, moveClass,
   removeAssignment, updateClass, updateSubject,
 } from './actions';
 
 export const metadata = { title: 'একাডেমিক সেটআপ' };
 
-const MSG: Record<string, string> = { saved: 'সেভ হয়েছে।', added: 'যোগ হয়েছে।', deleted: 'মুছে ফেলা হয়েছে।' };
+const MSG: Record<string, string> = {
+  saved: 'সেভ হয়েছে।', added: 'যোগ হয়েছে।', deleted: 'মুছে ফেলা হয়েছে।',
+  fixed: 'সঠিক বিষয় বসেছে।', fixed_kept: 'সঠিক বিষয় বসেছে। যেসব পুরোনো বিষয়ে নম্বর দেওয়া আছে সেগুলো রাখা হয়েছে — দরকার না হলে নিজে মুছুন।',
+};
 
 export default async function AcademicPage({ params, searchParams }: {
   params: Promise<{ slug: string }>; searchParams: Promise<{ ok?: string; e?: string; n?: string; c?: string }>;
@@ -48,6 +52,9 @@ export default async function AcademicPage({ params, searchParams }: {
   const c = cls[idx];
   const cs = c ? secsOf(c.id) : [];
   const csub = c ? subs.filter((s) => s.classId === c.id) : [];
+  // আলিয়া তালিকার নামের শ্রেণিতে তালিকার বাইরের বিষয় থাকলে সতর্কতা
+  const presetSubs = c && inst.type === 'alia' ? ALIA_CLASSES.find(([n]) => n === c.name)?.[1] : undefined;
+  const mismatch = !!presetSubs && (csub.some((x) => !presetSubs.includes(x.name)) || presetSubs.some((n) => !csub.some((x) => x.name === n)));
   const n = c ? studentsOf(c.id) : 0;
   const secName = new Map(cs.map((s) => [s.id, s.name]));
   const subName = new Map(csub.map((s) => [s.id, s.name]));
@@ -84,7 +91,13 @@ export default async function AcademicPage({ params, searchParams }: {
                   <label className="lb">মাসিক বেতন<input name="monthlyFee" type="number" min={0} defaultValue={0} /></label>
                   <label className="lb">ভর্তি ফি<input name="admissionFee" type="number" min={0} defaultValue={0} /></label>
                 </div>
-                <p className="sm mute" style={{ margin: 0 }}>প্রথম {P}র বিষয়গুলো বসে যাবে, পরে বদলাতে পারবেন।</p>
+                <label className="lb">বিষয়
+                  <select name="copyFrom" defaultValue="auto">
+                    <option value="auto">{inst.type === 'alia' ? 'আলিয়া তালিকা অনুযায়ী (নাম মিললে), না হলে বিষয় ছাড়া' : 'বিষয় ছাড়া — পরে যোগ করব'}</option>
+                    <option value="none">বিষয় ছাড়া — পরে যোগ করব</option>
+                    {cls.map((x) => <option key={x.id} value={x.id}>{x.name}-এর বিষয় কপি করুন</option>)}
+                  </select>
+                </label>
                 <SubmitButton className="btn p s">যোগ করুন</SubmitButton>
               </form>
             </details>
@@ -118,6 +131,16 @@ export default async function AcademicPage({ params, searchParams }: {
                   </div>
                 </div>
 
+                {presetSubs && mismatch && (
+                  <div className="alert" style={{ display: 'flex', gap: 12, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', marginBottom: 12 }}>
+                    <span>
+                      <b>এই {P}র বিষয় তালিকার সাথে মিলছে না।</b> সম্ভবত অন্য {P} থেকে কপি হয়েছে
+                      ({csub.map((x) => x.name).join(', ') || 'কোনো বিষয় নেই'})। {c.name}-এর বিষয় হওয়ার কথা: {presetSubs.join(', ')}।
+                      <br /><small className="mute">ঠিক করলে তালিকার বাইরের বিষয় সরবে (যেটায় নম্বর দেওয়া আছে সেটা থাকবে) আর তালিকার বিষয় যোগ হবে।</small>
+                    </span>
+                    <form action={fixPresetSubjects.bind(null, slug, c.id)}><SubmitButton className="btn s p">সঠিক বিষয় বসান</SubmitButton></form>
+                  </div>
+                )}
                 <form action={updateClass.bind(null, slug, c.id)} className="editrow">
                   <label className="lb">{P}র নাম<input name="name" defaultValue={c.name} required /></label>
                   <label className="lb">মাসিক বেতন (৳)<input name="monthlyFee" type="number" min={0} defaultValue={c.monthlyFee} /></label>

@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { db } from '@/db';
 import { classes, exams, memberships, sections, students, teacherAssignments, users } from '@/db/schema';
 import { resultRecords, resultSettings, type SubjectDetail } from '@/db/schema-results';
+import { AutoSubmitSelect } from '@/components/AutoSubmitSelect';
 import { PageHead } from '@/components/PageHead';
 import { PrintButton } from '@/components/PrintButton';
 import { ResultNav } from '@/components/ResultNav';
@@ -114,7 +115,7 @@ export default async function Analytics({ params, searchParams }: {
       <main className="page">
         <ResultNav base={base} active="/analytics" admin={role === 'admin'} />
         <form className="card row noprint" action={`${base}/analytics`}>
-          <label className="lb">শ্রেণি<select name="c" defaultValue={c.id}>{cls.map((x) => <option key={x.id} value={x.id}>{x.name}{present.has(x.id) ? '' : ' (ফল নেই)'}</option>)}</select></label>
+          <label className="lb">শ্রেণি<AutoSubmitSelect name="c" defaultValue={c.id}>{cls.map((x) => <option key={x.id} value={x.id}>{x.name}{present.has(x.id) ? '' : ' (ফল নেই)'}</option>)}</AutoSubmitSelect></label>
           <button className="btn">দেখুন</button>
         </form>
 

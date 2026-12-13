@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { db } from '@/db';
 import { classes, exams } from '@/db/schema';
+import { AutoSubmitSelect } from '@/components/AutoSubmitSelect';
 import { GradeScaleEditor } from '@/components/GradeScaleEditor';
 import { PageHead } from '@/components/PageHead';
 import { ResultNav } from '@/components/ResultNav';
@@ -86,9 +87,10 @@ export default async function SettingsPage({ params, searchParams }: {
         <div className="card">
           <h2>বিষয়ের নিয়ম</h2>
           <form className="row" action={`${base}/settings`}>
-            <label className="lb">শ্রেণি<select name="c" defaultValue={c?.id}>{cls.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+            <label className="lb">শ্রেণি<AutoSubmitSelect name="c" defaultValue={c?.id}>{cls.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</AutoSubmitSelect></label>
             <button className="btn">দেখুন</button>
           </form>
+          {c && <p className="mute sm" style={{ margin: '4px 0 8px' }}>দেখানো হচ্ছে: <b style={{ color: 'var(--ink)' }}>{c.name}</b> — {bn(subs.length)}টি বিষয়</p>}
           {c && subs.length ? (
             <form action={saveSubjectRules.bind(null, slug, ex.id, c.id)}>
               <div className="scroll">
@@ -132,7 +134,7 @@ export default async function SettingsPage({ params, searchParams }: {
               </p>
               <div className="actions"><SubmitButton>বিষয়ের নিয়ম সেভ করুন</SubmitButton></div>
             </form>
-          ) : <p className="empty">এই শ্রেণিতে কোনো বিষয় নেই।</p>}
+          ) : <p className="empty">{c ? `${c.name}-এ এখনো কোনো বিষয় যোগ করা হয়নি।` : 'কোনো শ্রেণি নেই।'} <Link href={`${instBase(slug)}/admin/academic`}>একাডেমিক পাতায়</Link> গিয়ে বিষয় যোগ করুন।</p>}
         </div>
       </main>
     </>

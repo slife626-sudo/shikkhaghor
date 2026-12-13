@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { db } from '@/db';
 import { classes, exams, guardians, sections, students } from '@/db/schema';
 import { resultRecords } from '@/db/schema-results';
+import { AutoSubmitSelect } from '@/components/AutoSubmitSelect';
 import { Marksheet } from '@/components/Marksheet';
 import { PrintButton } from '@/components/PrintButton';
 import { ResultNav } from '@/components/ResultNav';
@@ -51,7 +52,7 @@ export default async function Marksheets({ params, searchParams }: {
       <div className="noprint" style={{ display: 'grid', gap: 12 }}>
         <ResultNav base={base} active="/marksheets" admin={role === 'admin'} />
         <form className="card row" action={`${base}/marksheets`}>
-          <label className="lb">শ্রেণি<select name="c" defaultValue={c.id}>{cls.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+          <label className="lb">শ্রেণি<AutoSubmitSelect name="c" defaultValue={c.id}>{cls.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</AutoSubmitSelect></label>
           <label className="lb">শাখা<select name="s" defaultValue={sec?.id ?? ''}><option value="">সব শাখা</option>{secs.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
           <button className="btn">দেখুন</button>
           <PrintButton />

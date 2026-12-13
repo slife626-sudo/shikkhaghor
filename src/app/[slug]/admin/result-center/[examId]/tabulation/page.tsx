@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { db } from '@/db';
 import { classes, exams, sections, students } from '@/db/schema';
 import { resultRecords } from '@/db/schema-results';
+import { AutoSubmitSelect } from '@/components/AutoSubmitSelect';
 import { PageHead } from '@/components/PageHead';
 import { PrintButton } from '@/components/PrintButton';
 import { ResultNav } from '@/components/ResultNav';
@@ -55,7 +56,7 @@ export default async function Tabulation({ params, searchParams }: {
       <main className="page">
         <ResultNav base={base} active="/tabulation" admin={role === 'admin'} />
         <form className="card row noprint" action={`${base}/tabulation`}>
-          <label className="lb">শ্রেণি<select name="c" defaultValue={c.id}>{cls.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+          <label className="lb">শ্রেণি<AutoSubmitSelect name="c" defaultValue={c.id}>{cls.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</AutoSubmitSelect></label>
           <label className="lb">শাখা<select name="s" defaultValue={sec?.id ?? ''}><option value="">সব শাখা</option>{secs.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
           <label className="lb">তালিকা<select name="v" defaultValue={view}>{Object.entries(VIEWS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
           <button className="btn">দেখুন</button>
