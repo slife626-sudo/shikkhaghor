@@ -38,6 +38,31 @@ export type SiteSettings = {
   /** অভিভাবক পোর্টালে টাকা পাঠানোর নির্দেশনা (বিকাশ/নগদ নম্বর ইত্যাদি) */
   paymentNote?: string;
   officeHours?: string;
+  /* ---- উন্নত ওয়েবসাইট (অ্যাডমিন → সেটিংস → ওয়েবসাইটের বিষয়বস্তু); jsonb, তাই ডেটাবেস আপডেট লাগে না ---- */
+  /** হিরোর ওপরের ছোট লাইন, যেমন "সরকার স্বীকৃত · বোর্ড অধিভুক্ত" */
+  heroBadge?: string;
+  /** লক্ষ্য / পদ্ধতি / মূল্যবোধ — প্রধানের বাণীর নিচে */
+  values?: { title: string; text: string }[];
+  /** একাডেমিক বিভাগ */
+  programs?: { name: string; level: string; text: string }[];
+  /** কেন আমাদের প্রতিষ্ঠান */
+  features?: { title: string; text: string }[];
+  /** আসন্ন অনুষ্ঠান (date = YYYY-MM-DD) */
+  events?: { date: string; title: string }[];
+  /** বছরভিত্তিক পাবলিক পরীক্ষার পাসের হার */
+  yearlyResults?: { year: number; pct: number }[];
+  resultsLabel?: string;
+  resultsHeadline?: string;
+  /** সংখ্যায় প্রতিষ্ঠান — শিক্ষার্থী ও বছর নিজে থেকে আসে, এগুলো হাতে দিলে দেখায় */
+  stats?: { teachers?: number; hafez?: number; passRate?: number };
+  gallery?: { fileId: string; url: string; caption: string }[];
+  headPhotoUrl?: string;
+  /** Google Maps-এর embed লিংক */
+  mapEmbed?: string;
+  facebook?: string;
+  youtube?: string;
+  admissionSession?: string;
+  admissionDeadline?: string;
 };
 
 export const institutions = pgTable('institutions', {

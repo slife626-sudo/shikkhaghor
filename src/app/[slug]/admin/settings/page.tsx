@@ -15,7 +15,9 @@ export default async function SettingsPage({ params, searchParams }: { params: P
 
   return (
     <>
-      <PageHead title="সেটিংস ও ওয়েবসাইট" />
+      <PageHead title="সেটিংস ও ওয়েবসাইট">
+        <a className="btn p" href={`${instBase(slug)}/admin/settings/website`}>ওয়েবসাইটের বিষয়বস্তু — গ্যালারি, বিভাগ, অনুষ্ঠান, ম্যাপ →</a>
+      </PageHead>
       <main className="page">
         {saved && <p className="alert ok">সেভ হয়েছে।</p>}
         <form action={saveSettings.bind(null, slug)} className="card">

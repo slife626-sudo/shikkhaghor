@@ -1,93 +1,302 @@
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { db } from '@/db';
-import { notices, students } from '@/db/schema';
+import { classes, exams, memberships, notices, students } from '@/db/schema';
+import { HeroPattern, SiteArt } from '@/components/SiteArt';
 import { SiteFrame } from '@/components/SiteFrame';
-import { bn, bnDate } from '@/lib/format';
+import { bn, todayBD } from '@/lib/format';
+import { instBase } from '@/lib/paths';
+import { mapSrc, palette, SHORT_MONTHS } from '@/lib/site';
 import { getInstitution } from '@/lib/tenant';
 import { term } from '@/lib/terms';
-import { instBase } from '@/lib/paths';
 
-export const revalidate = 300; // ৫ মিনিট ক্যাশ — নোটিশ দিলে সাথে সাথে revalidatePath হয়
-
-/** মাদ্রাসা/স্কুল ভবনের সাধারণ ছবি — গম্বুজ, মিনার, জানালা */
-function MadrasaArt() {
-  return (
-    <svg viewBox="0 0 520 300" role="img" aria-label="প্রতিষ্ঠানের ভবন" style={{ width: '100%', height: 'auto', display: 'block' }}>
-      <circle cx="430" cy="64" r="34" fill="#ffd66b" opacity=".9" />
-      <path d="M0 236 Q130 196 260 220 T520 210 V300 H0Z" fill="#fff" opacity=".12" />
-      <rect x="96" y="96" width="22" height="166" fill="#f4f1ea" /><path d="M96 96 L107 66 L118 96Z" fill="#2e8b57" /><rect x="92" y="150" width="30" height="6" fill="#d9d4c7" />
-      <rect x="402" y="96" width="22" height="166" fill="#e3dfd4" /><path d="M402 96 L413 66 L424 96Z" fill="#2e8b57" /><rect x="398" y="150" width="30" height="6" fill="#d9d4c7" />
-      <path d="M200 132 Q260 40 320 132Z" fill="#2e8b57" /><path d="M260 56 L260 40" stroke="#ffd66b" strokeWidth="4" /><circle cx="260" cy="36" r="5" fill="#ffd66b" />
-      <rect x="128" y="132" width="264" height="130" fill="#f4f1ea" /><rect x="330" y="132" width="62" height="130" fill="#e3dfd4" />
-      <path d="M232 262 V206 Q260 176 288 206 V262Z" fill="#1f5c3c" />
-      {[150, 186, 320, 356].map((x) => <path key={x} d={`M${x} 236 V196 Q${x + 13} 180 ${x + 26} 196 V236Z`} fill="#7fb2ff" />)}
-      <rect x="116" y="258" width="288" height="10" fill="#d9d4c7" />
-      <circle cx="54" cy="222" r="30" fill="#2e8b57" /><rect x="50" y="244" width="8" height="26" fill="#6b4a2f" />
-      <circle cx="470" cy="224" r="26" fill="#2e8b57" /><rect x="466" y="244" width="8" height="26" fill="#6b4a2f" />
-      <rect y="284" width="520" height="16" fill="#fff" opacity=".25" />
-    </svg>
-  );
-}
+export const revalidate = 300; // ৫ মিনিট ক্যাশ — নোটিশ বা সেটিংস বদলালে সাথে সাথে revalidatePath হয়
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const inst = await getInstitution((await params).slug);
-  return inst ? { title: { absolute: inst.name }, description: inst.site.heroSubtitle ?? inst.address ?? undefined } : {};
+  if (!inst) return {};
+  const description = inst.site.heroSubtitle ?? inst.address ?? undefined;
+  return {
+    title: { absolute: inst.name }, description,
+    openGraph: { title: inst.name, description, images: inst.logo?.url ? [inst.logo.url] : undefined, locale: 'bn_BD', type: 'website' },
+  };
 }
+
+const Icon = ({ d }: { d: string }) => (
+  <svg viewBox="0 0 24 24" fill="none" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
+);
 
 export default async function PublicHome({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const inst = await getInstitution(slug);
   if (!inst || inst.status === 'suspended') notFound();
   const T = term(inst.type);
-  const [list, [count]] = await Promise.all([
+  const s = inst.site;
+  const b = instBase(slug);
+  const p = palette(s.color);
+  const today = todayBD();
+  const showResults = s.showResults !== false;
+  const admissionOpen = s.admissionOpen !== false;
+
+  const [list, [count], [teachers], exs, cls] = await Promise.all([
     db.query.notices.findMany({
       where: and(eq(notices.institutionId, inst.id), eq(notices.isPublic, true)),
       orderBy: desc(notices.publishedOn), limit: 8, with: { attachment: true },
     }),
     db.select({ n: sql<number>`count(*)`.mapWith(Number) }).from(students)
       .where(and(eq(students.institutionId, inst.id), eq(students.status, 'active'))),
+    db.select({ n: sql<number>`count(*)`.mapWith(Number) }).from(memberships)
+      .where(and(eq(memberships.institutionId, inst.id), eq(memberships.role, 'teacher'))),
+    showResults ? db.query.exams.findMany({ where: and(eq(exams.institutionId, inst.id), eq(exams.published, true)), orderBy: desc(exams.createdAt), limit: 5 }) : Promise.resolve([]),
+    showResults ? db.query.classes.findMany({ where: eq(classes.institutionId, inst.id), orderBy: asc(classes.sortOrder) }) : Promise.resolve([]),
   ]);
-  const s = inst.site;
+
+  const yearly = s.yearlyResults ?? [];
+  const passRate = s.stats?.passRate ?? yearly.at(-1)?.pct;
+  const stats = [
+    count.n > 0 && { v: bn(count.n.toLocaleString('en-IN')), l: 'শিক্ষার্থী' },
+    (s.stats?.teachers ?? teachers.n) > 0 && { v: bn(s.stats?.teachers ?? teachers.n), l: 'শিক্ষক' },
+    passRate != null && { v: `${bn(passRate)}%`, l: s.resultsLabel || 'পাসের হার' },
+    s.stats?.hafez && { v: bn(s.stats.hafez), l: 'হাফেজ (এ পর্যন্ত)' },
+    inst.established && { v: bn(new Date().getFullYear() - inst.established), l: 'বছরের পথচলা' },
+  ].filter(Boolean) as { v: string; l: string }[];
+
+  const services = [
+    showResults && { href: `${b}/results`, t: 'ফলাফল দেখুন', d: 'রোল দিয়ে পরীক্ষার ফল', i: 'M4 4h16v16H4zM8 15l3-3 2 2 4-5' },
+    { href: '/v', t: 'মার্কশিট যাচাই', d: 'QR স্ক্যান বা কোড দিয়ে', i: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3z' },
+    { href: '/login', t: 'অভিভাবক পোর্টাল', d: 'হাজিরা, বকেয়া, ফল ও রসিদ', i: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6' },
+    { href: '/login', t: 'অনলাইনে ফি', d: 'বিকাশ / নগদে পাঠিয়ে TrxID দিন', i: 'M3 6h18v13H3zM3 10h18M7 15h4' },
+    admissionOpen && { href: `${b}/apply`, t: 'ভর্তির আবেদন', d: 'অনলাইন ফর্ম', i: 'M6 3h9l4 4v14H6zM9 12h7M9 16h5' },
+    { href: `${b}/notices`, t: 'নোটিশ ও ডাউনলোড', d: 'বিজ্ঞপ্তি, রুটিন, ফর্ম', i: 'M12 3v12M7 10l5 5 5-5M4 21h16' },
+  ].filter(Boolean) as { href: string; t: string; d: string; i: string }[];
+
+  const events = (s.events ?? []).filter((e) => e.date >= today).sort((a, c) => a.date.localeCompare(c.date)).slice(0, 4);
+  const programs = s.programs ?? [];
+  const features = s.features ?? [];
+  const gallery = s.gallery ?? [];
+  const map = mapSrc(s.mapEmbed ?? '');
+  const ymd = (d: string) => ({ day: bn(+d.slice(8, 10)), mon: SHORT_MONTHS[+d.slice(5, 7) - 1] });
+  const kind = inst.type === 'alia' || inst.type === 'qawmi' ? 'madrasa' : 'school';
 
   return (
     <SiteFrame inst={inst} active="home">
-      <section style={{ background: 'var(--acc)', color: '#fff', padding: 'clamp(28px,5vw,60px) max(5vw,16px) 0', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: 20, alignItems: 'center' }}>
-        <div style={{ paddingBottom: 'clamp(28px,5vw,60px)' }}>
-          <p style={{ margin: '0 0 8px', opacity: 0.9 }}>{T.label}{inst.established ? ` · প্রতিষ্ঠিত ${bn(inst.established)}` : ''}</p>
-          <h1 style={{ fontSize: 'clamp(32px,4.6vw,52px)', lineHeight: 1.05 }}>{s.heroTitle || inst.name}</h1>
-          {s.heroSubtitle && <p style={{ fontSize: 18, opacity: 0.9, maxWidth: 680 }}>{s.heroSubtitle}</p>}
-          <div className="row" style={{ marginTop: 18 }}>
-            {s.admissionOpen !== false && <Link className="btn" style={{ background: '#fff', color: 'var(--acc)', border: 0 }} href={`${instBase(slug)}/apply`}>ভর্তির আবেদন করুন</Link>}
-            {s.showResults !== false && <Link className="btn" style={{ background: 'transparent', color: '#fff', borderColor: '#fff9' }} href={`${instBase(slug)}/results`}>ফলাফল দেখুন</Link>}
-          </div>
-        </div>
-        <MadrasaArt />
-      </section>
-      <section style={{ background: '#eef2ff', padding: '24px max(5vw,16px)', display: 'flex', gap: 40, flexWrap: 'wrap' }}>
-        <div><b style={{ fontSize: 34, color: 'var(--acc)', display: 'block' }}>{bn(count.n)}</b>শিক্ষার্থী</div>
-        {inst.established && <div><b style={{ fontSize: 34, color: 'var(--acc)', display: 'block' }}>{bn(new Date().getFullYear() - inst.established)}</b>বছরের পথচলা</div>}
-      </section>
-      <section className="g2" style={{ padding: 'clamp(28px,4vw,56px) max(5vw,16px)' }}>
-        <div>
-          <h2 style={{ fontSize: 28 }}>{T.head}-এর বাণী</h2>
-          <p style={{ fontSize: 17, whiteSpace: 'pre-line' }}>{s.headMessage || 'শীঘ্রই আসছে।'}</p>
-          {inst.headName && <p><b>{inst.headName}</b><br /><span className="mute">{T.head}</span></p>}
-        </div>
-        <div>
-          <h2 style={{ fontSize: 28 }}>নোটিশ বোর্ড</h2>
-          {list.length ? list.map((n) => (
-            <div key={n.id} className="card" style={{ marginBottom: 10 }}>
-              <small className="mute">{bnDate(n.publishedOn)}</small>
-              <h3 style={{ margin: '.2em 0' }}>{n.title}</h3>
-              {n.body && <p style={{ margin: 0, whiteSpace: 'pre-line' }}>{n.body}</p>}
-              {n.attachment && <Link className="btn s" style={{ marginTop: 8 }} href={`${instBase(slug)}/docs/${n.attachment.id}`}>PDF দেখুন</Link>}
+      <div className="ws-home">
+        {list.length > 0 && (
+          <div className="ws-ticker" role="region" aria-label="সর্বশেষ নোটিশ">
+            <b>সর্বশেষ</b>
+            <div className="track">
+              <div className="run">
+                {[...list.slice(0, 6), ...list.slice(0, 6)].map((n, i) => (
+                  <Link key={i} href={`${b}/notices`} aria-hidden={i >= Math.min(6, list.length) ? true : undefined} tabIndex={i >= Math.min(6, list.length) ? -1 : undefined}>{n.title}</Link>
+                ))}
+              </div>
             </div>
-          )) : <p className="mute">এখনো কোনো নোটিশ নেই।</p>}
-        </div>
-      </section>
+          </div>
+        )}
+
+        <section className="ws-hero">
+          <HeroPattern kind={kind} />
+          <div className="ws-in">
+            <div className="txt">
+              <span className="ws-badge"><i />{s.heroBadge || `${T.label}${inst.established ? ` · প্রতিষ্ঠিত ${bn(inst.established)}` : ''}`}</span>
+              <h1>{s.heroTitle || inst.name}</h1>
+              {s.heroSubtitle && <p>{s.heroSubtitle}</p>}
+              <div className="btns">
+                {admissionOpen && <Link className="ws-btn gold" href={`${b}/apply`}>ভর্তির আবেদন করুন →</Link>}
+                {showResults && <Link className="ws-btn ghost" href={`${b}/results`}>ফলাফল দেখুন</Link>}
+                {!admissionOpen && !showResults && <Link className="ws-btn gold" href={`${b}/contact`}>যোগাযোগ করুন</Link>}
+              </div>
+            </div>
+            <SiteArt kind={kind} acc={p.acc} dark={p.dark} />
+          </div>
+        </section>
+
+        {stats.length > 0 && (
+          <section className="ws-in ws-stats" aria-label="সংখ্যায় প্রতিষ্ঠান">
+            <div className="box">{stats.map((x) => <div key={x.l}><b>{x.v}</b><span>{x.l}</span></div>)}</div>
+          </section>
+        )}
+
+        <section className="ws-in ws-sec" style={{ paddingBottom: 24 }}>
+          <h2 className="ws-h2">এক ক্লিকে অনলাইন সেবা</h2>
+          <p className="ws-lead">অফিসে না এসেই — যেকোনো সময়, মোবাইল থেকে</p>
+          <div className="ws-grid" style={{ ['--min' as string]: '170px' }}>
+            {services.map((x) => (
+              <Link key={x.t} href={x.href} className="ws-card ws-svc"><Icon d={x.i} /><b>{x.t}</b><span>{x.d}</span></Link>
+            ))}
+          </div>
+        </section>
+
+        <section id="about" className="ws-in ws-sec">
+          <div className="ws-msg" style={s.headPhotoUrl ? undefined : { gridTemplateColumns: 'minmax(0, 1fr)', maxWidth: 860 }}>
+            {s.headPhotoUrl && (
+              <div className="ws-photo">
+                <div className="img"><img src={s.headPhotoUrl} alt={inst.headName ?? T.head} /></div>
+                {inst.headName && <div className="tag"><b>{inst.headName}</b><span>{T.head}</span></div>}
+              </div>
+            )}
+            <div>
+              <div className="ws-eyebrow">{T.head}-এর বাণী</div>
+              {s.headMessage ? (
+                <>
+                  <h2 className="ws-quote">“{s.headMessage.split(/(?<=[।!?])\s|\n/)[0]}”</h2>
+                  <p className="ws-body">{s.headMessage.split(/(?<=[।!?])\s|\n/).slice(1).join(' ').trim()}</p>
+                </>
+              ) : <h2 className="ws-quote">{inst.name}-এ আপনাকে স্বাগতম</h2>}
+              {!s.headPhotoUrl && inst.headName && <p style={{ margin: '4px 0 0' }}><b>{inst.headName}</b><br /><span style={{ color: 'var(--mute)' }}>{T.head}</span></p>}
+              {s.values?.length ? (
+                <div className="ws-vals">{s.values.map((v) => <div key={v.title}><b style={{ display: 'block' }}>{v.title}</b><span>{v.text}</span></div>)}</div>
+              ) : null}
+            </div>
+          </div>
+        </section>
+
+        <section id="notices" className="ws-sand ws-sec">
+          <div className="ws-in ws-two">
+            <div className="ws-panel">
+              <div className="ws-row"><h2 className="ws-h2" style={{ fontSize: 28 }}>নোটিশ বোর্ড</h2><Link href={`${b}/notices`}>সব নোটিশ →</Link></div>
+              {list.length ? list.slice(0, 4).map((n) => {
+                const d = ymd(n.publishedOn);
+                return (
+                  <Link key={n.id} href={n.attachment ? `${b}/docs/${n.attachment.id}` : `${b}/notices`} className="ws-notice">
+                    <span className="ws-date"><b>{d.day}</b><span>{d.mon}</span></span>
+                    <span><b>{n.title}</b>{(n.body || n.attachment) && <small>{n.body ? n.body.slice(0, 90) + (n.body.length > 90 ? '…' : '') : ''}{n.attachment ? `${n.body ? ' · ' : ''}PDF` : ''}</small>}</span>
+                  </Link>
+                );
+              }) : <p style={{ color: 'var(--mute)' }}>এখনো কোনো নোটিশ নেই।</p>}
+            </div>
+            <div style={{ display: 'grid', gap: 20 }}>
+              {events.length > 0 && (
+                <div className="ws-events">
+                  <h2 className="ws-h2" style={{ fontSize: 28, marginBottom: 10 }}>আসন্ন অনুষ্ঠান</h2>
+                  <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+                    {events.map((e) => { const d = ymd(e.date); return <li key={e.date + e.title}><span className="d">{d.day} {d.mon}</span><span>{e.title}</span></li>; })}
+                  </ul>
+                </div>
+              )}
+              <div className="ws-panel" style={{ display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
+                <div style={{ flex: '1 1 220px' }}><b style={{ fontSize: 18, display: 'block' }}>রুটিন, সিলেবাস ও ফর্ম</b><span style={{ fontSize: 14, color: 'var(--mute)' }}>নোটিশের সাথে দেওয়া সব PDF এক জায়গায়</span></div>
+                <Link className="ws-btn line" href={`${b}/notices`}>ডাউনলোড</Link>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {programs.length > 0 && (
+          <section id="programs" className="ws-in ws-sec" style={{ paddingBottom: 24 }}>
+            <h2 className="ws-h2">আমাদের একাডেমিক বিভাগ</h2>
+            <p className="ws-lead">প্রতিটি বিভাগে অভিজ্ঞ শিক্ষক আর নিয়মিত মূল্যায়ন</p>
+            <div className="ws-grid" style={{ ['--min' as string]: '250px' }}>
+              {programs.map((x, i) => (
+                <div key={x.name} className={`ws-card ws-prog${i === programs.length - 1 && programs.length > 2 ? ' dark' : ''}`}>
+                  <div><small>{x.level}</small><h3>{x.name}</h3>{x.text && <p>{x.text}</p>}</div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {showResults && (yearly.length > 0 || exs.length > 0) && (
+          <section id="results" className="ws-in ws-sec">
+            <div className="ws-card ws-res">
+              <div>
+                <div className="ws-eyebrow">ফলাফল</div>
+                <h2 className="ws-h2" style={{ fontSize: 'clamp(26px, 3vw, 34px)', marginBottom: 12 }}>{s.resultsHeadline || 'অনলাইনে ফলাফল দেখুন'}</h2>
+                <p style={{ color: '#4a5650', margin: '0 0 20px' }}>মার্কশিটের QR কোড স্ক্যান করে যে কেউ যাচাই করতে পারেন — ফলাফল আসল কিনা।</p>
+                {exs.length > 0 ? (
+                  <form className="ws-form" action={`${b}/results`}>
+                    {exs.length > 1
+                      ? <label>পরীক্ষা<select name="ex">{exs.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}</select></label>
+                      : <input type="hidden" name="ex" value={exs[0].id} />}
+                    <label>{T.program}<select name="c">{cls.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+                    <label>রোল নম্বর<input name="roll" inputMode="numeric" required placeholder="যেমন ১২" /></label>
+                    <button className="ws-btn acc">ফল দেখুন</button>
+                  </form>
+                ) : <p style={{ color: 'var(--mute)' }}>এখনো কোনো পরীক্ষার ফল প্রকাশিত হয়নি।</p>}
+              </div>
+              {yearly.length > 0 && (
+                <div className="bars">
+                  <b>{s.resultsLabel || 'পাসের হার'} (বছরভিত্তিক)</b>
+                  {yearly.map((y) => (
+                    <div key={y.year} className="ws-bar">
+                      <span style={{ fontWeight: 600 }}>{bn(y.year)}</span>
+                      <span className="t"><i style={{ width: `${Math.min(100, y.pct)}%` }} /></span>
+                      <b>{bn(y.pct)}%</b>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </section>
+        )}
+
+        {features.length > 0 && (
+          <section className="ws-why ws-sec">
+            <div className="ws-in">
+              <h2 className="ws-h2">কেন {inst.name}</h2>
+              <p className="ws-lead">সন্তানের পড়াশোনা, নিরাপত্তা আর নৈতিকতা — তিনটিতেই সমান যত্ন</p>
+              <div className="ws-grid" style={{ ['--min' as string]: '250px' }}>
+                {features.map((f) => <div key={f.title} className="ws-feat"><b>{f.title}</b><span>{f.text}</span></div>)}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {gallery.length > 0 && (
+          <section id="gallery" className="ws-in ws-sec" style={{ paddingBottom: 24 }}>
+            <h2 className="ws-h2" style={{ marginBottom: 20 }}>ক্যাম্পাসের ছবি</h2>
+            <div className="ws-grid ws-gal" style={{ ['--min' as string]: '220px' }}>
+              {gallery.map((g) => (
+                <figure key={g.fileId}><img src={g.url} alt={g.caption || inst.name} loading="lazy" />{g.caption && <figcaption>{g.caption}</figcaption>}</figure>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {admissionOpen && (
+          <section id="admission" className="ws-in ws-sec">
+            <div className="ws-adm">
+              <div>
+                {s.admissionSession && <div style={{ fontWeight: 700 }}>{s.admissionSession}</div>}
+                <h2>ভর্তি চলছে</h2>
+                <p style={{ margin: '0 0 20px', fontSize: 17 }}>
+                  অনলাইনে আবেদন করুন, পরের ধাপ মোবাইলে জানিয়ে দেওয়া হবে।{s.admissionDeadline ? ` আবেদনের শেষ তারিখ ${s.admissionDeadline}।` : ''}
+                </p>
+                <div className="btns">
+                  <Link className="ws-btn dark" href={`${b}/apply`}>অনলাইনে আবেদন →</Link>
+                  <Link className="ws-btn line" href={`${b}/notices`}>ভর্তি বিজ্ঞপ্তি</Link>
+                </div>
+              </div>
+              <div style={{ display: 'grid', gap: 12 }}>
+                <div className="ws-step"><b>১</b><span><b>অনলাইনে ফর্ম পূরণ</b> — শিক্ষার্থী ও অভিভাবকের তথ্য</span></div>
+                <div className="ws-step"><b>২</b><span><b>যাচাই ও সাক্ষাৎকার</b> — তারিখ জানিয়ে দেওয়া হবে</span></div>
+                <div className="ws-step"><b>৩</b><span><b>ফি জমা ও ভর্তি নিশ্চিত</b> — বিকাশ / নগদেও</span></div>
+              </div>
+            </div>
+          </section>
+        )}
+
+        <section id="contact" className="ws-sand ws-sec">
+          <div className="ws-in ws-two" style={{ alignItems: 'stretch' }}>
+            <div>
+              <h2 className="ws-h2" style={{ marginBottom: 18 }}>যোগাযোগ করুন</h2>
+              <div className="ws-contact">
+                {inst.address && <div><b>ঠিকানা</b>{inst.address}</div>}
+                {inst.phone && <div><b>ফোন</b><a href={`tel:${inst.phone}`}>{bn(inst.phone)}</a></div>}
+                {inst.email && <div><b>ইমেইল</b><a href={`mailto:${inst.email}`}>{inst.email}</a></div>}
+                <div><b>অফিস সময়</b><span style={{ whiteSpace: 'pre-line' }}>{s.officeHours || 'শনি – বৃহস্পতিবার, সকাল ৮টা – বিকাল ৪টা\nশুক্রবার বন্ধ'}</span></div>
+              </div>
+            </div>
+            {map
+              ? <iframe className="ws-map" src={map} title={`${inst.name}-এর ম্যাপ`} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
+              : <div className="ws-map" style={{ display: 'grid', placeItems: 'center', padding: 24, textAlign: 'center' }}>
+                <Link className="ws-btn acc" href={`${b}/contact`}>যোগাযোগের পাতা</Link>
+              </div>}
+          </div>
+        </section>
+      </div>
     </SiteFrame>
   );
 }

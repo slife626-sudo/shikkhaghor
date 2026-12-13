@@ -1,0 +1,17 @@
+/**
+ * ওয়েবসাইটের সহায়কগুলোর পরীক্ষা — চালান: npx tsx scripts/test-site.ts
+ */
+import assert from 'node:assert/strict';
+import { mapSrc, mixHex, palette, parseEvents, parseYearly, splitLines } from '../src/lib/site';
+
+assert.equal(mixHex('#000000', 255, 0.5), '#808080');
+assert.equal(palette('bad').acc, '#0f6b4f');
+assert.deepEqual(splitLines('দাখিল | ৬ষ্ঠ–১০ম | বর্ণনা\n\nআলিম|একাদশ', 3), [['দাখিল', '৬ষ্ঠ–১০ম', 'বর্ণনা'], ['আলিম', 'একাদশ', '']]);
+assert.deepEqual(parseYearly('২০২৬ ৯৮\n2024 | 96%'), [{ year: 2024, pct: 96 }, { year: 2026, pct: 98 }]);
+assert.throws(() => parseYearly('2026 120'));
+assert.deepEqual(parseEvents('16/12/2026 | বিজয় দিবস\n2027-1-5 | ক্লাস শুরু'), [{ date: '2026-12-16', title: 'বিজয় দিবস' }, { date: '2027-01-05', title: 'ক্লাস শুরু' }]);
+assert.throws(() => parseEvents('কাল | কিছু'));
+const iframe = '<iframe src="https://www.google.com/maps/embed?pb=!1m18&amp;x=1" width="600"></iframe>';
+assert.equal(mapSrc(iframe), 'https://www.google.com/maps/embed?pb=!1m18&x=1');
+assert.equal(mapSrc('https://evil.example/maps/embed?x'), '');
+console.log('সব পরীক্ষা পাস করেছে।');

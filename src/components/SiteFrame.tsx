@@ -1,44 +1,103 @@
+import { Noto_Serif_Bengali } from 'next/font/google';
 import Link from 'next/link';
 import { bn } from '@/lib/format';
 import { instBase } from '@/lib/paths';
+import { httpsUrl, officialLinks, palette } from '@/lib/site';
 import type { getInstitution } from '@/lib/tenant';
+import { term } from '@/lib/terms';
+import './site.css';
+
+const serif = Noto_Serif_Bengali({ subsets: ['bengali'], weight: ['600', '700', '800'], variable: '--font-serif', display: 'swap' });
 
 type Inst = NonNullable<Awaited<ReturnType<typeof getInstitution>>>;
 
-/** প্রতিষ্ঠানের পাবলিক ওয়েবসাইটের ওপরের ও নিচের অংশ */
+/** প্রতিষ্ঠানের পাবলিক ওয়েবসাইটের ওপরের ও নিচের অংশ — সব পাবলিক পাতায় একই */
 export function SiteFrame({ inst, children, active }: { inst: Inst; children: React.ReactNode; active?: string }) {
-  const color = inst.site.color ?? '#1240e0';
+  const s = inst.site;
+  const p = palette(s.color);
   const b = instBase(inst.slug);
+  const home = b || '/';
+  const T = term(inst.type);
   const nav: [string, string, string][] = [
-    ['home', 'হোম', b || '/'],
+    ['home', 'হোম', home],
+    ['about', 'আমাদের সম্পর্কে', `${b}/#about`],
     ['notices', 'নোটিশ', `${b}/notices`],
-    ...(inst.site.showResults !== false ? [['results', 'ফলাফল', `${b}/results`] as [string, string, string]] : []),
-    ...(inst.site.admissionOpen !== false ? [['apply', 'ভর্তি', `${b}/apply`] as [string, string, string]] : []),
+    ...(s.showResults !== false ? [['results', 'ফলাফল', `${b}/results`] as [string, string, string]] : []),
+    ...(s.gallery?.length ? [['gallery', 'গ্যালারি', `${b}/#gallery`] as [string, string, string]] : []),
     ['contact', 'যোগাযোগ', `${b}/contact`],
   ];
+  const office = (s.officeHours || '').split(/\r?\n/)[0];
+  const fb = httpsUrl(s.facebook ?? ''), yt = httpsUrl(s.youtube ?? '');
+  const links = officialLinks(inst.type);
+
   return (
-    <div style={{ ['--acc' as string]: color, background: '#fff', color: '#0b0f1c', minHeight: '100%' }}>
-      <div style={{ background: '#0c1440', color: '#c9d3ff', fontSize: 14, padding: '8px max(5vw,16px)', display: 'flex', gap: 18, flexWrap: 'wrap' }}>
-        {inst.phone && <span>{bn(inst.phone)}</span>}
-        {inst.email && <span>{inst.email}</span>}
-        {inst.eiin && <span>EIIN {bn(inst.eiin)}</span>}
-        <Link href="/login" style={{ color: 'inherit', marginLeft: 'auto' }}>লগইন (শিক্ষক / অভিভাবক)</Link>
+    <div className={`ws ${serif.variable}`} style={{ ['--acc' as string]: p.acc, ['--acc-d' as string]: p.dark, ['--acc-s' as string]: p.soft }}>
+      <div className="ws-top">
+        <div className="ws-in">
+          {inst.phone && <a href={`tel:${inst.phone}`}>☎ {bn(inst.phone)}</a>}
+          {inst.email && <a href={`mailto:${inst.email}`}>✉ {inst.email}</a>}
+          {inst.eiin && <span>EIIN {bn(inst.eiin)}</span>}
+          {office && <span>{office}</span>}
+          <span className="end">
+            <Link href="/v">মার্কশিট যাচাই</Link>
+            <Link href="/login" className="gold">লগইন — শিক্ষক / অভিভাবক</Link>
+          </span>
+        </div>
       </div>
-      <header style={{ display: 'flex', gap: 12, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', padding: '14px max(5vw,16px)', borderBottom: '1px solid #e3e6f0' }}>
-        <Link href={b || '/'} style={{ color: 'inherit', textDecoration: 'none', display: 'flex', gap: 12, alignItems: 'center' }}>
-          <div className="av" style={{ background: color }}>{inst.logo?.url ? <img src={inst.logo.url} alt="" /> : inst.name[0]}</div>
-          <div><b style={{ fontSize: 22, display: 'block', lineHeight: 1.1 }}>{inst.name}</b><small className="mute">{inst.address}</small></div>
-        </Link>
-        <nav style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-          {nav.map(([k, label, href]) => (
-            <Link key={k} href={href} style={{ padding: '8px 12px', borderRadius: 8, textDecoration: 'none', fontWeight: 500, ...(active === k ? { background: color, color: '#fff' } : { color: '#0b0f1c' }) }}>{label}</Link>
-          ))}
-        </nav>
+
+      <header className="ws-head">
+        <div className="ws-in">
+          <Link href={home} className="ws-brand">
+            <span className="ws-logo">{inst.logo?.url ? <img src={inst.logo.url} alt="" /> : inst.name[0]}</span>
+            <span>
+              <b>{inst.name}</b>
+              <small>{[inst.address, inst.established ? `প্রতিষ্ঠিত ${bn(inst.established)}` : ''].filter(Boolean).join(' · ') || T.label}</small>
+            </span>
+          </Link>
+          <details className="ws-menu"><summary>☰ মেনু</summary></details>
+          <nav className="ws-nav" aria-label="প্রধান মেনু">
+            {nav.map(([k, label, href]) => <Link key={k} href={href} className={active === k ? 'on' : undefined} aria-current={active === k ? 'page' : undefined}>{label}</Link>)}
+            {s.admissionOpen !== false && <Link href={`${b}/apply`} className="cta">ভর্তির আবেদন</Link>}
+          </nav>
+        </div>
       </header>
-      {children}
-      <footer style={{ background: '#0c1440', color: '#c9d3ff', padding: '24px max(5vw,16px)', fontSize: 14, display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
-        <span>© {bn(new Date().getFullYear())} {inst.name}</span>
-        <span>পরিচালিত — শিক্ষাঘর</span>
+
+      <div className="ws-page">{children}</div>
+
+      <footer className="ws-foot">
+        <div className="ws-in cols">
+          <div>
+            <span className="name">{inst.name}</span>
+            {s.heroSubtitle && <span>{s.heroSubtitle.split(/[।\n]/)[0]}</span>}
+            <span>{[inst.eiin ? `EIIN ${bn(inst.eiin)}` : '', T.label].filter(Boolean).join(' · ')}</span>
+          </div>
+          <div>
+            <b>প্রতিষ্ঠান</b>
+            <Link href={`${b}/#about`}>আমাদের সম্পর্কে</Link>
+            <Link href={`${b}/notices`}>নোটিশ ও ডাউনলোড</Link>
+            {s.gallery?.length ? <Link href={`${b}/#gallery`}>গ্যালারি</Link> : null}
+            <Link href={`${b}/contact`}>যোগাযোগ</Link>
+          </div>
+          <div>
+            <b>শিক্ষার্থী ও অভিভাবক</b>
+            {s.showResults !== false && <Link href={`${b}/results`}>ফলাফল</Link>}
+            <Link href="/v">মার্কশিট যাচাই</Link>
+            <Link href="/login">অভিভাবক পোর্টাল</Link>
+            {s.admissionOpen !== false && <Link href={`${b}/apply`}>ভর্তির আবেদন</Link>}
+          </div>
+          {(links.length > 0 || fb || yt) && (
+            <div>
+              <b>দরকারি লিংক</b>
+              {links.map(([l, u]) => <a key={u} href={u} target="_blank" rel="noopener noreferrer">{l} ↗</a>)}
+              {fb && <a href={fb} target="_blank" rel="noopener noreferrer">ফেসবুক পেজ ↗</a>}
+              {yt && <a href={yt} target="_blank" rel="noopener noreferrer">ইউটিউব ↗</a>}
+            </div>
+          )}
+        </div>
+        <div className="ws-in bottom">
+          <span>© {bn(new Date().getFullYear())} {inst.name}</span>
+          <span>পরিচালিত — শিক্ষাঘর</span>
+        </div>
       </footer>
     </div>
   );
