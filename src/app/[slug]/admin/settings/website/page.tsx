@@ -42,6 +42,24 @@ export default async function WebsiteContent({ params, searchParams }: {
 
         <form action={saveWebsite.bind(null, slug)} className="card" style={{ display: 'grid', gap: 22 }}>
           <section>
+            <h2>চলমান শিরোনাম (হোম পেইজের ওপরে "সর্বশেষ")</h2>
+            <div className="fg">
+              <label>অবস্থা<select name="tickerOn" defaultValue={s.tickerOn === false ? 'off' : 'on'}><option value="on">চালু</option><option value="off">বন্ধ</option></select></label>
+              <label>কী দেখাবে<select name="tickerSource" defaultValue={s.tickerSource ?? 'notices'}>
+                <option value="notices">সর্বশেষ নোটিশের শিরোনাম (নিজে থেকে)</option>
+                <option value="custom">নিচে লেখা নিজের লাইন</option>
+                <option value="both">দুটোই — আগে নিজের লাইন, তারপর নোটিশ</option>
+              </select></label>
+              <label>বাঁ পাশের লেবেল<input name="tickerLabel" defaultValue={s.tickerLabel ?? ''} placeholder="সর্বশেষ" maxLength={20} /></label>
+              <label>গতি<select name="tickerSpeed" defaultValue={s.tickerSpeed ?? 'normal'}><option value="slow">ধীরে</option><option value="normal">স্বাভাবিক</option><option value="fast">দ্রুত</option></select></label>
+            </div>
+            <label className="lb" style={{ marginTop: 10, display: 'grid', gap: 6 }}>নিজের লাইন — প্রতি লাইনে একটি; লিংক দিতে চাইলে শেষে "| লিংক"
+              <textarea name="tickerLines" rows={4} defaultValue={s.tickerLines ?? ''} placeholder={'২০২৭ শিক্ষাবর্ষে ভর্তি চলছে | /apply\n১৬ ডিসেম্বর বিজয় দিবসে প্রতিষ্ঠান বন্ধ থাকবে'} />
+            </label>
+            <p className="sm mute" style={{ margin: 0 }}>নোটিশ বেছে নিলে শুধু “ওয়েবসাইটেও প্রকাশ করুন” টিক দেওয়া নোটিশ দেখায় — একটাও না থাকলে শিরোনামের পট্টিটা লুকিয়ে থাকে।</p>
+          </section>
+
+          <section>
             <h2>হিরো ও সংখ্যা</h2>
             <div className="fg">
               <label>শিরোনামের ওপরের ছোট লাইন<input name="heroBadge" defaultValue={s.heroBadge ?? ''} placeholder={`যেমন সরকার স্বীকৃত · ${T.label}`} /></label>

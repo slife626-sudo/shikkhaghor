@@ -21,6 +21,25 @@ export function palette(color?: string) {
 const BN = '০১২৩৪৫৬৭৮৯';
 export const ascii = (s: string) => s.replace(/[০-৯]/g, (d) => String(BN.indexOf(d)));
 
+/** চলমান শিরোনামের লেখা: নোটিশ আর/অথবা নিজের লাইন ("লেখা | লিংক") — সর্বোচ্চ ১২টি */
+export function tickerItems(s: { tickerOn?: boolean; tickerSource?: string; tickerLines?: string }, notices: { title: string }[], noticesHref: string) {
+  if (s.tickerOn === false) return [];
+  const src = s.tickerSource === 'custom' || s.tickerSource === 'both' ? s.tickerSource : 'notices';
+  const custom = (s.tickerLines ?? '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((l) => {
+    const [text, link] = l.split('|').map((x) => x.trim());
+    const href = link && (/^\/(?!\/)/.test(link) || /^https?:\/\//i.test(link)) ? link : '';
+    return { text: text.slice(0, 160), href };
+  }).filter((x) => x.text);
+  const fromNotices = notices.slice(0, 6).map((n) => ({ text: n.title, href: noticesHref }));
+  return (src === 'custom' ? custom : src === 'both' ? [...custom, ...fromNotices] : fromNotices).slice(0, 12);
+}
+/** গতি: লেখা যত বেশি, তত বেশি সময় — যাতে পড়া যায় */
+export function tickerSeconds(items: { text: string }[], speed?: string) {
+  const chars = items.reduce((a, x) => a + x.text.length, 0) + items.length * 8;
+  const k = speed === 'slow' ? 0.32 : speed === 'fast' ? 0.15 : 0.22;
+  return Math.max(15, Math.round(chars * k));
+}
+
 /** "শিরোনাম | বর্ণনা" লাইন → [শিরোনাম, বর্ণনা, …]; ফাঁকা লাইন বাদ */
 export function splitLines(text: string, parts: number, max = 12) {
   return text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).slice(0, max)

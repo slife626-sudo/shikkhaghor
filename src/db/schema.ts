@@ -82,6 +82,15 @@ export type SiteSettings = {
   admissionPhotoRequired?: boolean;
   /** ছাত্রদের ছবির নির্দেশনা, যেমন "পাঞ্জাবি-টুপি পরা ছবি" */
   admissionPhotoNote?: string;
+  /* ---- হোম পেইজের ওপরের চলমান শিরোনাম ("সর্বশেষ") ---- */
+  tickerOn?: boolean;
+  /** বাঁ পাশের লেবেল — ডিফল্ট "সর্বশেষ" */
+  tickerLabel?: string;
+  /** notices = প্রকাশিত নোটিশের শিরোনাম, custom = নিচের লেখা, both = দুটোই */
+  tickerSource?: 'notices' | 'custom' | 'both';
+  /** প্রতি লাইনে একটি: "লেখা | লিংক (ঐচ্ছিক)" */
+  tickerLines?: string;
+  tickerSpeed?: 'slow' | 'normal' | 'fast';
   /** প্রধানের বাণী — রিচ টেক্সট (নিরাপদ HTML, src/lib/rich-text.ts দিয়ে যাচাই করা); headMessage-এ একই লেখার সাধারণ রূপ থাকে */
   headMessageHtml?: string;
   /** অ্যাডমিন → সেটিংস → কনফিগারেশন (মডিউল অন/অফ, পরীক্ষার ধরন, ফলাফলের ডিফল্ট, মার্কশিট) — দেখুন src/lib/config.ts */

@@ -15,3 +15,17 @@ const iframe = '<iframe src="https://www.google.com/maps/embed?pb=!1m18&amp;x=1"
 assert.equal(mapSrc(iframe), 'https://www.google.com/maps/embed?pb=!1m18&x=1');
 assert.equal(mapSrc('https://evil.example/maps/embed?x'), '');
 console.log('সব পরীক্ষা পাস করেছে।');
+
+// চলমান শিরোনাম
+import { tickerItems, tickerSeconds } from '../src/lib/site';
+{
+  const N = [{ title: 'নোটিশ ১' }, { title: 'নোটিশ ২' }];
+  const t1 = tickerItems({}, N, '/notices');
+  if (t1.length !== 2 || t1[0].href !== '/notices') throw new Error('ticker notices');
+  if (tickerItems({ tickerOn: false }, N, '/n').length) throw new Error('ticker off');
+  const t2 = tickerItems({ tickerSource: 'both', tickerLines: 'ভর্তি চলছে | /apply\nশুধু লেখা\nখারাপ | javascript:alert(1)' }, N, '/notices');
+  if (t2.length !== 5 || t2[0].href !== '/apply' || t2[1].href !== '' || t2[2].href !== '') throw new Error('ticker custom ' + JSON.stringify(t2));
+  if (tickerItems({ tickerSource: 'custom' }, N, '/n').length !== 0) throw new Error('ticker custom empty');
+  if (tickerSeconds([{ text: 'ক' }]) !== 15) throw new Error('ticker min seconds');
+  console.log('চলমান শিরোনামের পরীক্ষাও পাস।');
+}

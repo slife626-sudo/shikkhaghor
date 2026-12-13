@@ -52,6 +52,8 @@
 .ws-ticker .track { overflow: hidden; flex: 1; min-width: 0; }
 .ws-ticker .run { display: flex; gap: 48px; padding: 9px 0; white-space: nowrap; width: max-content; animation: ws-tick 45s linear infinite; }
 .ws-ticker:hover .run { animation-play-state: paused; }
+.ws-ticker .run > * { color: inherit; text-decoration: none; }
+.ws-ticker .run > a:hover { text-decoration: underline; }
 @keyframes ws-tick { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 
 /* হিরো */

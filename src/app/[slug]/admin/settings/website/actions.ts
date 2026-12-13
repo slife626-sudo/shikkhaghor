@@ -45,6 +45,11 @@ export async function saveWebsite(slug: string, fd: FormData) {
 
     const next: SiteSettings = {
       ...inst.site,
+      tickerOn: fd.get('tickerOn') !== 'off',
+      tickerSource: (['notices', 'custom', 'both'] as const).find((x) => x === str(fd, 'tickerSource')) ?? 'notices',
+      tickerLabel: str(fd, 'tickerLabel', 20) || undefined,
+      tickerLines: str(fd, 'tickerLines', 2000) || undefined,
+      tickerSpeed: (['slow', 'normal', 'fast'] as const).find((x) => x === str(fd, 'tickerSpeed')) ?? 'normal',
       heroBadge: str(fd, 'heroBadge', 80) || undefined,
       resultsLabel: str(fd, 'resultsLabel', 40) || undefined,
       resultsHeadline: str(fd, 'resultsHeadline', 120) || undefined,

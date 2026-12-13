@@ -10,7 +10,7 @@ import { plainOf, richToText, sanitizeRich } from '@/lib/rich-text';
 import '@/components/rich-text.css';
 import { bn, bnDate, todayBD } from '@/lib/format';
 import { instBase } from '@/lib/paths';
-import { mapSrc, palette, SHORT_MONTHS } from '@/lib/site';
+import { SHORT_MONTHS, mapSrc, palette, tickerItems, tickerSeconds } from '@/lib/site';
 import { getInstitution } from '@/lib/tenant';
 import { term } from '@/lib/terms';
 
@@ -82,17 +82,21 @@ export default async function PublicHome({ params }: { params: Promise<{ slug: s
   const ymd = (d: string) => ({ day: bn(+d.slice(8, 10)), mon: SHORT_MONTHS[+d.slice(5, 7) - 1] });
   const kind = inst.type === 'alia' || inst.type === 'qawmi' ? 'madrasa' : 'school';
 
+  const ticker = tickerItems(s, list, `${b}/notices`);
   return (
     <SiteFrame inst={inst} active="home">
       <div className="ws-home">
-        {list.length > 0 && (
-          <div className="ws-ticker" role="region" aria-label="সর্বশেষ নোটিশ">
-            <b>সর্বশেষ</b>
+        {ticker.length > 0 && (
+          <div className="ws-ticker" role="region" aria-label={s.tickerLabel || 'সর্বশেষ'}>
+            <b>{s.tickerLabel || 'সর্বশেষ'}</b>
             <div className="track">
-              <div className="run">
-                {[...list.slice(0, 6), ...list.slice(0, 6)].map((n, i) => (
-                  <Link key={i} href={`${b}/notices`} aria-hidden={i >= Math.min(6, list.length) ? true : undefined} tabIndex={i >= Math.min(6, list.length) ? -1 : undefined}>{n.title}</Link>
-                ))}
+              <div className="run" style={{ animationDuration: `${tickerSeconds(ticker, s.tickerSpeed)}s` }}>
+                {[...ticker, ...ticker].map((n, i) => {
+                  const dup = i >= ticker.length;
+                  return n.href
+                    ? <Link key={i} href={n.href} aria-hidden={dup || undefined} tabIndex={dup ? -1 : undefined}>{n.text}</Link>
+                    : <span key={i} aria-hidden={dup || undefined}>{n.text}</span>;
+                })}
               </div>
             </div>
           </div>
