@@ -132,14 +132,8 @@ export default async function PublicHome({ params }: { params: Promise<{ slug: s
         </section>
 
         <section id="about" className="ws-in ws-sec">
-          <div className="ws-msg" style={s.headPhotoUrl ? undefined : { gridTemplateColumns: 'minmax(0, 1fr)', maxWidth: 860 }}>
-            {s.headPhotoUrl && (
-              <div className="ws-photo">
-                <div className="img"><img src={s.headPhotoUrl} alt={inst.headName ?? T.head} /></div>
-                {inst.headName && <div className="tag"><b>{inst.headName}</b><span>{T.head}</span></div>}
-              </div>
-            )}
-            <div>
+          <div className="ws-msg2">
+            <div className="ws-msg-main">
               <div className="ws-eyebrow">{T.head}-এর বাণী</div>
               {s.headMessageHtml ? (
                 <div className="ws-rich-wrap">
@@ -154,11 +148,25 @@ export default async function PublicHome({ params }: { params: Promise<{ slug: s
                   <p className="ws-body">{s.headMessage.split(/(?<=[।!?])\s|\n/).slice(1).join(' ').trim()}</p>
                 </>
               ) : <h2 className="ws-quote">{inst.name}-এ আপনাকে স্বাগতম</h2>}
-              {!s.headPhotoUrl && inst.headName && <p style={{ margin: '4px 0 0' }}><b>{inst.headName}</b><br /><span style={{ color: 'var(--mute)' }}>{T.head}</span></p>}
-              {s.values?.length ? (
-                <div className="ws-vals">{s.values.map((v) => <div key={v.title}><b style={{ display: 'block' }}>{v.title}</b><span>{v.text}</span></div>)}</div>
-              ) : null}
             </div>
+            {/* ডান পাশে প্রধানের পরিচয় — ছবি থাকলে ছবি, না থাকলে নামের আদ্যক্ষর */}
+            <aside className="ws-head-card">
+              {s.headPhotoUrl
+                ? <div className="ph"><img src={s.headPhotoUrl} alt={inst.headName ?? T.head} /></div>
+                : <div className="av" aria-hidden="true">{(inst.headName ?? inst.name).trim()[0]}</div>}
+              <div className="who">
+                {inst.headName && <b>{inst.headName}</b>}
+                <span>{T.head}</span>
+                <small>{inst.name}</small>
+              </div>
+              {s.values?.length ? (
+                <ul className="vals">{s.values.map((v) => <li key={v.title}><b>{v.title}</b><span>{v.text}</span></li>)}</ul>
+              ) : null}
+              <div className="acts">
+                {s.admissionOpen !== false && <Link className="ws-btn acc" href={`${b}/apply`}>ভর্তির আবেদন</Link>}
+                <Link className="ws-btn line" href={`${b}/contact`}>যোগাযোগ</Link>
+              </div>
+            </aside>
           </div>
         </section>
 
