@@ -1,9 +1,13 @@
 import { and, asc, desc, eq } from 'drizzle-orm';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { db } from '@/db';
 import { classes, exams, sections } from '@/db/schema';
+import { PrintButton } from '@/components/PrintButton';
 import { SiteFrame } from '@/components/SiteFrame';
+import { Icon, SitePageHero } from '@/components/SitePageHero';
+import { getConfig } from '@/lib/config';
 import { bn } from '@/lib/format';
 import { instBase } from '@/lib/paths';
 import { classResults, type StudentResult } from '@/lib/results';
@@ -36,39 +40,103 @@ export default async function PublicResults({ params, searchParams }: {
     result = await classResults(inst.id, sp.ex, sp.c, sp.s || undefined);
     found = result?.results.find((r) => r.student.roll === roll);
   }
+  const showMerit = getConfig(inst.site, inst.type).marksheet.merit;
+  const multiSec = (cid: string) => secs.filter((s) => s.classId === cid).length > 1;
+  const gpa = found?.gpa ?? null;
+  const status = !found ? null : gpa == null ? { t: 'ফলাফল অসম্পূর্ণ', c: 'wait' } : found.fail ? { t: 'অকৃতকার্য', c: 'bad' } : { t: 'উত্তীর্ণ', c: 'ok' };
 
   return (
     <SiteFrame inst={inst} active="results">
-      <main className="g2" style={{ padding: 'clamp(28px,4vw,56px) max(5vw,16px)' }}>
-        <form className="card" action={`${instBase(slug)}/results`}>
-          <h1 style={{ fontSize: 32 }}>ফলাফল দেখুন</h1>
-          {exs.length ? (
-            <div className="fg" style={{ gridTemplateColumns: '1fr' }}>
-              <label>পরীক্ষা<select name="ex" defaultValue={sp.ex}>{exs.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}</select></label>
-              <label>{P}<select name="c" defaultValue={sp.c}>{cls.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-              <label>শাখা<select name="s" defaultValue={sp.s}><option value="">—</option>{secs.map((s) => <option key={s.id} value={s.id}>{cls.find((c) => c.id === s.classId)?.name} · {s.name}</option>)}</select></label>
-              <label>রোল নম্বর<input name="roll" inputMode="numeric" required defaultValue={sp.roll} /></label>
-              <button className="btn p">ফলাফল দেখুন</button>
-            </div>
-          ) : <p className="mute">এখনো কোনো ফলাফল প্রকাশিত হয়নি।</p>}
-        </form>
-        <div>
-          {searched && !found && <p className="alert bad">এই তথ্যে কোনো ফলাফল পাওয়া যায়নি। শ্রেণি, শাখা ও রোল আবার দেখুন — একাধিক শাখা থাকলে শাখা অবশ্যই বাছাই করুন।</p>}
-          {found && result && (
-            <div className="card">
-              <h2 style={{ margin: 0 }}>{found.student.name}</h2>
-              <p className="mute">{result.cls.name} · শাখা {found.section} · রোল {bn(found.student.roll)} · {result.exam.name}</p>
-              <table><thead><tr><th>বিষয়</th><th className="r">গ্রেড</th></tr></thead><tbody>
-                {found.detail.map((d) => <tr key={d.subjectId}><td>{result!.subs.find((x) => x.id === d.subjectId)?.name}</td><td className="r">{d.letter ?? '—'}</td></tr>)}
-              </tbody></table>
-              <p style={{ fontSize: 20 }}>
-                {found.gpa == null ? 'ফলাফল অসম্পূর্ণ' : <>GPA <b>{found.gpa.toFixed(2)}</b> · {found.fail ? 'অকৃতকার্য' : 'উত্তীর্ণ'}</>}
-              </p>
-              <p className="sm mute">বিস্তারিত নম্বর ও রিপোর্ট কার্ড অভিভাবক পোর্টালে দেখা যাবে।</p>
-            </div>
-          )}
+      <SitePageHero inst={inst} crumb="ফলাফল" title="ফলাফল দেখুন" sub="পরীক্ষা, শ্রেণি ও রোল নম্বর দিয়ে প্রকাশিত ফলাফল খুঁজুন।" />
+      <div className="ws-in sp-body">
+        <div className={`sp-res${found ? " has-result" : ""}`}>
+          <form className="sp-card sp-form" action={`${instBase(slug)}/results`}>
+            <h2><i><Icon name="search" /></i>ফলাফল খুঁজুন</h2>
+            {exs.length ? (
+              <>
+                <label className="sp-f">পরীক্ষা<select name="ex" defaultValue={sp.ex ?? exs[0].id}>{exs.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}</select></label>
+                <label className="sp-f">{P}<select name="c" defaultValue={sp.c} required>
+                  {!sp.c && <option value="">বাছাই করুন</option>}
+                  {cls.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select></label>
+                <div className="sp-two">
+                  <label className="sp-f">শাখা<select name="s" defaultValue={sp.s ?? ''}>
+                    <option value="">সব শাখা</option>
+                    {cls.filter((c) => secs.some((s) => s.classId === c.id)).map((c) => (
+                      <optgroup key={c.id} label={c.name}>{secs.filter((s) => s.classId === c.id).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</optgroup>
+                    ))}
+                  </select></label>
+                  <label className="sp-f">রোল নম্বর<input name="roll" inputMode="numeric" required defaultValue={sp.roll} placeholder="যেমন ১২" /></label>
+                </div>
+                <button className="ws-btn acc">ফলাফল দেখুন →</button>
+                <p className="sp-note">একই {P}তে একাধিক শাখা থাকলে শাখা বাছাই করুন — না হলে একই রোলের অন্য শাখার ফল আসতে পারে।</p>
+              </>
+            ) : (
+              <div className="sp-empty" style={{ padding: '18px 0' }}><Icon name="award" /><b>এখনো কোনো ফলাফল প্রকাশিত হয়নি</b>প্রকাশিত হলে এখানে খোঁজা যাবে।</div>
+            )}
+          </form>
+
+          <div style={{ display: 'grid', gap: 16 }}>
+            {searched && !found && (
+              <div className="sp-alert" role="alert">
+                <Icon name="alert" />
+                <div><b>ফলাফল পাওয়া যায়নি।</b><br />{P}, শাখা ও রোল নম্বর আবার দেখুন।{sp.c && multiSec(sp.c) && !sp.s ? ' এই শ্রেণিতে একাধিক শাখা আছে — শাখা বাছাই করে আবার খুঁজুন।' : ''}</div>
+              </div>
+            )}
+
+            {found && result && status && (
+              <article className="sp-card sp-sheet" aria-label="ফলাফল">
+                <div className="sp-sheet-head">
+                  <div className="sp-av" aria-hidden="true">{found.student.name.trim()[0]}</div>
+                  <div style={{ minWidth: 0 }}>
+                    <h2>{found.student.name}</h2>
+                    <div className="sp-meta">
+                      <span>{result.exam.name}</span>
+                      <span>{result.cls.name} · শাখা {found.section}</span>
+                      <span>রোল {bn(found.student.roll)}</span>
+                      {showMerit && found.merit && <span>মেধাক্রম {bn(found.merit)}</span>}
+                    </div>
+                    <span className={`sp-status ${status.c}`}>{status.t}</span>
+                  </div>
+                  <div className="sp-gpa">
+                    <div className="sp-ring" style={{ ['--p' as string]: gpa == null ? 0 : Math.min(100, (gpa / 5) * 100), ['--ring' as string]: found.fail ? '#c8322f' : undefined }}>
+                      <div><span><b>{gpa == null ? '—' : bn(gpa.toFixed(2))}</b><small>GPA{found.letter ? ` · ${found.letter}` : ''}</small></span></div>
+                    </div>
+                  </div>
+                </div>
+                <table className="sp-grades">
+                  <thead><tr><th>বিষয়</th><th className="r">গ্রেড</th><th className="r">গ্রেড পয়েন্ট</th></tr></thead>
+                  <tbody>
+                    {found.detail.map((d) => (
+                      <tr key={d.subjectId}>
+                        <td>{result!.subs.find((x) => x.id === d.subjectId)?.name}</td>
+                        <td className="r"><span className={`sp-g${d.letter == null ? ' na' : d.point === 0 ? ' f' : d.letter === 'A+' ? ' top' : ''}`}>{d.letter ?? '—'}</span></td>
+                        <td className="r">{d.point == null ? '—' : bn(d.point.toFixed(2))}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <div className="sp-sheet-foot">
+                  <span>বিস্তারিত নম্বর ও রিপোর্ট কার্ড <Link href={`${instBase(slug)}/portal`}>অভিভাবক পোর্টালে</Link> দেখা যাবে।</span>
+                  <span className="sp-noprint"><PrintButton /></span>
+                </div>
+              </article>
+            )}
+
+            {!found && (
+              <div className="sp-card sp-steps">
+                <h3>কীভাবে ফলাফল দেখবেন</h3>
+                <div className="sp-step"><em>১</em><div><b>পরীক্ষা বাছাই করুন</b><p>সর্বশেষ প্রকাশিত পরীক্ষা আগে থেকেই বাছাই করা থাকে।</p></div></div>
+                <div className="sp-step"><em>২</em><div><b>{P} ও শাখা দিন</b><p>শিক্ষার্থী যে {P} ও শাখায় পড়ে সেটি বাছাই করুন।</p></div></div>
+                <div className="sp-step"><em>৩</em><div><b>রোল নম্বর লিখে খুঁজুন</b><p>বাংলা বা ইংরেজি — যেকোনো অঙ্কে রোল লেখা যাবে।</p></div></div>
+                <p className="sp-note" style={{ borderTop: '1px solid var(--line)', paddingTop: 12 }}>
+                  মার্কশিট যাচাই করতে চাইলে মার্কশিটের QR কোড স্ক্যান করুন।
+                </p>
+              </div>
+            )}
+          </div>
         </div>
-      </main>
+      </div>
     </SiteFrame>
   );
 }
