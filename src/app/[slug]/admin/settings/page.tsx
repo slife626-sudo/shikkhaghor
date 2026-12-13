@@ -1,4 +1,6 @@
 import { ImageUpload } from '@/components/ImageUpload';
+import { RichTextEditor } from '@/components/RichTextEditor';
+import { textToRich } from '@/lib/rich-text';
 import { PageHead } from '@/components/PageHead';
 import { requireMember } from '@/lib/tenant';
 import { term } from '@/lib/terms';
@@ -39,7 +41,9 @@ export default async function SettingsPage({ params, searchParams }: { params: P
           <div className="fg" style={{ gridTemplateColumns: '1fr' }}>
             <label>প্রধান শিরোনাম<input name="heroTitle" defaultValue={s.heroTitle ?? ''} /></label>
             <label>উপশিরোনাম<textarea name="heroSubtitle" defaultValue={s.heroSubtitle ?? ''} /></label>
-            <label>{T.head}-এর বাণী<textarea name="headMessage" defaultValue={s.headMessage ?? ''} /></label>
+            <div className="lb" style={{ display: 'grid', gap: 6 }}>{T.head}-এর বাণী
+              <RichTextEditor name="headMessageHtml" initial={s.headMessageHtml ?? textToRich(s.headMessage ?? '')} placeholder={`${T.head}-এর বাণী লিখুন…`} />
+            </div>
             <label>অফিস সময় (যোগাযোগ পাতায় দেখাবে)<textarea name="officeHours" defaultValue={s.officeHours ?? ''} placeholder={'শনি – বৃহস্পতিবার, সকাল ৮টা – বিকাল ৪টা\nশুক্রবার বন্ধ'} /></label>
             <label>অভিভাবকদের জন্য টাকা পাঠানোর নির্দেশনা (পোর্টালে দেখাবে)<textarea name="paymentNote" defaultValue={s.paymentNote ?? ''} placeholder="যেমন: বিকাশ মার্চেন্ট 01XXXXXXXXX-এ Payment করুন, রেফারেন্সে শিক্ষার্থীর আইডি লিখুন।" /></label>
           </div>

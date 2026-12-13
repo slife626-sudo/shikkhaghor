@@ -6,6 +6,8 @@ import { db } from '@/db';
 import { classes, exams, memberships, notices, students } from '@/db/schema';
 import { HeroPattern, SiteArt } from '@/components/SiteArt';
 import { SiteFrame } from '@/components/SiteFrame';
+import { richToText, sanitizeRich } from '@/lib/rich-text';
+import '@/components/rich-text.css';
 import { bn, bnDate, todayBD } from '@/lib/format';
 import { instBase } from '@/lib/paths';
 import { mapSrc, palette, SHORT_MONTHS } from '@/lib/site';
@@ -139,7 +141,14 @@ export default async function PublicHome({ params }: { params: Promise<{ slug: s
             )}
             <div>
               <div className="ws-eyebrow">{T.head}-এর বাণী</div>
-              {s.headMessage ? (
+              {s.headMessageHtml ? (
+                <div className="ws-rich-wrap">
+                  {/* লম্বা বাণী হলে প্রথমে অংশ দেখায়, "পুরো বাণী পড়ুন" চাপলে সবটা */}
+                  {richToText(s.headMessageHtml).length > 900 && <input type="checkbox" id="hm-more" className="ws-more-t" aria-hidden="true" tabIndex={-1} />}
+                  <div className={`rich ws-rich${richToText(s.headMessageHtml).length > 900 ? ' clamp' : ''}`} dangerouslySetInnerHTML={{ __html: sanitizeRich(s.headMessageHtml) }} />
+                  {richToText(s.headMessageHtml).length > 900 && <label htmlFor="hm-more" className="ws-more">পুরো বাণী পড়ুন ↓</label>}
+                </div>
+              ) : s.headMessage ? (
                 <>
                   <h2 className="ws-quote">“{s.headMessage.split(/(?<=[।!?])\s|\n/)[0]}”</h2>
                   <p className="ws-body">{s.headMessage.split(/(?<=[।!?])\s|\n/).slice(1).join(' ').trim()}</p>

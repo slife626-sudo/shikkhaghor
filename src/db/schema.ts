@@ -82,6 +82,8 @@ export type SiteSettings = {
   admissionPhotoRequired?: boolean;
   /** ছাত্রদের ছবির নির্দেশনা, যেমন "পাঞ্জাবি-টুপি পরা ছবি" */
   admissionPhotoNote?: string;
+  /** প্রধানের বাণী — রিচ টেক্সট (নিরাপদ HTML, src/lib/rich-text.ts দিয়ে যাচাই করা); headMessage-এ একই লেখার সাধারণ রূপ থাকে */
+  headMessageHtml?: string;
   /** অ্যাডমিন → সেটিংস → কনফিগারেশন (মডিউল অন/অফ, পরীক্ষার ধরন, ফলাফলের ডিফল্ট, মার্কশিট) — দেখুন src/lib/config.ts */
   config?: StoredConfig;
   /** পরীক্ষার আইডি → পরীক্ষার ধরনের কী (exams টেবিলে কলাম না বাড়িয়ে) */
