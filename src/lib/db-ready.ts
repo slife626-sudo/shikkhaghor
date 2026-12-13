@@ -22,3 +22,4 @@ export function isMissingTable(e: unknown) {
 
 export const RESULT_TABLES = ['result_settings', 'result_subject_rules', 'result_optional_choices', 'result_entries', 'result_submissions', 'result_records', 'result_audit', 'result_reviews', 'result_combos'];
 export const FINANCE_TABLES = ['fin_heads', 'fin_head_amounts', 'fin_concessions', 'fin_invoice_meta', 'fin_adjustments', 'fin_voids', 'fin_accounts', 'fin_transfers', 'fin_closings', 'fin_vouchers', 'fin_budgets', 'fin_staff', 'fin_salaries', 'fin_audit'];
+export const STAFF_ATT_TABLES = ['sa_sites', 'sa_shifts', 'sa_members', 'sa_logs', 'sa_leaves', 'sa_holidays'];

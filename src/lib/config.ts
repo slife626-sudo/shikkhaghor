@@ -19,6 +19,7 @@ export const MODULES = [
   { key: 'lillah', label: 'লিল্লাহ বোর্ডিং ও দান', desc: 'দান গ্রহণ ও লিল্লাহ বোর্ডিংয়ের হিসাব', paths: ['/lillah'] },
   { key: 'notices', label: 'নোটিশ', desc: 'নোটিশ প্রকাশ (ওয়েবসাইট ও পোর্টালে)', paths: ['/notices'] },
   { key: 'admissions', label: 'অনলাইন ভর্তি', desc: 'ওয়েবসাইটে ভর্তির আবেদন ফর্ম ও আবেদন যাচাই', paths: ['/admissions'] },
+  { key: 'staffAttendance', label: 'কর্মচারী হাজিরা', desc: 'নির্দিষ্ট লোকেশনে গিয়ে নিজের মোবাইলে চেক-ইন / চেক-আউট, ছুটির আবেদন', paths: ['/staff-attendance', '/my-attendance'] },
 ] as const;
 export type ModuleKey = (typeof MODULES)[number]['key'];
 
@@ -58,11 +59,31 @@ export type MarksheetOptions = {
   sign1: string; sign2: string; sign3: string;
 };
 
+export type LeaveType = { name: string; days: number | null; paid: boolean };
+export type StaffAttOptions = {
+  /** GPS এর চেয়ে কম নির্ভুল (মিটার) হলে হাজিরা নেবে না */
+  maxAccuracy: number;
+  /** এক কর্মী শুধু নিজের নিবন্ধিত মোবাইল থেকে */
+  deviceLock: boolean;
+  /** কর্মী নিজে ছুটির আবেদন করতে পারবেন */
+  selfLeave: boolean;
+  leaveTypes: LeaveType[];
+};
+export const DEFAULT_STAFF_ATT: StaffAttOptions = {
+  maxAccuracy: 100, deviceLock: true, selfLeave: true,
+  leaveTypes: [
+    { name: 'নৈমিত্তিক ছুটি', days: 10, paid: true },
+    { name: 'অসুস্থতাজনিত ছুটি', days: 14, paid: true },
+    { name: 'বিনা বেতনে ছুটি', days: null, paid: false },
+  ],
+};
+
 export type AppConfig = {
   modules: Record<ModuleKey, boolean>;
   examTypes: ExamType[];
   result: ResultDefaults;
   marksheet: MarksheetOptions;
+  staffAtt: StaffAttOptions;
 };
 /** jsonb-তে যেমন থাকে — সব ঐচ্ছিক */
 export type StoredConfig = {
@@ -70,6 +91,7 @@ export type StoredConfig = {
   examTypes?: ExamType[];
   result?: Partial<ResultDefaults>;
   marksheet?: Partial<MarksheetOptions>;
+  staffAtt?: Partial<StaffAttOptions>;
 };
 
 export const DEFAULT_RESULT: ResultDefaults = { preset: 'bd5', passPct: 33, componentPass: true, optionalBonus: 2, graceMax: 0, graceSubjects: 0 };
@@ -88,6 +110,8 @@ export function getConfig(site: { config?: StoredConfig } | null | undefined, in
   const types = Array.isArray(c.examTypes) ? cleanExamTypes(c.examTypes) : [];
   const r = c.result ?? {};
   const m = c.marksheet ?? {};
+  const sa = c.staffAtt ?? {};
+  const lts = Array.isArray(sa.leaveTypes) ? cleanLeaveTypes(sa.leaveTypes) : [];
   return {
     modules,
     examTypes: types.length ? types : DEFAULT_EXAM_TYPES.map((t) => ({ ...t })),
@@ -103,7 +127,26 @@ export function getConfig(site: { config?: StoredConfig } | null | undefined, in
       merit: bool(m.merit, true), sectionMerit: bool(m.sectionMerit, true), scale: bool(m.scale, true), qr: bool(m.qr, true), gpaPlain: bool(m.gpaPlain, true),
       sign1: str(m.sign1, DEFAULT_MARKSHEET.sign1), sign2: str(m.sign2, DEFAULT_MARKSHEET.sign2), sign3: str(m.sign3, ''),
     },
+    staffAtt: {
+      maxAccuracy: num(sa.maxAccuracy, DEFAULT_STAFF_ATT.maxAccuracy, 10, 1000),
+      deviceLock: bool(sa.deviceLock, true), selfLeave: bool(sa.selfLeave, true),
+      leaveTypes: lts.length ? lts : DEFAULT_STAFF_ATT.leaveTypes.map((t) => ({ ...t })),
+    },
   };
+}
+
+/** ছুটির ধরন পরিষ্কার: নাম অনন্য, দিন ০–৩৬৫ বা সীমাহীন (null) */
+export function cleanLeaveTypes(list: unknown[]): LeaveType[] {
+  const out: LeaveType[] = [];
+  for (const raw of list.slice(0, 20)) {
+    if (!raw || typeof raw !== 'object') continue;
+    const t = raw as Record<string, unknown>;
+    const name = String(t.name ?? '').replace(/\s+/g, ' ').trim().slice(0, 40);
+    if (!name || out.some((x) => x.name === name)) continue;
+    const d = t.days === null || t.days === '' || t.days === undefined ? null : Number(t.days);
+    out.push({ name, days: d === null || !Number.isFinite(d) ? null : Math.max(0, Math.min(365, Math.round(d))), paid: bool(t.paid, true) });
+  }
+  return out;
 }
 
 /** পরীক্ষার ধরনের তালিকা পরিষ্কার: ফাঁকা নাম বাদ, কী অনন্য, সর্বোচ্চ ৩০টি */

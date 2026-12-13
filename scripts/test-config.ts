@@ -36,4 +36,12 @@ assert.equal(suggestExamName(DEFAULT_EXAM_TYPES[1], '', 0), '১ম সাময
 assert.equal(suggestExamName(DEFAULT_EXAM_TYPES[1], 'নিজের নাম', 0), 'নিজের নাম');
 // সব ধরন মুছে ফেললে ডিফল্ট ফেরে
 assert.equal(getConfig({ config: { examTypes: [] } }).examTypes.length, DEFAULT_EXAM_TYPES.length);
+// কর্মচারী হাজিরা
+assert.equal(d.staffAtt.maxAccuracy, 100);
+assert.equal(d.staffAtt.leaveTypes.length, 3);
+const sa = getConfig({ config: { staffAtt: { maxAccuracy: 5, deviceLock: false, leaveTypes: [{ name: 'বার্ষিক', days: '20', paid: true }, { name: 'বার্ষিক', days: 1 }, { name: 'বিনা বেতনে', days: '', paid: false }] as never } } });
+assert.equal(sa.staffAtt.maxAccuracy, 100); // সীমার বাইরে → ডিফল্ট
+assert.equal(sa.staffAtt.deviceLock, false);
+assert.deepEqual(sa.staffAtt.leaveTypes, [{ name: 'বার্ষিক', days: 20, paid: true }, { name: 'বিনা বেতনে', days: null, paid: false }]);
+assert.equal(moduleOfPath('/staff-attendance/register'), 'staffAttendance');
 console.log('সব পরীক্ষা পাস করেছে।');

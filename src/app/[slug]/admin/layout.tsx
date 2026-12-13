@@ -38,6 +38,10 @@ const NAV: { group: string; items: [string, string, Role[]][] }[] = [
     ['/notices', 'নোটিশ', ['admin', 'teacher', 'accountant']],
     ['/admissions', 'অনলাইন ভর্তি', ['admin']],
   ] },
+  { group: 'কর্মচারী', items: [
+    ['/staff-attendance', 'কর্মচারী হাজিরা', ['admin']],
+    ['/my-attendance', 'আমার হাজিরা (মোবাইল)', ['admin', 'teacher', 'accountant']],
+  ] },
   { group: 'প্রশাসন', items: [['/users', 'কর্মচারী ও লগইন', ['admin']], ['/settings', 'সেটিংস ও ওয়েবসাইট', ['admin']], ['/settings/config', '— কনফিগারেশন', ['admin']]] },
 ];
 

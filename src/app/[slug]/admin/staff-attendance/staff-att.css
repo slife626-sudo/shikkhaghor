@@ -1,0 +1,24 @@
+/* অ্যাডমিন → কর্মচারী হাজিরা */
+.sa-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.sa-tiles a { display: grid; gap: 2px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--card, #fff); color: var(--ink); text-decoration: none; border-left: 4px solid #94a3b8; }
+.sa-tiles a span { font-size: 13px; color: var(--mute); } .sa-tiles a b { font-size: 28px; line-height: 1.1; }
+.sa-tiles a.ok { border-left-color: #16a34a; } .sa-tiles a.warn { border-left-color: #f59e0b; } .sa-tiles a.bad { border-left-color: #dc2626; } .sa-tiles a.lv { border-left-color: #2563eb; }
+.sa-tiles a.on { box-shadow: 0 0 0 2px var(--acc); }
+.sa-tag { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; background: #eef1f5; color: #475569; white-space: nowrap; }
+.sa-tag.P { background: #e1f4e8; color: #0b7a3e; } .sa-tag.L, .sa-tag.pending { background: #fff0cf; color: #8a5a00; } .sa-tag.A, .sa-tag.rejected { background: #fde5e3; color: #b3261e; }
+.sa-tag.LV, .sa-tag.approved { background: #e5edff; color: #2346b8; } .sa-tag.H, .sa-tag.W { background: #f1ecff; color: #5b3fb5; }
+.sa-late { color: #b3261e; font-weight: 600; }
+.sa-table td { vertical-align: top; }
+.sa-start ol { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+/* মাসিক রেজিস্টার */
+.sa-reg { border-collapse: collapse; font-size: 12px; }
+.sa-reg th, .sa-reg td { border: 1px solid var(--line); padding: 3px 4px; text-align: center; white-space: nowrap; }
+.sa-reg th.n, .sa-reg td.n { text-align: left; position: sticky; left: 0; background: var(--card, #fff); z-index: 1; min-width: 150px; }
+.sa-reg th.off { background: #f5f3ff; }
+.sa-reg td a { display: block; text-decoration: none; font-weight: 700; border-radius: 4px; color: inherit; }
+.sa-reg td.P a { color: #0b7a3e; } .sa-reg td.L a { color: #b45309; background: #fff7e0; } .sa-reg td.A a { color: #b3261e; background: #fdecea; }
+.sa-reg td.LV a { color: #2346b8; } .sa-reg td.H a, .sa-reg td.W a { color: #7c6bb8; } .sa-reg td.x a { color: #cbd5e1; }
+.sa-reg td.tot { font-weight: 700; background: #f8fafc; }
+.sa-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--mute); }
+.sa-legend b { margin-right: 4px; }
+@media print { .sa-reg { font-size: 9px; } .sa-reg th.n, .sa-reg td.n { position: static; min-width: 0; } }
