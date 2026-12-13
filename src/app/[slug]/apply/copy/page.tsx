@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { eq } from 'drizzle-orm';
 import { db } from '@/db';
 import { classes } from '@/db/schema';
-import { AdmissionPaper, statusOf } from '@/components/AdmissionPaper';
+import { AdmissionPaper, admitReady, statusOf, type PaperPart } from '@/components/AdmissionPaper';
 import { PrintButton } from '@/components/PrintButton';
 import { SiteFrame } from '@/components/SiteFrame';
 import { applicationByToken } from '@/lib/admission-server';
@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: 'আবেদনের কপি ও 
 export const dynamic = 'force-dynamic';
 
 export default async function CopyPage({ params, searchParams }: {
-  params: Promise<{ slug: string }>; searchParams: Promise<{ t?: string; new?: string }>;
+  params: Promise<{ slug: string }>; searchParams: Promise<{ t?: string; new?: string; v?: string }>;
 }) {
   const { slug } = await params;
   const sp = await searchParams;
@@ -27,6 +27,10 @@ export default async function CopyPage({ params, searchParams }: {
   const cls = await db.query.classes.findFirst({ where: eq(classes.id, a.classId) });
   const st = statusOf(a);
   const b = instBase(slug);
+  const canAdmit = admitReady(inst, a);
+  const part: PaperPart = sp.v === 'form' ? 'form' : sp.v === 'admit' && canAdmit ? 'admit' : sp.v === 'all' && canAdmit ? 'all' : canAdmit && !sp.v ? 'all' : 'form';
+  const link = (v: PaperPart) => `${b}/apply/copy?t=${encodeURIComponent(sp.t ?? '')}&v=${v}`;
+  const fileBase = `${a.appNo}${part === 'admit' ? '-admit-card' : part === 'form' ? '-application' : ''}`;
 
   return (
     <SiteFrame inst={inst} active="apply">
@@ -48,12 +52,21 @@ export default async function CopyPage({ params, searchParams }: {
               <div><b>{a.studentName}</b> · {a.appNo}<br /><span className={`ad-status ${st.tone}`}>{st.text}</span>{a.data.roll && <> · ভর্তি পরীক্ষার রোল: <b>{bn(a.data.roll)}</b></>}</div>
             </div>
           )}
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            <PrintButton />
-            <Link className="btn" href={`${b}/apply`}>আরেকটি আবেদন</Link>
+          <div className="ad-sec" style={{ display: 'grid', gap: 12 }}>
+            <div className="ad-tabs" role="tablist" aria-label="কোনটা দেখবেন">
+              <Link role="tab" aria-selected={part === 'form'} className={part === 'form' ? 'on' : ''} href={link('form')}>📄 আবেদন কপি</Link>
+              {canAdmit && <Link role="tab" aria-selected={part === 'admit'} className={part === 'admit' ? 'on' : ''} href={link('admit')}>🎫 প্রবেশপত্র</Link>}
+              {canAdmit && <Link role="tab" aria-selected={part === 'all'} className={part === 'all' ? 'on' : ''} href={link('all')}>দুটোই একসাথে</Link>}
+            </div>
+            {!canAdmit && <p className="ad-note" style={{ margin: 0 }}>{a.status === 'rejected' ? 'আবেদন বাতিল হওয়ায় প্রবেশপত্র নেই।' : 'প্রবেশপত্র পাওয়া যাবে প্রতিষ্ঠান থেকে ভর্তি পরীক্ষার রোল দেওয়ার পর — এই পাতাতেই। পরে আবার দেখুন।'}</p>}
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+              <PrintButton label={part === 'admit' ? '🖨 প্রবেশপত্র প্রিন্ট / PDF' : part === 'form' ? '🖨 আবেদন কপি প্রিন্ট / PDF' : '🖨 প্রিন্ট / PDF'} fileName={fileBase} className="ws-btn acc" />
+              <Link className="ws-btn line" href={`${b}/apply`}>আরেকটি আবেদন</Link>
+            </div>
+            <p className="ad-note" style={{ margin: 0 }}>PDF হিসেবে রাখতে: প্রিন্টের ঘরে প্রিন্টার হিসেবে “Save as PDF” বাছাই করুন (মোবাইলে “PDF হিসেবে সংরক্ষণ”)।</p>
           </div>
         </div>
-        <AdmissionPaper inst={inst} a={a} className={cls?.name ?? '—'} today={todayBD()} />
+        <AdmissionPaper inst={inst} a={a} className={cls?.name ?? '—'} today={todayBD()} part={part} />
       </div>
     </SiteFrame>
   );

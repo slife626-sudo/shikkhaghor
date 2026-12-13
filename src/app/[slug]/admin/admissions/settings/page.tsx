@@ -40,6 +40,7 @@ export default async function AdmissionSettingsPage({ params, searchParams }: {
               <label>সেশন / শিক্ষাবর্ষ<input name="admissionSession" defaultValue={s.admissionSession ?? ''} placeholder="যেমন ২০২৭" /></label>
               <label>আবেদন শুরু<input type="date" name="admissionStart" defaultValue={isIso(s.admissionStart) ? s.admissionStart : ''} /></label>
               <label>আবেদনের শেষ তারিখ<input type="date" name="admissionDeadline" defaultValue={isIso(s.admissionDeadline) ? s.admissionDeadline : ''} /></label>
+              <label>প্রবেশপত্র পাওয়া যাবে<select name="admissionAdmitWhen" defaultValue={s.admissionAdmitWhen ?? 'always'}><option value="always">আবেদনের সাথে সাথেই</option><option value="roll">অফিস রোল নম্বর দেওয়ার পর</option></select></label>
               <label>ভর্তি পরীক্ষা (তারিখ ও সময়)<input name="admissionTestDate" defaultValue={s.admissionTestDate ?? ''} placeholder="যেমন ২৪ জানুয়ারি ২০২৭, সকাল ৯টা" /></label>
             </div>
             {oldDeadline && <p className="mute sm" style={{ margin: 0 }}>এখন শেষ তারিখ লেখা আছে: “{oldDeadline}”। তারিখ বাছাই করলে শেষ তারিখের পরে ফর্ম নিজে থেকে বন্ধ হবে।</p>}

@@ -38,25 +38,37 @@ export function statusOf(a: Pick<App, 'status' | 'data'>): { text: string; tone:
  * আবেদনের প্রিন্ট কপি — প্রতিষ্ঠানের ছাপা ভর্তি ফর্মের ধাঁচে:
  * ওপরে পূর্ণ আবেদন, নিচে কেটে রাখার প্রবেশপত্র।
  */
-export function AdmissionPaper({ inst, a, className, today, showDocs }: { inst: Inst; a: App; className: string; today: string; showDocs?: boolean }) {
+export type PaperPart = 'all' | 'form' | 'admit';
+
+/** প্রবেশপত্র দেখানো যাবে কি না — সেটিংসে "রোল বসার পর" বাছাই করা থাকলে রোল লাগবে */
+export function admitReady(inst: Inst, a: Pick<App, 'status' | 'data'>) {
+  if (a.status === 'rejected') return false;
+  return inst.site.admissionAdmitWhen === 'roll' ? !!a.data.roll : true;
+}
+
+export function AdmissionPaper({ inst, a, className, today, showDocs, part = 'all' }: { inst: Inst; a: App; className: string; today: string; showDocs?: boolean; part?: PaperPart }) {
   const d = a.data;
   const created = a.createdAt instanceof Date ? a.createdAt.toISOString().slice(0, 10) : String(a.createdAt).slice(0, 10);
   const secs = sections(d, { studentName: a.studentName, className, phone: a.phone, today: created });
   const father = d.fatherBn || a.guardianName;
   const testDate = d.testDate || inst.site.admissionTestDate || '';
-  const Head = ({ small }: { small?: boolean }) => (
-    <div className="pf-head" style={small ? { gridTemplateColumns: '54px 1fr', borderBottomWidth: 1 } : undefined}>
+  const Head = ({ small, noPhoto }: { small?: boolean; noPhoto?: boolean }) => (
+    <div className="pf-head" style={small ? { gridTemplateColumns: '54px 1fr', borderBottomWidth: 1 } : noPhoto ? { gridTemplateColumns: '70px 1fr 70px' } : undefined}>
       {inst.logo?.url ? <img className="logo" src={inst.logo.url} alt="" style={small ? { width: 48, height: 48 } : undefined} /> : <span />}
       <div>
         <h1 style={small ? { fontSize: 18 } : undefined}>{inst.name}</h1>
         {inst.nameEn && <div className="en">{inst.nameEn.toUpperCase()}</div>}
         <div>{[inst.address, inst.phone && `☎ ${bn(inst.phone)}`, inst.email].filter(Boolean).join(' · ')}</div>
       </div>
-      {!small && <div className="pf-photo">{d.photoUrl ? <img src={d.photoUrl} alt="শিক্ষার্থীর ছবি" /> : 'ছবি'}</div>}
+      {!small && noPhoto && <span />}
+      {!small && !noPhoto && <div className="pf-photo">{d.photoUrl ? <img src={d.photoUrl} alt="শিক্ষার্থীর ছবি" /> : 'ছবি'}</div>}
     </div>
   );
+  const showForm = part !== 'admit', showSlip = part !== 'form';
   return (
-    <div className="ad-paper">
+    <div className={`ad-paper${part === 'admit' ? ' admit-only' : ''}`}>
+      {showForm && (
+        <>
       <Head />
       <div className="pf-title"><b>ভর্তির আবেদন ফর্ম{inst.site.admissionSession ? ` · ${bn(inst.site.admissionSession)}` : ''}</b></div>
       <div className="pf-meta">
@@ -93,9 +105,12 @@ export function AdmissionPaper({ inst, a, className, today, showDocs }: { inst: 
       </div>
       <div className="pf-sign"><span>অভিভাবকের স্বাক্ষর</span><span>শিক্ষার্থীর স্বাক্ষর</span><span>একাডেমিক দায়িত্বপ্রাপ্তের স্বাক্ষর</span></div>
 
+        </>
+      )}
+      {showSlip && (
       <div className="pf-slip">
-      <div className="pf-cut" />
-      <Head small />
+      {part === 'all' && <div className="pf-cut" />}
+      <Head small={part === 'all'} noPhoto />
       <div className="pf-title"><b>প্রবেশপত্র — ভর্তি পরীক্ষা</b></div>
       <div className="pf-admit">
         <dl>
@@ -113,6 +128,7 @@ export function AdmissionPaper({ inst, a, className, today, showDocs }: { inst: 
       <div className="pf-sign"><span>একাডেমিক দায়িত্বপ্রাপ্তের স্বাক্ষর</span><span>{term(inst.type).head}-এর স্বাক্ষর</span></div>
       <p style={{ fontSize: 12, marginTop: 14 }}>পরীক্ষার দিন এই প্রবেশপত্র সাথে আনতে হবে। ছাপা তারিখ: {bnDate(today)}</p>
       </div>
+      )}
     </div>
   );
 }

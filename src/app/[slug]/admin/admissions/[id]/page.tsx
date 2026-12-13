@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { db } from '@/db';
 import { admissionApplications, classes } from '@/db/schema';
-import { AdmissionPaper, statusOf } from '@/components/AdmissionPaper';
+import { AdmissionPaper, statusOf, type PaperPart } from '@/components/AdmissionPaper';
 import { PageHead } from '@/components/PageHead';
 import { PrintButton } from '@/components/PrintButton';
 import { DOC_KINDS, REVIEW } from '@/lib/admission';
@@ -15,7 +15,7 @@ import { admitApplication, rejectApplication, reopenApplication, reviewApplicati
 export const metadata = { title: 'ভর্তির আবেদন' };
 
 export default async function ApplicationPage({ params, searchParams }: {
-  params: Promise<{ slug: string; id: string }>; searchParams: Promise<{ ok?: string; e?: string; sid?: string }>;
+  params: Promise<{ slug: string; id: string }>; searchParams: Promise<{ ok?: string; e?: string; sid?: string; v?: string }>;
 }) {
   const { slug, id } = await params;
   const sp = await searchParams;
@@ -26,6 +26,7 @@ export default async function ApplicationPage({ params, searchParams }: {
   const c = await db.query.classes.findFirst({ where: eq(classes.id, a.classId), with: { sections: true } });
   const d = a.data;
   const st = statusOf(a);
+  const part: PaperPart = sp.v === 'form' || sp.v === 'admit' ? sp.v : 'all';
   const base = `${instBase(slug)}/admin/admissions`;
   const docs = DOC_KINDS.filter((k) => d['doc_' + k.key]);
   const call = [d.fatherMobile && ['পিতা', d.fatherMobile], d.motherMobile && ['মাতা', d.motherMobile], d.gMobile && ['অভিভাবক', d.gMobile]].filter(Boolean) as [string, string][];
@@ -34,7 +35,7 @@ export default async function ApplicationPage({ params, searchParams }: {
     <>
       <PageHead title={a.studentName} sub={`${a.appNo} · ${st.text}`}>
         <Link className="btn" href={base}>← সব আবেদন</Link>
-        <PrintButton />
+        <PrintButton fileName={`${a.appNo}${part === 'admit' ? '-admit-card' : part === 'form' ? '-application' : ''}`} />
       </PageHead>
       <main className="page">
         <div className="noprint" style={{ display: 'grid', gap: 12 }}>
@@ -48,7 +49,12 @@ export default async function ApplicationPage({ params, searchParams }: {
 
         <div className="ad-adm">
           <div style={{ minWidth: 0, overflowX: 'auto' }}>
-            <AdmissionPaper inst={inst} a={a} className={c?.name ?? '—'} today={todayBD()} />
+            <div className="row noprint" style={{ marginBottom: 10 }}>
+              {([['all', 'দুটোই'], ['form', 'শুধু আবেদন কপি'], ['admit', 'শুধু প্রবেশপত্র']] as const).map(([k, t]) => (
+                <Link key={k} className={'btn s' + (part === k ? ' p' : '')} href={`${base}/${a.id}?v=${k}`} style={{ flex: 'none' }}>{t}</Link>
+              ))}
+            </div>
+            <AdmissionPaper inst={inst} a={a} className={c?.name ?? '—'} today={todayBD()} part={part} />
           </div>
 
           <div className="noprint" style={{ display: 'grid', gap: 16 }}>

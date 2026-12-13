@@ -133,15 +133,31 @@
 .ad-adm { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) 360px; align-items: start; margin-top: 12px; }
 @media (max-width: 1100px) { .ad-adm { grid-template-columns: 1fr; } }
 
+/* শুধু প্রবেশপত্র — আধা পাতায়, একটু বড় করে, চারপাশে বর্ডার */
+.ad-paper.admit-only { max-width: 760px; border: 2px solid #111; border-radius: 6px; }
+.ad-paper.admit-only .pf-title b { font-size: 17px; padding: 4px 22px; }
+.ad-paper.admit-only .pf-admit dl { font-size: 15px; gap: 8px 14px; }
+.ad-paper.admit-only .pf-admit .pf-photo { width: 110px; height: 140px; }
+.ad-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+.ad-tabs a { padding: 8px 16px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--ink); text-decoration: none; font-weight: 600; font-size: 15px; }
+.ad-tabs a.on { background: var(--acc); border-color: var(--acc); color: #fff; }
+
 @media print {
+  .ad-paper.admit-only { border: 2px solid #111; padding: 18px 22px; }
   .ad-adm { display: block; }
   @page { size: A4; margin: 10mm; }
   .ws-top, .ws-head, .ws-foot, .ws-ticker, .ad-noprint, .ad-hero { display: none !important; }
   .ws { background: #fff !important; }
-  .ad-paper { border: 0; padding: 0; max-width: none; font-size: 12.5px; }
+  .ad-paper { border: 0; padding: 0; max-width: none; font-size: 12px; }
   .ad-paper .pf-cut { margin-inline: 0; }
-  .ad-paper td { padding: 2px 7px; }
-  .ad-paper .pf-sign { margin-top: 34px; }
+  .ad-paper td { padding: 1px 6px; }
+  .ws-in:has(> .ad-paper) { padding: 0 !important; max-width: none; }
+  .ad-paper .pf-sign { margin-top: 18px; }
+  .ad-paper .pf-bring ul { font-size: 11.5px; }
+  .ad-paper .pf-head { padding-bottom: 6px; }
+  .ad-paper .pf-title { margin: 6px 0; }
+  .ad-paper .pf-photo { width: 92px; height: 118px; }
+  .ad-paper .pf-decl { padding: 5px 9px; font-size: 12px; }
   .ad-paper .pf-slip { break-inside: avoid; page-break-inside: avoid; }
   .ad-paper th.sec { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .ad-paper .pf-title b { -webkit-print-color-adjust: exact; print-color-adjust: exact; }

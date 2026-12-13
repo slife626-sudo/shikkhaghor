@@ -88,6 +88,8 @@ export type SiteSettings = {
   admissionDocsUpload?: boolean;
   /** ভর্তির সময় যা সাথে আনতে হবে — প্রতি লাইনে একটি; ফর্ম, পাশের বাক্স আর প্রিন্ট কপিতে দেখায় */
   admissionDocsList?: string;
+  /** প্রবেশপত্র কখন পাওয়া যাবে: always = আবেদনের সাথেই, roll = অফিস রোল দেওয়ার পর */
+  admissionAdmitWhen?: 'always' | 'roll';
   /* ---- হোম পেইজের ওপরের চলমান শিরোনাম ("সর্বশেষ") ---- */
   tickerOn?: boolean;
   /** বাঁ পাশের লেবেল — ডিফল্ট "সর্বশেষ" */

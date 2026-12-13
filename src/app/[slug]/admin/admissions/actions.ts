@@ -145,6 +145,7 @@ export async function saveAdmissionSettings(slug: string, fd: FormData) {
       admissionPhotoNote: t('admissionPhotoNote', 160) || undefined,
       admissionDocsRequired: docs,
       admissionPhotoUpload: fd.get('admissionPhotoUpload') === 'on',
+      admissionAdmitWhen: fd.get('admissionAdmitWhen') === 'roll' ? ('roll' as const) : ('always' as const),
       admissionDocsUpload: fd.get('admissionDocsUpload') === 'on',
       // ডিফল্ট তালিকার সাথে হুবহু মিললে আলাদা করে রাখার দরকার নেই
       admissionDocsList: (() => { const v = t('admissionDocsList', 3000).split(/\r?\n/).map((x) => x.trim()).filter(Boolean).join('\n'); return v && v !== DEFAULT_DOCS_LIST.join('\n') ? v : undefined; })(),
