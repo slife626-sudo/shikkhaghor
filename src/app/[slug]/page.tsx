@@ -6,7 +6,7 @@ import { db } from '@/db';
 import { classes, exams, memberships, notices, students } from '@/db/schema';
 import { HeroPattern, SiteArt } from '@/components/SiteArt';
 import { SiteFrame } from '@/components/SiteFrame';
-import { bn, todayBD } from '@/lib/format';
+import { bn, bnDate, todayBD } from '@/lib/format';
 import { instBase } from '@/lib/paths';
 import { mapSrc, palette, SHORT_MONTHS } from '@/lib/site';
 import { getInstitution } from '@/lib/tenant';
@@ -262,7 +262,7 @@ export default async function PublicHome({ params }: { params: Promise<{ slug: s
                 {s.admissionSession && <div style={{ fontWeight: 700 }}>{s.admissionSession}</div>}
                 <h2>ভর্তি চলছে</h2>
                 <p style={{ margin: '0 0 20px', fontSize: 17 }}>
-                  অনলাইনে আবেদন করুন, পরের ধাপ মোবাইলে জানিয়ে দেওয়া হবে।{s.admissionDeadline ? ` আবেদনের শেষ তারিখ ${s.admissionDeadline}।` : ''}
+                  অনলাইনে আবেদন করুন, পরের ধাপ মোবাইলে জানিয়ে দেওয়া হবে।{s.admissionDeadline ? ` আবেদনের শেষ তারিখ ${/^\d{4}-\d{2}-\d{2}$/.test(s.admissionDeadline) ? bnDate(s.admissionDeadline) : s.admissionDeadline}।` : ''}
                 </p>
                 <div className="btns">
                   <Link className="ws-btn dark" href={`${b}/apply`}>অনলাইনে আবেদন →</Link>

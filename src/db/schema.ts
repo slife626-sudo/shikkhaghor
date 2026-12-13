@@ -63,6 +63,24 @@ export type SiteSettings = {
   youtube?: string;
   admissionSession?: string;
   admissionDeadline?: string;
+  /* ---- ভর্তির আবেদন (অ্যাডমিন → অনলাইন ভর্তি → ফর্মের সেটিংস); jsonb, তাই ডেটাবেস আপডেট লাগে না ---- */
+  /** আবেদন শুরুর তারিখ (YYYY-MM-DD) */
+  admissionStart?: string;
+  /** ভর্তি পরীক্ষার তারিখ ও সময় — লেখা হিসেবে, যেমন "২৪ জানুয়ারি, সকাল ৯টা" */
+  admissionTestDate?: string;
+  /** ফর্মের ওপরে নোটিশ */
+  admissionNotice?: string;
+  /** নিয়মাবলি — প্রতি লাইনে একটি */
+  admissionRules?: string;
+  /** শাখা / বিভাগ — প্রতি লাইনে একটি (যেমন বালক শাখা, বালিকা শাখা) */
+  admissionBranches?: string;
+  /** আবেদন ফি ও পরিশোধের নির্দেশনা */
+  admissionFeeNote?: string;
+  /** বাধ্যতামূলক কাগজ: 'birth' | 'nid' | 'cert' */
+  admissionDocsRequired?: string[];
+  admissionPhotoRequired?: boolean;
+  /** ছাত্রদের ছবির নির্দেশনা, যেমন "পাঞ্জাবি-টুপি পরা ছবি" */
+  admissionPhotoNote?: string;
 };
 
 export const institutions = pgTable('institutions', {

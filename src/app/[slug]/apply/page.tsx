@@ -1,14 +1,18 @@
 import { asc, eq } from 'drizzle-orm';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { db } from '@/db';
 import { classes } from '@/db/schema';
+import { AdmissionForm } from '@/components/AdmissionForm';
+import { AdmissionHero } from '@/components/AdmissionHero';
 import { SiteFrame } from '@/components/SiteFrame';
-import { SubmitButton } from '@/components/SubmitButton';
-import { bn, todayBD } from '@/lib/format';
+import { DOC_KINDS, isIso, lines } from '@/lib/admission';
+import { bn, bnDate, todayBD } from '@/lib/format';
+import { instBase } from '@/lib/paths';
 import { getInstitution } from '@/lib/tenant';
 import { term } from '@/lib/terms';
-import { submitApplication } from './actions';
+import { submitAdmission } from './actions';
 
 export const metadata: Metadata = { title: 'ভর্তির আবেদন' };
 
@@ -19,42 +23,94 @@ export default async function ApplyPage({ params, searchParams }: {
   const sp = await searchParams;
   const inst = await getInstitution(slug);
   if (!inst || inst.status === 'suspended') notFound();
-  const P = term(inst.type).program;
+  const s = inst.site;
+  const b = instBase(slug);
+  const T = term(inst.type);
+  const today = todayBD();
   const cls = await db.query.classes.findMany({ where: eq(classes.institutionId, inst.id), orderBy: asc(classes.sortOrder) });
-  const open = inst.site.admissionOpen !== false;
+  const notYet = isIso(s.admissionStart) && today < s.admissionStart;
+  const over = isIso(s.admissionDeadline) && today > s.admissionDeadline;
+  const open = s.admissionOpen !== false && !notYet && !over && cls.length > 0;
+  const rules = lines(s.admissionRules);
+  const docsReq = (s.admissionDocsRequired ?? []).filter((k) => DOC_KINDS.some((d) => d.key === k));
+  const session = s.admissionSession ? ` · ${bn(s.admissionSession)}` : '';
 
   return (
     <SiteFrame inst={inst} active="apply">
-      <main style={{ padding: 'clamp(28px,4vw,56px) max(5vw,16px)', maxWidth: 900, margin: '0 auto' }}>
-        {sp.no ? (
-          <div className="card" style={{ textAlign: 'center' }}>
-            <h1 style={{ fontSize: 32 }}>আবেদন জমা হয়েছে</h1>
-            <p style={{ fontSize: 18 }}>আপনার আবেদন নম্বর <b>{sp.no}</b>। নম্বরটা লিখে রাখুন — {inst.name} থেকে আপনার মোবাইলে যোগাযোগ করা হবে।</p>
-          </div>
-        ) : !open ? (
-          <div className="card"><h1>ভর্তির আবেদন</h1><p>এই মুহূর্তে অনলাইনে ভর্তির আবেদন বন্ধ আছে। বিস্তারিত জানতে প্রতিষ্ঠানে যোগাযোগ করুন{inst.phone ? `: ${bn(inst.phone)}` : ''}।</p></div>
-        ) : (
-          <form action={submitApplication.bind(null, slug)} className="card">
-            <h1 style={{ fontSize: 32 }}>ভর্তির আবেদন</h1>
-            <p className="mute">তারকা (*) চিহ্নিত ঘর পূরণ করা বাধ্যতামূলক। আবেদনের পর প্রতিষ্ঠান থেকে যোগাযোগ করা হবে।</p>
-            {sp.e && <p className="alert bad">{sp.e}</p>}
-            <div className="fg">
-              <label>শিক্ষার্থীর নাম *<input name="studentName" required /></label>
-              <label>লিঙ্গ<select name="gender"><option value="male">ছাত্র</option><option value="female">ছাত্রী</option></select></label>
-              <label>যে {P}তে ভর্তি হতে চায় *<select name="classId" required>{cls.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-              <label>জন্ম তারিখ<input name="dob" type="date" max={todayBD()} /></label>
-              <label>পিতা / অভিভাবকের নাম *<input name="guardianName" required /></label>
-              <label>মোবাইল নম্বর *<input name="phone" required inputMode="tel" placeholder="01XXXXXXXXX" /></label>
-              <label>ঠিকানা<input name="address" /></label>
-              <label>আগের প্রতিষ্ঠান<input name="prevSchool" /></label>
+      <AdmissionHero inst={inst} title={`ভর্তির আবেদন${session}`}
+        sub={`${inst.name}-এ ভর্তির জন্য ঘরে বসেই অনলাইনে আবেদন করুন। আবেদনের পর আবেদন নম্বরসহ ফর্মের কপি ও প্রবেশপত্র প্রিন্ট করা যাবে।`} />
+
+      <div className="ws-in ad-layout" id="form">
+        <div>
+          {sp.no ? (
+            // পুরোনো ফর্মের সফল বার্তা (পুরোনো লিংক থেকে এলে)
+            <div className="ad-sec ad-done"><div className="tick">✓</div><h2 style={{ justifyContent: 'center', border: 0 }}>আবেদন জমা হয়েছে</h2><div className="no">{sp.no}</div><p>নম্বরটা লিখে রাখুন।</p></div>
+          ) : !open ? (
+            <div className="ad-sec ad-done">
+              <h2 style={{ justifyContent: 'center', border: 0 }}>{notYet ? 'আবেদন এখনো শুরু হয়নি' : over ? 'আবেদনের সময় শেষ' : 'অনলাইনে আবেদন বন্ধ আছে'}</h2>
+              <p>
+                {notYet ? `অনলাইনে আবেদন শুরু হবে ${bnDate(s.admissionStart!)} থেকে।` : over ? `আবেদনের শেষ তারিখ ছিল ${bnDate(s.admissionDeadline!)}।` : 'এই মুহূর্তে অনলাইনে ভর্তির আবেদন নেওয়া হচ্ছে না।'}
+                {' '}বিস্তারিত জানতে প্রতিষ্ঠানে যোগাযোগ করুন{inst.phone ? `: ${bn(inst.phone)}` : ''}।
+              </p>
+              <p><Link className="ws-btn line" href={`${b}/apply/status`}>আগের আবেদনের অবস্থা ও প্রবেশপত্র</Link></p>
             </div>
-            <label className="lb" style={{ marginTop: 12 }}>কিছু জানাতে চাইলে<textarea name="note" maxLength={500} /></label>
-            {/* বটের জন্য ফাঁদ — মানুষ এটা দেখতে পায় না */}
-            <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: 'absolute', left: -9999, width: 1, height: 1 }} />
-            <div className="actions"><SubmitButton>আবেদন জমা দিন</SubmitButton></div>
-          </form>
-        )}
-      </main>
+          ) : (
+            <>
+              {s.admissionNotice && <div className="ad-box notice ad-mobile"><h3>📢 ভর্তি বিজ্ঞপ্তি</h3><p>{s.admissionNotice}</p></div>}
+              {sp.e && <p className="ad-alert" style={{ marginBottom: 16 }}>{sp.e}</p>}
+              <AdmissionForm
+                slug={slug}
+                classes={cls.map((c) => ({ id: c.id, name: c.name }))}
+                branches={lines(s.admissionBranches)}
+                program={T.program}
+                today={today}
+                madrasa={inst.type === 'alia' || inst.type === 'qawmi'}
+                photoRequired={s.admissionPhotoRequired !== false}
+                photoNote={s.admissionPhotoNote}
+                docsRequired={docsReq}
+                submit={submitAdmission}
+              />
+            </>
+          )}
+        </div>
+
+        <aside className="ad-aside">
+          {s.admissionNotice && <div className="ad-box notice"><h3>📢 ভর্তি বিজ্ঞপ্তি</h3><p>{s.admissionNotice}</p></div>}
+          {open && (
+            <div className="ad-box steps">
+              <h3>ফর্মের ধাপ</h3>
+              <ol className="ad-steps">
+                <li><a href="#s-student">শিক্ষার্থীর তথ্য</a></li>
+                <li><a href="#s-academic">ভর্তির তথ্য</a></li>
+                <li><a href="#s-parents">পিতা-মাতার তথ্য</a></li>
+                <li><a href="#s-guardian">অভিভাবক ও যোগাযোগ</a></li>
+                <li><a href="#s-address">ঠিকানা</a></li>
+                <li><a href="#s-docs">কাগজপত্র</a></li>
+                <li><a href="#s-pledge">অঙ্গীকার ও জমা</a></li>
+              </ol>
+            </div>
+          )}
+          <div className="ad-box">
+            <h3>যা যা লাগবে</h3>
+            <ul>
+              <li>শিক্ষার্থীর সাম্প্রতিক ছবি{s.admissionPhotoNote ? ` (${s.admissionPhotoNote})` : ''}</li>
+              {DOC_KINDS.filter((d) => d.key !== 'extra').map((d) => <li key={d.key}>{d.label}{docsReq.includes(d.key) ? ' — আবশ্যক' : ''}</li>)}
+              <li>এসএমএস পাওয়ার জন্য একটি সচল মোবাইল নম্বর</li>
+            </ul>
+          </div>
+          {rules.length > 0 && (
+            <div className="ad-box" id="rules">
+              <h3>ভর্তির নিয়মাবলি</h3>
+              <ol>{rules.map((r, i) => <li key={i}>{r}</li>)}</ol>
+            </div>
+          )}
+          {s.admissionFeeNote && <div className="ad-box"><h3>আবেদন ফি</h3><p style={{ margin: 0, whiteSpace: 'pre-line' }}>{s.admissionFeeNote}</p></div>}
+          <div className="ad-box">
+            <h3>সাহায্য দরকার?</h3>
+            <p style={{ margin: 0 }}>{inst.phone ? <>ফোন করুন: <a href={`tel:${inst.phone}`}><b>{bn(inst.phone)}</b></a></> : 'প্রতিষ্ঠানের অফিসে যোগাযোগ করুন।'}{s.officeHours ? <><br /><small>{s.officeHours.split(/\r?\n/)[0]}</small></> : null}</p>
+          </div>
+        </aside>
+      </div>
     </SiteFrame>
   );
 }
