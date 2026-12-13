@@ -6,6 +6,7 @@ import { exams, subjects, users } from '@/db/schema';
 import { resultAudit, resultRecords, resultSubmissions } from '@/db/schema-results';
 import { PageHead } from '@/components/PageHead';
 import { ResultNav } from '@/components/ResultNav';
+import '@/components/result-settings.css';
 import { SubmitButton } from '@/components/SubmitButton';
 import { allowedSections } from '@/lib/attendance';
 import { bn } from '@/lib/format';
@@ -128,44 +129,59 @@ export default async function ExamOverview({ params, searchParams }: {
           <div className="tile"><span>নম্বর অসম্পূর্ণ</span><b className="warn">{bn(counts.incomplete)}</b></div>
         </div>
 
-        <div className="card scroll">
-          <h2>নম্বর এন্ট্রির অবস্থা</h2>
-          {classIds.map((cid) => {
-            const cs = secs.filter((x) => x.classId === cid);
-            const csubs = subs.filter((x) => x.classId === cid && cs.some((sec) => canMark(perm, sec.id, x.id)));
-            if (!csubs.length) return null;
-            return (
-              <table key={cid} style={{ fontSize: 14, marginBottom: 14 }}>
-                <thead><tr><th>শ্রেণি · শাখা</th>{csubs.map((x) => <th key={x.id}>{x.name}</th>)}</tr></thead>
-                <tbody>
-                  {cs.map((sec) => (
-                    <tr key={sec.id}>
-                      <td style={{ whiteSpace: 'nowrap' }}><b>{sec.label}</b></td>
-                      {csubs.map((x) => {
-                        if (!canMark(perm, sec.id, x.id)) return <td key={x.id} className="mute">—</td>;
-                        const c = cell.get(`${sec.id}|${x.id}`);
-                        const sub = submitted.has(`${sec.id}|${x.id}`);
-                        return (
-                          <td key={x.id} style={{ whiteSpace: 'nowrap' }}>
-                            <Link href={`${base}/entry?s=${sec.id}&sub=${x.id}`} className={c && c.done === c.all && c.all ? '' : 'warn'}>
-                              {c ? `${bn(c.done)}/${bn(c.all)}` : '০/০'}
-                            </Link>
-                            {sub && <span className="chip" style={{ marginLeft: 6 }}>জমা ✓</span>}
-                            {sub && role === 'admin' && s.status === 'entry' && (
-                              <form action={reopenSubmission.bind(null, slug, ex.id, sec.id, x.id)} style={{ display: 'inline' }}>
-                                <button className="btn s" style={{ marginLeft: 4 }} title="শিক্ষকের জন্য আবার খুলুন">খুলুন</button>
-                              </form>
-                            )}
-                          </td>
-                        );
-                      })}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            );
-          })}
+        <div className="card">
+          <div className="es-head">
+            <h2>নম্বর এন্ট্রির অবস্থা</h2>
+            <div className="es-legend">
+              <span><i className="es-dot done" />সম্পূর্ণ</span>
+              <span><i className="es-dot part" />চলছে</span>
+              <span><i className="es-dot none" />শুরু হয়নি</span>
+              <span><i className="es-dot sub" />জমা দেওয়া</span>
+            </div>
+          </div>
+          <div className="es-list">
+            {classIds.flatMap((cid) => {
+              const cs = secs.filter((x) => x.classId === cid);
+              return cs.map((sec) => {
+                const csubs = subs.filter((x) => x.classId === cid && canMark(perm, sec.id, x.id));
+                if (!csubs.length) return null;
+                const st = csubs.map((x) => {
+                  const c = cell.get(`${sec.id}|${x.id}`) ?? { done: 0, all: 0 };
+                  const sub = submitted.has(`${sec.id}|${x.id}`);
+                  const state = sub ? 'sub' : c.all && c.done === c.all ? 'done' : c.done ? 'part' : 'none';
+                  return { x, c, sub, state };
+                });
+                const finished = st.filter((t) => t.state === 'done' || t.state === 'sub').length;
+                const pct = Math.round((finished / st.length) * 100);
+                return (
+                  <div key={sec.id} className="es-row">
+                    <div className="es-cls">
+                      <b>{sec.label}</b>
+                      <small>{bn(finished)}/{bn(st.length)} বিষয় সম্পূর্ণ</small>
+                      <div className="es-bar" aria-label={`${bn(pct)}% সম্পূর্ণ`}><i style={{ width: `${pct}%` }} /></div>
+                    </div>
+                    <div className="es-subs">
+                      {st.map(({ x, c, sub, state }) => (
+                        <div key={x.id} className={`es-sub ${state}`}>
+                          <Link href={`${base}/entry?s=${sec.id}&sub=${x.id}`} title="নম্বর এন্ট্রি">
+                            <span className="nm" title={x.name}>{x.name}</span>
+                            <span className="ct">{c.all ? `${bn(c.done)}/${bn(c.all)}` : '—'}{sub ? ' ✓' : ''}</span>
+                          </Link>
+                          {sub && role === 'admin' && s.status === 'entry' && (
+                            <form action={reopenSubmission.bind(null, slug, ex.id, sec.id, x.id)}>
+                              <button className="es-open" title="শিক্ষকের জন্য আবার খুলুন">খুলুন</button>
+                            </form>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              });
+            })}
+          </div>
           {!secs.length && <p className="empty">আপনার কোনো শাখা বরাদ্দ নেই।</p>}
+          {secs.length > 0 && !recs.length && <p className="mute sm" style={{ marginTop: 10 }}>এখনো কোনো নম্বর বা শিক্ষার্থীর হিসাব নেই — শিক্ষার্থী যোগ থাকলে "নতুন করে হিসাব" চাপুন, তারপর বিষয়ের নামে ক্লিক করে নম্বর দিন।</p>}
         </div>
 
         {role === 'admin' && (
