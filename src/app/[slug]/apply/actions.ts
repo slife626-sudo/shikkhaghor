@@ -75,10 +75,12 @@ export async function submitAdmission(slug: string, fd: FormData): Promise<{ err
     if (!p.ok) return { error: p.error, field: p.field };
 
     // ছবি ও কাগজ — আগে সব যাচাই, তারপর আপলোড
-    const photo = pickImage(fd, 'photo', 'শিক্ষার্থীর ছবি');
-    if (!photo && s.admissionPhotoRequired !== false) return { error: 'শিক্ষার্থীর ছবি দিন', field: 'photo' };
-    const docs = DOC_KINDS.map((k) => ({ k: k.key, f: pickImage(fd, 'doc_' + k.key, k.label) }));
-    for (const need of s.admissionDocsRequired ?? []) {
+    // আপলোড বন্ধ থাকলে ফাইল নেওয়াই হয় না (কেউ জোর করে পাঠালেও)
+    const photoOn = s.admissionPhotoUpload !== false, docsOn = s.admissionDocsUpload === true;
+    const photo = photoOn ? pickImage(fd, 'photo', 'শিক্ষার্থীর ছবি') : null;
+    if (photoOn && !photo && s.admissionPhotoRequired !== false) return { error: 'শিক্ষার্থীর ছবি দিন', field: 'photo' };
+    const docs = docsOn ? DOC_KINDS.map((k) => ({ k: k.key, f: pickImage(fd, 'doc_' + k.key, k.label) })) : [];
+    for (const need of docsOn ? s.admissionDocsRequired ?? [] : []) {
       const d = docs.find((x) => x.k === need);
       if (d && !d.f) return { error: `${DOC_KINDS.find((k) => k.key === need)!.label} — ছবি দিন`, field: 'doc_' + need };
     }

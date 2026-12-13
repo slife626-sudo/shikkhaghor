@@ -82,6 +82,12 @@ export type SiteSettings = {
   admissionPhotoRequired?: boolean;
   /** ছাত্রদের ছবির নির্দেশনা, যেমন "পাঞ্জাবি-টুপি পরা ছবি" */
   admissionPhotoNote?: string;
+  /** ফর্মে শিক্ষার্থীর ছবি আপলোড — ডিফল্ট চালু */
+  admissionPhotoUpload?: boolean;
+  /** ফর্মে কাগজপত্র আপলোড — ডিফল্ট বন্ধ (নিজস্ব হোস্টিং হলে চালু করুন) */
+  admissionDocsUpload?: boolean;
+  /** ভর্তির সময় যা সাথে আনতে হবে — প্রতি লাইনে একটি; ফর্ম, পাশের বাক্স আর প্রিন্ট কপিতে দেখায় */
+  admissionDocsList?: string;
   /* ---- হোম পেইজের ওপরের চলমান শিরোনাম ("সর্বশেষ") ---- */
   tickerOn?: boolean;
   /** বাঁ পাশের লেবেল — ডিফল্ট "সর্বশেষ" */

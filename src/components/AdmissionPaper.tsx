@@ -1,4 +1,4 @@
-import { DOC_KINDS, REVIEW, sections, type ReviewKey } from '@/lib/admission';
+import { DOC_KINDS, docsList, REVIEW, sections, type ReviewKey } from '@/lib/admission';
 import { bn, bnDate } from '@/lib/format';
 import type { getInstitution } from '@/lib/tenant';
 import { term } from '@/lib/terms';
@@ -86,7 +86,10 @@ export function AdmissionPaper({ inst, a, className, today, showDocs }: { inst: 
       )}
       <div className="pf-decl">
         <b>অঙ্গীকারনামা: </b>আমি/আমরা প্রত্যয়ন করছি যে ওপরের সব তথ্য আমার/আমাদের জানামতে সত্য। প্রতিষ্ঠানের সব নিয়মকানুন মেনে চলব। ভুল বা অসত্য তথ্য দিলে আবেদন ও ভর্তি বাতিল হতে পারে।
-        <br /><small>সংযুক্তি: জন্ম নিবন্ধন সনদের কপি, দুই কপি সাম্প্রতিক ছবি, পিতা/মাতার ছবি ও জাতীয় পরিচয়পত্রের কপি, পূর্ববর্তী প্রতিষ্ঠানের ছাড়পত্র (প্রযোজ্য হলে)।</small>
+      </div>
+      <div className="pf-bring">
+        <b>ভর্তির সময় যা জমা দিতে হবে</b> <small>(অফিস মিলিয়ে টিক দেবে)</small>
+        <ul>{docsList(inst.site).map((x, i) => <li key={i}><span className="bx" aria-hidden="true" />{x}</li>)}</ul>
       </div>
       <div className="pf-sign"><span>অভিভাবকের স্বাক্ষর</span><span>শিক্ষার্থীর স্বাক্ষর</span><span>একাডেমিক দায়িত্বপ্রাপ্তের স্বাক্ষর</span></div>
 

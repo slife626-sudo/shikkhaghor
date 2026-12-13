@@ -16,6 +16,11 @@ type Props = {
   photoRequired: boolean;
   photoNote?: string;
   docsRequired: string[];
+  /** ছবি / কাগজ আপলোডের ঘর দেখাবে কি না */
+  photoUpload: boolean;
+  docsUpload: boolean;
+  /** ভর্তির সময় যা সাথে আনতে হবে */
+  bringList: string[];
   submit: (slug: string, fd: FormData) => Promise<{ error?: string; field?: string; url?: string }>;
 };
 
@@ -149,8 +154,8 @@ export function AdmissionForm(p: Props) {
     const r = parseApplication(raw, { today: p.today, branches: p.branches });
     if (!r.ok) return show(r);
     const has = (k: string) => { const f = fd.get(k); return f instanceof File && f.size > 0; };
-    if (p.photoRequired && !has('photo')) return show({ field: 'photo', error: 'শিক্ষার্থীর ছবি দিন' });
-    for (const k of p.docsRequired) if (!has('doc_' + k)) return show({ field: 'doc_' + k, error: 'এই কাগজের ছবি দিন' });
+    if (p.photoUpload && p.photoRequired && !has('photo')) return show({ field: 'photo', error: 'শিক্ষার্থীর ছবি দিন' });
+    if (p.docsUpload) for (const k of p.docsRequired) if (!has('doc_' + k)) return show({ field: 'doc_' + k, error: 'এই কাগজের ছবি দিন' });
     let total = 0;
     fd.forEach((v) => { if (v instanceof File) total += v.size; });
     if (total > TOTAL_MAX_BYTES) return show({ field: 'doc_extra', error: 'ছবিগুলো মিলিয়ে অনেক বড় — "অন্যান্য কাগজ" বাদ দিন বা ছোট ছবি দিন' });
@@ -174,9 +179,9 @@ export function AdmissionForm(p: Props) {
 
       <section className="ad-sec" id="s-student">
         <h2><em>১</em> শিক্ষার্থীর তথ্য</h2>
-        <div className="ad-split">
-          <Picker name="photo" label="শিক্ষার্থীর ছবি" mode="photo" required={p.photoRequired} err={e('photo')}
-            hint={`সাম্প্রতিক রঙিন ছবি; নিজে থেকে ৩০০×৪০০ মাপে কেটে ছোট হবে। পরিচয়পত্রে এই ছবিই ব্যবহার হবে।${p.photoNote ? ' ' + p.photoNote : ''}`} />
+        <div className={p.photoUpload ? 'ad-split' : undefined}>
+          {p.photoUpload && <Picker name="photo" label="শিক্ষার্থীর ছবি" mode="photo" required={p.photoRequired} err={e('photo')}
+            hint={`সাম্প্রতিক রঙিন ছবি; নিজে থেকে ৩০০×৪০০ মাপে কেটে ছোট হবে। পরিচয়পত্রে এই ছবিই ব্যবহার হবে।${p.photoNote ? ' ' + p.photoNote : ''}`} />}
           <div className="ad-grid">
             <Field e={e} label="নাম (বাংলায়)" name="studentName" req wide><input name="studentName" required maxLength={80} placeholder="যেমন: মোঃ আব্দুল্লাহ" /></Field>
             <Field e={e} label="নাম (ইংরেজি বড় হাতের অক্ষরে)" name="nameEn" req wide hint="জন্ম নিবন্ধন সনদের বানান অনুযায়ী">
@@ -281,10 +286,16 @@ export function AdmissionForm(p: Props) {
 
       <section className="ad-sec" id="s-docs">
         <h2><em>৬</em> প্রয়োজনীয় কাগজপত্র</h2>
-        <p className="ad-note">মোবাইলে তোলা পরিষ্কার ছবি দিলেই চলবে — নিজে থেকে ছোট হয়ে যাবে। মূল কাগজ ভর্তির সময় সাথে আনতে হবে।</p>
-        <div className="ad-docs">
-          {DOC_KINDS.map((d) => <Picker key={d.key} name={'doc_' + d.key} label={d.label} mode="doc" required={p.docsRequired.includes(d.key)} err={e('doc_' + d.key)} />)}
-        </div>
+        <p className="ad-note">ভর্তির সময় নিচের কাগজপত্র সাথে আনতে হবে। এই তালিকা আবেদনের প্রিন্ট কপিতেও থাকবে।</p>
+        <ol className="ad-bring">{p.bringList.map((x, i) => <li key={i}>{x}</li>)}</ol>
+        {p.docsUpload && (
+          <>
+            <p className="ad-note" style={{ marginTop: 16 }}>চাইলে এখনই ছবি তুলে দিতে পারেন — মোবাইলে তোলা পরিষ্কার ছবি দিলেই চলবে, নিজে থেকে ছোট হয়ে যাবে।</p>
+            <div className="ad-docs">
+              {DOC_KINDS.map((d) => <Picker key={d.key} name={'doc_' + d.key} label={d.label} mode="doc" required={p.docsRequired.includes(d.key)} err={e('doc_' + d.key)} />)}
+            </div>
+          </>
+        )}
       </section>
 
       <section className="ad-sec" id="s-pledge">

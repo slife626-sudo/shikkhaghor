@@ -77,6 +77,9 @@
 .ad-pick.photo .ad-thumb { width: 150px; height: 200px; }
 .ad-pick.doc .ad-thumb { width: 84px; height: 84px; font-size: 28px; }
 .ad-pick.has-err .ad-thumb { border-color: #c8322f; }
+.ad-bring { margin: 0; padding: 0; list-style: none; counter-reset: b; display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+.ad-bring li { counter-increment: b; display: flex; gap: 10px; align-items: flex-start; background: var(--cream, #fbf8f0); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; line-height: 1.5; }
+.ad-bring li::before { content: counter(b, bengali); flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--acc-s); color: var(--acc); display: grid; place-items: center; font-weight: 700; font-size: 14px; }
 .ad-docs { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
 .ad-docs .ad-pick { border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
 
@@ -110,6 +113,11 @@
 .ad-paper td { border: 1px solid #999; padding: 4px 8px; vertical-align: top; }
 .ad-paper td.k { width: 19%; font-weight: 600; background: #f6f6f6; font-size: 13px; }
 .ad-paper .pf-decl { border: 1px solid #999; padding: 8px 10px; margin-top: 6px; }
+.ad-paper .pf-bring { border: 1px solid #999; border-top: 0; padding: 6px 10px; }
+.ad-paper .pf-bring small { color: #555; }
+.ad-paper .pf-bring ul { list-style: none; margin: 4px 0 0; padding: 0; columns: 2; column-gap: 18px; font-size: 13px; }
+.ad-paper .pf-bring li { break-inside: avoid; display: flex; gap: 6px; align-items: flex-start; margin-bottom: 2px; }
+.ad-paper .pf-bring .bx { flex: none; width: 11px; height: 11px; border: 1px solid #111; margin-top: 4px; }
 .ad-paper .pf-sign { display: flex; justify-content: space-between; gap: 18px; margin-top: 40px; font-size: 13px; }
 .ad-paper .pf-sign span { border-top: 1px solid #111; padding-top: 4px; min-width: 150px; text-align: center; }
 .ad-paper .pf-cut { border-top: 2px dashed #777; margin: 26px -30px 18px; position: relative; }

@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { db } from '@/db';
 import { admissionApplications, institutions } from '@/db/schema';
-import { DOC_KINDS, isIso, REVIEW } from '@/lib/admission';
+import { DEFAULT_DOCS_LIST, DOC_KINDS, isIso, REVIEW } from '@/lib/admission';
 import { todayBD } from '@/lib/format';
 import { instBase } from '@/lib/paths';
 import { createStudent, studentSchema } from '@/lib/students';
@@ -144,6 +144,10 @@ export async function saveAdmissionSettings(slug: string, fd: FormData) {
       admissionPhotoRequired: fd.get('admissionPhotoRequired') === 'on',
       admissionPhotoNote: t('admissionPhotoNote', 160) || undefined,
       admissionDocsRequired: docs,
+      admissionPhotoUpload: fd.get('admissionPhotoUpload') === 'on',
+      admissionDocsUpload: fd.get('admissionDocsUpload') === 'on',
+      // ডিফল্ট তালিকার সাথে হুবহু মিললে আলাদা করে রাখার দরকার নেই
+      admissionDocsList: (() => { const v = t('admissionDocsList', 3000).split(/\r?\n/).map((x) => x.trim()).filter(Boolean).join('\n'); return v && v !== DEFAULT_DOCS_LIST.join('\n') ? v : undefined; })(),
     };
     await db.update(institutions).set({ site }).where(eq(institutions.id, inst.id));
   } catch (e) {

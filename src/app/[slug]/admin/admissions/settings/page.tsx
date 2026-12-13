@@ -3,7 +3,7 @@ import { PageHead } from '@/components/PageHead';
 import { RichTextEditor } from '@/components/RichTextEditor';
 import { editorHtml } from '@/lib/rich-text';
 import { SubmitButton } from '@/components/SubmitButton';
-import { DOC_KINDS, isIso } from '@/lib/admission';
+import { DEFAULT_DOCS_LIST, DOC_KINDS, isIso } from '@/lib/admission';
 import { instBase } from '@/lib/paths';
 import { requireMember } from '@/lib/tenant';
 import { saveAdmissionSettings } from '../actions';
@@ -51,11 +51,20 @@ export default async function AdmissionSettingsPage({ params, searchParams }: {
             <label className="lb">শাখা / বিভাগ — প্রতি লাইনে একটি (ফাঁকা রাখলে ফর্মে শাখার ঘর থাকবে না)
               <textarea name="admissionBranches" defaultValue={s.admissionBranches ?? ''} placeholder={madrasa ? 'বালক শাখা\nবালিকা শাখা\nহিফজ বিভাগ' : 'বালক শাখা\nবালিকা শাখা'} />
             </label>
+            <label className="lb">ভর্তির সময় যা সাথে আনতে হবে — প্রতি লাইনে একটি (ফর্মে, পাশের বাক্সে আর প্রিন্ট কপিতে দেখাবে)
+              <textarea name="admissionDocsList" rows={7} defaultValue={s.admissionDocsList ?? DEFAULT_DOCS_LIST.join('\n')} />
+            </label>
+            <label style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+              <input type="checkbox" name="admissionPhotoUpload" defaultChecked={s.admissionPhotoUpload !== false} style={{ width: 20, minHeight: 20 }} /> ফর্মে শিক্ষার্থীর ছবি আপলোডের ঘর
+            </label>
+            <label style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+              <input type="checkbox" name="admissionDocsUpload" defaultChecked={s.admissionDocsUpload === true} style={{ width: 20, minHeight: 20 }} /> ফর্মে কাগজপত্রের ছবি আপলোডের ঘর <small className="mute">(বন্ধ থাকলে শুধু ওপরের তালিকা দেখায়)</small>
+            </label>
             <label style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
               <input type="checkbox" name="admissionPhotoRequired" defaultChecked={s.admissionPhotoRequired !== false} style={{ width: 20, minHeight: 20 }} /> শিক্ষার্থীর ছবি বাধ্যতামূলক
             </label>
             <label className="lb">ছবির নির্দেশনা<input name="admissionPhotoNote" defaultValue={s.admissionPhotoNote ?? ''} placeholder={madrasa ? 'ছাত্রদের পাঞ্জাবি-টুপি পরা ছবি' : 'স্কুল ড্রেস পরা ছবি'} /></label>
-            <div className="lb">বাধ্যতামূলক কাগজ (বাকিগুলো ঐচ্ছিক থাকবে)
+            <div className="lb">আপলোড চালু থাকলে বাধ্যতামূলক কাগজ (বাকিগুলো ঐচ্ছিক থাকবে)
               <div className="row" style={{ alignItems: 'center' }}>
                 {DOC_KINDS.filter((d) => d.key !== 'extra').map((d) => (
                   <label key={d.key} style={{ display: 'flex', gap: 8, alignItems: 'center', flex: 'none', color: 'var(--ink)' }}>

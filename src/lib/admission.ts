@@ -37,6 +37,21 @@ export const DOC_KINDS = [
 ] as const;
 export type DocKey = (typeof DOC_KINDS)[number]['key'];
 
+/** ভর্তির সময় যা জমা দিতে হবে — ডিফল্ট তালিকা (অ্যাডমিন → ফর্মের সেটিংসে বদলানো যায়) */
+export const DEFAULT_DOCS_LIST = [
+  'শিক্ষার্থীর জন্ম নিবন্ধন সনদের ফটোকপি',
+  'শিক্ষার্থীর ২ কপি পাসপোর্ট সাইজ রঙিন ছবি',
+  'পিতা ও মাতার জাতীয় পরিচয়পত্রের ফটোকপি',
+  'অভিভাবকের ১ কপি পাসপোর্ট সাইজ ছবি',
+  'পূর্ববর্তী প্রতিষ্ঠানের ছাড়পত্র / প্রত্যয়নপত্র (প্রযোজ্য হলে)',
+  'পূর্ববর্তী পরীক্ষার নম্বরপত্রের ফটোকপি (প্রযোজ্য হলে)',
+  'অনলাইন আবেদনের প্রিন্ট কপি',
+];
+export const docsList = (s: { admissionDocsList?: string }) => {
+  const l = (s.admissionDocsList ?? '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean).slice(0, 20);
+  return l.length ? l : DEFAULT_DOCS_LIST;
+};
+
 /** ফাইলের সীমা (ব্রাউজারে ছোট করার পরের মাপ) */
 export const PHOTO_MAX = { w: 300, h: 400 };
 export const DOC_MAX_SIDE = 1280;

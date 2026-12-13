@@ -8,7 +8,7 @@ import { classes } from '@/db/schema';
 import { AdmissionForm } from '@/components/AdmissionForm';
 import { AdmissionHero } from '@/components/AdmissionHero';
 import { SiteFrame } from '@/components/SiteFrame';
-import { DOC_KINDS, isIso, lines } from '@/lib/admission';
+import { DOC_KINDS, docsList, isIso, lines } from '@/lib/admission';
 import { bn, bnDate, todayBD } from '@/lib/format';
 import { instBase } from '@/lib/paths';
 import { getInstitution } from '@/lib/tenant';
@@ -69,6 +69,9 @@ export default async function ApplyPage({ params, searchParams }: {
                 photoRequired={s.admissionPhotoRequired !== false}
                 photoNote={s.admissionPhotoNote}
                 docsRequired={docsReq}
+                photoUpload={s.admissionPhotoUpload !== false}
+                docsUpload={s.admissionDocsUpload === true}
+                bringList={docsList(s)}
                 submit={submitAdmission}
               />
             </>
@@ -92,11 +95,10 @@ export default async function ApplyPage({ params, searchParams }: {
             </div>
           )}
           <div className="ad-box">
-            <h3>যা যা লাগবে</h3>
+            <h3>ভর্তির সময় যা আনতে হবে</h3>
             <ul>
-              <li>শিক্ষার্থীর সাম্প্রতিক ছবি{s.admissionPhotoNote ? ` (${s.admissionPhotoNote})` : ''}</li>
-              {DOC_KINDS.filter((d) => d.key !== 'extra').map((d) => <li key={d.key}>{d.label}{docsReq.includes(d.key) ? ' — আবশ্যক' : ''}</li>)}
-              <li>এসএমএস পাওয়ার জন্য একটি সচল মোবাইল নম্বর</li>
+              {docsList(s).map((x, i) => <li key={i}>{x}</li>)}
+              {s.admissionPhotoNote && <li>ছবি: {s.admissionPhotoNote}</li>}
             </ul>
           </div>
           {rules.length > 0 && (
