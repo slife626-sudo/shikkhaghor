@@ -1,0 +1,37 @@
+/* ফলাফল কেন্দ্র → নিয়ম ও বিষয়: গ্রেডিং ও পাসের নিয়মের কার্ড */
+.rs-grid { display: grid; gap: 20px; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; }
+@media (max-width: 900px) { .rs-grid { grid-template-columns: 1fr; } }
+.rs-group { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: grid; gap: 10px; }
+.rs-group + .rs-group { margin-top: 12px; }
+.rs-group h3 { margin: 0; font-size: 15px; }
+.rs-group .fg { gap: 10px; }
+.rs-hint { margin: 0; font-size: 13px; color: var(--mute); line-height: 1.5; }
+.rs-suffix { position: relative; display: block; }
+.rs-suffix input { padding-right: 44px; }
+.rs-suffix::after { content: attr(data-s); position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--mute); font-size: 14px; pointer-events: none; }
+
+/* সুইচ */
+.rs-switch { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; color: var(--ink); font-size: 15px; }
+.rs-switch input { appearance: none; -webkit-appearance: none; flex: none; width: 44px; min-height: 0; height: 24px; padding: 0; border: 0; border-radius: 999px; background: #cdd3e2; position: relative; cursor: pointer; transition: background .15s; margin-top: 1px; }
+.rs-switch input::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px #0003; transition: transform .15s; }
+.rs-switch input:checked { background: var(--acc); }
+.rs-switch input:checked::after { transform: translateX(20px); }
+.rs-switch input:disabled { opacity: .5; cursor: default; }
+.rs-switch b { display: block; font-weight: 600; }
+.rs-switch small { display: block; color: var(--mute); font-size: 13px; }
+
+.rs-foot { display: flex; gap: 12px 20px; align-items: center; justify-content: space-between; flex-wrap: wrap; border-top: 1px solid var(--line); margin-top: 18px; padding-top: 14px; }
+.rs-foot p { margin: 0; font-size: 13px; color: var(--mute); }
+
+/* গ্রেড স্কেলের টেবিল */
+.gs { display: grid; gap: 10px; align-content: start; }
+.gs-t { border: 1px solid var(--line); border-radius: 12px; border-collapse: separate; border-spacing: 0; overflow: hidden; }
+.gs-t th { background: var(--bg); padding: 8px 12px; }
+.gs-t td { padding: 7px 12px; font-variant-numeric: tabular-nums; }
+.gs-t tr:last-child td { border-bottom: 0; }
+.gs-t input { min-height: 36px; padding: 5px 10px; font-size: 15px; max-width: 110px; }
+.gs-range { display: flex; gap: 8px; align-items: center; white-space: nowrap; }
+.gs-range input { max-width: 80px; }
+.gs-g { display: inline-block; min-width: 38px; text-align: center; padding: 1px 8px; border-radius: 6px; background: var(--pale); color: var(--acc); font-weight: 700; }
+.gs-g.f { background: #fdecec; color: var(--bad); }
+.gs > .btn { justify-self: start; }

@@ -3,13 +3,14 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { db } from '@/db';
 import { classes, exams } from '@/db/schema';
+import { GradeScaleEditor } from '@/components/GradeScaleEditor';
 import { PageHead } from '@/components/PageHead';
 import { ResultNav } from '@/components/ResultNav';
 import { SubmitButton } from '@/components/SubmitButton';
 import { bn } from '@/lib/format';
 import { instBase } from '@/lib/paths';
 import { COMPONENT_SLOTS, getSettings, KIND_LABEL, loadSubjects } from '@/lib/result-center';
-import { passOf, SCALE_PRESETS, scaleToText } from '@/lib/result-engine';
+import { passOf, SCALE_PRESETS } from '@/lib/result-engine';
 import { requireMember } from '@/lib/tenant';
 import { saveSettings, saveSubjectRules } from '../../actions';
 
@@ -30,7 +31,8 @@ export default async function SettingsPage({ params, searchParams }: {
   const subs = c ? await loadSubjects(inst.id, ex.id, c.id) : [];
   const base = `${instBase(slug)}/admin/result-center/${ex.id}`;
   const locked = s.status === 'approved' || s.status === 'published';
-  const presetKey = Object.entries(SCALE_PRESETS).find(([, p]) => JSON.stringify(p.scale) === JSON.stringify(s.scale))?.[0] ?? '';
+  const norm = (x: { min: number; letter: string; point: number }[]) => [...x].sort((a, b) => b.min - a.min).map((r) => `${r.min}|${r.letter}|${r.point}`).join(',');
+  const presetKey = Object.entries(SCALE_PRESETS).find(([, p]) => norm(p.scale) === norm(s.scale))?.[0] ?? '';
 
   return (
     <>
@@ -45,30 +47,40 @@ export default async function SettingsPage({ params, searchParams }: {
 
         <form className="card" action={saveSettings.bind(null, slug, ex.id)}>
           <h2>গ্রেডিং ও পাসের নিয়ম</h2>
-          <div className="fg">
-            <label>গ্রেড স্কেল
-              <select name="preset" defaultValue={presetKey} disabled={locked}>
-                {Object.entries(SCALE_PRESETS).map(([k, p]) => <option key={k} value={k}>{p.label}</option>)}
-                <option value="">নিজের মতো (নিচের ঘরে লিখুন)</option>
-              </select>
-            </label>
-            <label>পাস নম্বর (পূর্ণমানের %)<input name="passPct" inputMode="numeric" defaultValue={s.passPct} disabled={locked} /></label>
-            <label>৪র্থ বিষয়ের পয়েন্ট থেকে বাদ<input name="optionalBonus" inputMode="decimal" defaultValue={s.optionalBonus} disabled={locked} /></label>
-            <label>গ্রেস — এক বিষয়ে সর্বোচ্চ নম্বর<input name="graceMax" inputMode="numeric" defaultValue={s.graceMax} disabled={locked} /></label>
-            <label>গ্রেস — সর্বোচ্চ কয়টা বিষয়ে<input name="graceSubjects" inputMode="numeric" defaultValue={s.graceSubjects} disabled={locked} /></label>
-            <label>পুনঃনিরীক্ষণের আবেদনের শেষ তারিখ<input name="reviewUntil" type="date" defaultValue={s.reviewUntil ?? ''} /></label>
+          <div className="rs-grid">
+            <GradeScaleEditor preset={presetKey} scale={s.scale} locked={locked} />
+            <div>
+              <div className="rs-group">
+                <h3>পাসের শর্ত</h3>
+                <label className="lb">পাস নম্বর<span className="rs-suffix" data-s="%"><input name="passPct" inputMode="numeric" defaultValue={s.passPct} disabled={locked} /></span></label>
+                <label className="rs-switch">
+                  <input type="checkbox" name="componentPass" defaultChecked={s.componentPass} disabled={locked} />
+                  <span><b>প্রতিটি অংশে আলাদা পাস</b><small>CQ, MCQ ও ব্যবহারিক — প্রতিটি অংশে পাস নম্বর না পেলে বিষয়ে ফেল</small></span>
+                </label>
+              </div>
+              <div className="rs-group">
+                <h3>৪র্থ (ঐচ্ছিক) বিষয়</h3>
+                <label className="lb">GP থেকে বাদ যাবে<span className="rs-suffix" data-s="পয়েন্ট"><input name="optionalBonus" inputMode="decimal" defaultValue={s.optionalBonus} disabled={locked} style={{ paddingRight: 64 }} /></span></label>
+                <p className="rs-hint">যেমন ২ দিলে, ৪র্থ বিষয়ে GP ৫ হলে মোটের সাথে ৩ যোগ হয়।</p>
+              </div>
+              <div className="rs-group">
+                <h3>গ্রেস নম্বর</h3>
+                <div className="fg">
+                  <label>এক বিষয়ে সর্বোচ্চ<span className="rs-suffix" data-s="নম্বর"><input name="graceMax" inputMode="numeric" defaultValue={s.graceMax} disabled={locked} style={{ paddingRight: 56 }} /></span></label>
+                  <label>সর্বোচ্চ কয়টি বিষয়ে<span className="rs-suffix" data-s="টি"><input name="graceSubjects" inputMode="numeric" defaultValue={s.graceSubjects} disabled={locked} /></span></label>
+                </div>
+                <p className="rs-hint">শুধু আবশ্যিক বিষয়ে, মোট নম্বরে অল্পের জন্য ফেল হলে প্রযোজ্য — কোনো অংশে ফেল বা অনুপস্থিত হলে নয়। ০ দিলে গ্রেস বন্ধ।</p>
+              </div>
+              <div className="rs-group">
+                <h3>পুনঃনিরীক্ষণ</h3>
+                <label className="lb">আবেদনের শেষ তারিখ<input name="reviewUntil" type="date" defaultValue={s.reviewUntil ?? ''} /></label>
+              </div>
+            </div>
           </div>
-          <label className="sm" style={{ display: 'block', margin: '10px 0' }}>
-            <input type="checkbox" name="componentPass" defaultChecked={s.componentPass} disabled={locked} /> CQ, MCQ, ব্যবহারিক — প্রতিটি অংশে আলাদাভাবে পাস করতে হবে
-          </label>
-          <label className="lb" style={{ display: 'block' }}>নিজের স্কেল (ওপরে "নিজের মতো" বাছলে) — প্রতি লাইনে: সর্বনিম্ন% গ্রেড পয়েন্ট
-            <textarea name="scale" rows={8} defaultValue={scaleToText(s.scale)} style={{ width: '100%', fontFamily: 'monospace' }} disabled={locked} />
-          </label>
-          <p className="sm mute">
-            গ্রেস শুধু আবশ্যিক বিষয়ে, মোট নম্বরে অল্পের জন্য ফেল হলে (অংশে ফেল বা অনুপস্থিত হলে নয়)। ৪র্থ বিষয়ে বাদ ২ মানে GP ৫ হলে ৩ যোগ হয়।
-            সেভ করলে এই পরীক্ষার সব ফল নতুন করে হিসাব হয়।
-          </p>
-          <div className="actions"><SubmitButton>নিয়ম সেভ করুন</SubmitButton></div>
+          <div className="rs-foot">
+            <p>সেভ করলে এই পরীক্ষার সব ফল নতুন নিয়মে আবার হিসাব হয়।</p>
+            <SubmitButton>নিয়ম সেভ করুন</SubmitButton>
+          </div>
         </form>
 
         <div className="card">
