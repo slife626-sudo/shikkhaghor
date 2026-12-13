@@ -27,5 +27,6 @@ import { tickerItems, tickerSeconds } from '../src/lib/site';
   if (t2.length !== 5 || t2[0].href !== '/apply' || t2[1].href !== '' || t2[2].href !== '') throw new Error('ticker custom ' + JSON.stringify(t2));
   if (tickerItems({ tickerSource: 'custom' }, N, '/n').length !== 0) throw new Error('ticker custom empty');
   if (tickerSeconds([{ text: 'ক' }]) !== 15) throw new Error('ticker min seconds');
+  if (tickerSeconds([{ text: 'ক'.repeat(100) }], 'slow') <= tickerSeconds([{ text: 'ক'.repeat(100) }], 'fast')) throw new Error('ticker speed');
   console.log('চলমান শিরোনামের পরীক্ষাও পাস।');
 }

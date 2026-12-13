@@ -91,12 +91,8 @@ export default async function PublicHome({ params }: { params: Promise<{ slug: s
             <b>{s.tickerLabel || 'সর্বশেষ'}</b>
             <div className="track">
               <div className="run" style={{ animationDuration: `${tickerSeconds(ticker, s.tickerSpeed)}s` }}>
-                {[...ticker, ...ticker].map((n, i) => {
-                  const dup = i >= ticker.length;
-                  return n.href
-                    ? <Link key={i} href={n.href} aria-hidden={dup || undefined} tabIndex={dup ? -1 : undefined}>{n.text}</Link>
-                    : <span key={i} aria-hidden={dup || undefined}>{n.text}</span>;
-                })}
+                {/* সাধারণ মার্কি: লেখা ডান কিনারা থেকে ঢুকে বাঁ দিক দিয়ে বেরিয়ে যায়, তারপর আবার ডান থেকে */}
+                {ticker.map((n, i) => (n.href ? <Link key={i} href={n.href}>{n.text}</Link> : <span key={i}>{n.text}</span>))}
               </div>
             </div>
           </div>

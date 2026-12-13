@@ -35,9 +35,11 @@ export function tickerItems(s: { tickerOn?: boolean; tickerSource?: string; tick
 }
 /** গতি: লেখা যত বেশি, তত বেশি সময় — যাতে পড়া যায় */
 export function tickerSeconds(items: { text: string }[], speed?: string) {
-  const chars = items.reduce((a, x) => a + x.text.length, 0) + items.length * 8;
+  // লেখা পুরো পট্টি পার হয় (ডান কিনারা → বাঁ কিনারা), তাই পট্টির প্রস্থের জন্য বাড়তি সময়
+  const chars = items.reduce((a, x) => a + x.text.length, 0) + items.length * 10;
   const k = speed === 'slow' ? 0.32 : speed === 'fast' ? 0.15 : 0.22;
-  return Math.max(15, Math.round(chars * k));
+  const base = speed === 'slow' ? 16 : speed === 'fast' ? 8 : 12;
+  return Math.max(15, Math.round(base + chars * k));
 }
 
 /** "শিরোনাম | বর্ণনা" লাইন → [শিরোনাম, বর্ণনা, …]; ফাঁকা লাইন বাদ */
