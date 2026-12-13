@@ -1,3 +1,5 @@
+import { plainOf } from '@/lib/rich-text';
+import { RichView } from '@/components/RichView';
 import { and, desc, eq, ilike, or, sql, type SQL } from 'drizzle-orm';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -77,7 +79,8 @@ export default async function PublicNotices({ params, searchParams }: {
           {list.map((n, i) => {
             const [yy, mm, dd] = n.publishedOn.split('-');
             const isNew = n.publishedOn >= weekAgo;
-            const long = n.body.length > SHORT;
+            const plain = plainOf(n.body);
+            const long = plain.length > SHORT;
             return (
               <article key={n.id} className={`sp-card sp-notice${i === 0 && isNew && !q && !y ? ' pinned' : ''}`}>
                 <div className="sp-date" aria-label="প্রকাশের তারিখ">
@@ -87,13 +90,13 @@ export default async function PublicNotices({ params, searchParams }: {
                   <h2>{n.title}{isNew && <span className="sp-badge">নতুন</span>}{n.attachment && <span className="sp-badge gold">PDF</span>}</h2>
                   {n.body && (long ? (
                     <>
-                      <p className="sp-excerpt short">{n.body.slice(0, SHORT).trimEnd()}…</p>
+                      <p className="sp-excerpt short">{plain.slice(0, SHORT).trimEnd()}…</p>
                       <details>
                         <summary>পুরো নোটিশ পড়ুন ↓</summary>
-                        <p className="sp-full">{n.body}</p>
+                        <RichView className="sp-full" value={n.body} />
                       </details>
                     </>
-                  ) : <p className="sp-excerpt">{n.body}</p>)}
+                  ) : <RichView className="sp-excerpt" value={n.body} />)}
                   {n.attachment && (
                     <div className="acts">
                       <Link className="sp-pill acc" href={`${instBase(slug)}/docs/${n.attachment.id}`}><Icon name="file" />সংযুক্ত PDF দেখুন</Link>

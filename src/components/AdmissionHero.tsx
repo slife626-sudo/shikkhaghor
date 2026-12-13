@@ -1,3 +1,4 @@
+import { plainOf } from '@/lib/rich-text';
 import Link from 'next/link';
 import { HeroPattern } from '@/components/SiteArt';
 import { isIso } from '@/lib/admission';
@@ -18,7 +19,7 @@ export function AdmissionHero({ inst, title, sub, crumb, facts = true }: { inst:
   if (isIso(s.admissionStart)) items.push(['আবেদন শুরু', bnDate(s.admissionStart)]);
   if (s.admissionDeadline) items.push(['আবেদনের শেষ তারিখ', isIso(s.admissionDeadline) ? bnDate(s.admissionDeadline) : bn(s.admissionDeadline), true]);
   if (s.admissionTestDate) items.push(['ভর্তি পরীক্ষা', bn(s.admissionTestDate)]);
-  if (s.admissionFeeNote) items.push(['আবেদন ফি', bn(s.admissionFeeNote.split(/\r?\n/)[0])]);
+  if (s.admissionFeeNote) items.push(['আবেদন ফি', bn(plainOf(s.admissionFeeNote).split(/\r?\n/)[0])]);
   return (
     <>
       <section className="ad-hero">

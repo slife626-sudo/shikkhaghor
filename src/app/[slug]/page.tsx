@@ -6,7 +6,7 @@ import { db } from '@/db';
 import { classes, exams, memberships, notices, students } from '@/db/schema';
 import { HeroPattern, SiteArt } from '@/components/SiteArt';
 import { SiteFrame } from '@/components/SiteFrame';
-import { richToText, sanitizeRich } from '@/lib/rich-text';
+import { plainOf, richToText, sanitizeRich } from '@/lib/rich-text';
 import '@/components/rich-text.css';
 import { bn, bnDate, todayBD } from '@/lib/format';
 import { instBase } from '@/lib/paths';
@@ -171,7 +171,7 @@ export default async function PublicHome({ params }: { params: Promise<{ slug: s
                 return (
                   <Link key={n.id} href={n.attachment ? `${b}/docs/${n.attachment.id}` : `${b}/notices`} className="ws-notice">
                     <span className="ws-date"><b>{d.day}</b><span>{d.mon}</span></span>
-                    <span><b>{n.title}</b>{(n.body || n.attachment) && <small>{n.body ? n.body.slice(0, 90) + (n.body.length > 90 ? '…' : '') : ''}{n.attachment ? `${n.body ? ' · ' : ''}PDF` : ''}</small>}</span>
+                    <span><b>{n.title}</b>{(n.body || n.attachment) && <small>{n.body ? plainOf(n.body).replace(/\s+/g, ' ').slice(0, 90) + (plainOf(n.body).length > 90 ? '…' : '') : ''}{n.attachment ? `${n.body ? ' · ' : ''}PDF` : ''}</small>}</span>
                   </Link>
                 );
               }) : <p style={{ color: 'var(--mute)' }}>এখনো কোনো নোটিশ নেই।</p>}

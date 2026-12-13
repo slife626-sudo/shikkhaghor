@@ -1,4 +1,5 @@
 'use server';
+import { cleanRichInput } from '@/lib/rich-text';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
@@ -136,10 +137,10 @@ export async function saveAdmissionSettings(slug: string, fd: FormData) {
       admissionStart: start,
       admissionDeadline: end,
       admissionTestDate: t('admissionTestDate', 80) || undefined,
-      admissionNotice: t('admissionNotice', 1500) || undefined,
+      admissionNotice: cleanRichInput(fd.get('admissionNotice'), 4000) || undefined,
       admissionRules: t('admissionRules', 3000) || undefined,
       admissionBranches: t('admissionBranches', 500) || undefined,
-      admissionFeeNote: t('admissionFeeNote', 500) || undefined,
+      admissionFeeNote: cleanRichInput(fd.get('admissionFeeNote'), 3000) || undefined,
       admissionPhotoRequired: fd.get('admissionPhotoRequired') === 'on',
       admissionPhotoNote: t('admissionPhotoNote', 160) || undefined,
       admissionDocsRequired: docs,

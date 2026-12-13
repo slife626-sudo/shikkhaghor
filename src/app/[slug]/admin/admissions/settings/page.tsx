@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import { PageHead } from '@/components/PageHead';
+import { RichTextEditor } from '@/components/RichTextEditor';
+import { editorHtml } from '@/lib/rich-text';
 import { SubmitButton } from '@/components/SubmitButton';
 import { DOC_KINDS, isIso } from '@/lib/admission';
 import { instBase } from '@/lib/paths';
@@ -66,9 +68,9 @@ export default async function AdmissionSettingsPage({ params, searchParams }: {
 
           <div className="card" style={{ display: 'grid', gap: 12 }}>
             <h2>পাতার লেখা</h2>
-            <label className="lb">ভর্তি বিজ্ঞপ্তি (ফর্মের পাশে হলুদ বাক্সে)<textarea name="admissionNotice" defaultValue={s.admissionNotice ?? ''} rows={4} /></label>
+            <div className="lb" style={{ display: 'grid', gap: 6 }}>ভর্তি বিজ্ঞপ্তি (ফর্মের পাশে হলুদ বাক্সে)<RichTextEditor name="admissionNotice" initial={editorHtml(s.admissionNotice)} minHeight={130} maxLength={4000} /></div>
             <label className="lb">ভর্তির নিয়মাবলি — প্রতি লাইনে একটি<textarea name="admissionRules" defaultValue={s.admissionRules ?? ''} rows={6} /></label>
-            <label className="lb">আবেদন ফি ও পরিশোধের নিয়ম (প্রথম লাইন ওপরের তারিখের সারিতেও দেখায়)<textarea name="admissionFeeNote" defaultValue={s.admissionFeeNote ?? ''} rows={3} /></label>
+            <div className="lb" style={{ display: 'grid', gap: 6 }}>আবেদন ফি ও পরিশোধের নিয়ম (প্রথম লাইন ওপরের তারিখের সারিতেও দেখায়)<RichTextEditor name="admissionFeeNote" initial={editorHtml(s.admissionFeeNote)} minHeight={110} maxLength={3000} /></div>
           </div>
           <div><SubmitButton>সংরক্ষণ করুন</SubmitButton></div>
         </form>

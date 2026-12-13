@@ -1,3 +1,4 @@
+import { RichView } from '@/components/RichView';
 import { asc, eq } from 'drizzle-orm';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -56,7 +57,7 @@ export default async function ApplyPage({ params, searchParams }: {
             </div>
           ) : (
             <>
-              {s.admissionNotice && <div className="ad-box notice ad-mobile"><h3>📢 ভর্তি বিজ্ঞপ্তি</h3><p>{s.admissionNotice}</p></div>}
+              {s.admissionNotice && <div className="ad-box notice ad-mobile"><h3>📢 ভর্তি বিজ্ঞপ্তি</h3><RichView value={s.admissionNotice} /></div>}
               {sp.e && <p className="ad-alert" style={{ marginBottom: 16 }}>{sp.e}</p>}
               <AdmissionForm
                 slug={slug}
@@ -75,7 +76,7 @@ export default async function ApplyPage({ params, searchParams }: {
         </div>
 
         <aside className="ad-aside">
-          {s.admissionNotice && <div className="ad-box notice"><h3>📢 ভর্তি বিজ্ঞপ্তি</h3><p>{s.admissionNotice}</p></div>}
+          {s.admissionNotice && <div className="ad-box notice"><h3>📢 ভর্তি বিজ্ঞপ্তি</h3><RichView value={s.admissionNotice} /></div>}
           {open && (
             <div className="ad-box steps">
               <h3>ফর্মের ধাপ</h3>
@@ -104,7 +105,7 @@ export default async function ApplyPage({ params, searchParams }: {
               <ol>{rules.map((r, i) => <li key={i}>{r}</li>)}</ol>
             </div>
           )}
-          {s.admissionFeeNote && <div className="ad-box"><h3>আবেদন ফি</h3><p style={{ margin: 0, whiteSpace: 'pre-line' }}>{s.admissionFeeNote}</p></div>}
+          {s.admissionFeeNote && <div className="ad-box"><h3>আবেদন ফি</h3><RichView value={s.admissionFeeNote} /></div>}
           <div className="ad-box">
             <h3>সাহায্য দরকার?</h3>
             <p style={{ margin: 0 }}>{inst.phone ? <>ফোন করুন: <a href={`tel:${inst.phone}`}><b>{bn(inst.phone)}</b></a></> : 'প্রতিষ্ঠানের অফিসে যোগাযোগ করুন।'}{s.officeHours ? <><br /><small>{s.officeHours.split(/\r?\n/)[0]}</small></> : null}</p>

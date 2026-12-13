@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { db } from '@/db';
 import { files, institutions } from '@/db/schema';
-import { richToText, sanitizeRich } from '@/lib/rich-text';
+import { cleanRichInput, richToText, sanitizeRich } from '@/lib/rich-text';
 import { requireMember } from '@/lib/tenant';
 import { instBase } from '@/lib/paths';
 
@@ -20,7 +20,7 @@ export async function saveSettings(slug: string, fd: FormData) {
     heroTitle: z.string().trim().optional(),
     heroSubtitle: z.string().trim().optional(),
     headMessage: z.string().trim().optional(),
-    paymentNote: z.string().trim().max(500).optional(),
+    paymentNote: z.string().optional(),
     officeHours: z.string().trim().max(300).optional(),
     color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
     logoFileId: z.string().optional(),
@@ -41,7 +41,7 @@ export async function saveSettings(slug: string, fd: FormData) {
     headName: p.headName, established: p.established ?? null, logoFileId,
     site: {
       ...inst.site,
-      heroTitle: p.heroTitle, heroSubtitle: p.heroSubtitle, headMessage: richHead !== null ? richToText(richHead) : p.headMessage, headMessageHtml: richHead ?? inst.site.headMessageHtml, paymentNote: p.paymentNote, officeHours: p.officeHours, showResults: fd.get('showResults') === 'on',
+      heroTitle: p.heroTitle, heroSubtitle: p.heroSubtitle, headMessage: richHead !== null ? richToText(richHead) : p.headMessage, headMessageHtml: richHead ?? inst.site.headMessageHtml, paymentNote: cleanRichInput(p.paymentNote ?? '', 3000) || undefined, officeHours: p.officeHours, showResults: fd.get('showResults') === 'on',
       color: p.color ?? inst.site.color, admissionOpen: fd.get('admissionOpen') === 'on',
     },
   }).where(eq(institutions.id, inst.id));

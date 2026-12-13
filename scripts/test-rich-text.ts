@@ -36,3 +36,15 @@ assert.equal(richToText('<p>এক</p><ul><li>দুই</li></ul>'), 'এক\n�
 assert.equal(textToRich('এক\nলাইন\n\nদুই'), '<p>এক<br>লাইন</p><p>দুই</p>');
 assert.equal(textToRich('<b>'), '<p>&lt;b&gt;</p>');
 console.log('সব পরীক্ষা পাস করেছে।');
+import { cleanRichInput, editorHtml, isRich, plainOf, toSafeHtml } from '../src/lib/rich-text';
+assert.equal(isRich('সাধারণ লেখা'), false);
+assert.equal(isRich('<p>রিচ</p>'), true);
+assert.equal(isRich('২ < ৩ সত্য'), false);
+assert.equal(toSafeHtml('এক\nদুই'), '<p>এক<br>দুই</p>');
+assert.equal(toSafeHtml('<p onclick=x>রিচ</p>'), '<p>রিচ</p>');
+assert.equal(plainOf('<p>এক</p><p>দুই</p>'), 'এক\nদুই');
+assert.equal(plainOf('সাধারণ'), 'সাধারণ');
+assert.equal(editorHtml('পুরোনো'), '<p>পুরোনো</p>');
+assert.equal(cleanRichInput('<p><br></p>'), '');
+assert.equal(cleanRichInput('<p>ক</p>'), '<p>ক</p>');
+console.log('রূপান্তরের পরীক্ষাও পাস।');

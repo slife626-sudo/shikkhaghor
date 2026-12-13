@@ -1,4 +1,5 @@
 'use server';
+import { cleanRichInput } from '@/lib/rich-text';
 import { and, eq } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
@@ -27,7 +28,7 @@ export async function createNotice(slug: string, fd: FormData) {
     }
   }
   await db.insert(notices).values({
-    institutionId: inst.id, title: p.title, body: p.body, audience: p.audience, isPublic,
+    institutionId: inst.id, title: p.title, body: cleanRichInput(p.body), audience: p.audience, isPublic,
     attachmentFileId: attachment, publishedOn: todayBD(), createdBy: session.uid,
   });
   revalidatePath(`/${slug}`, 'layout');

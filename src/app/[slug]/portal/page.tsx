@@ -1,3 +1,4 @@
+import { RichView } from '@/components/RichView';
 import { and, desc, eq, gt, ne, sql } from 'drizzle-orm';
 import Link from 'next/link';
 import { db } from '@/db';
@@ -70,7 +71,7 @@ export default async function Portal({ params, searchParams }: {
           {total > pendingTotal && (
             <form action={reportPayment.bind(null, slug, s.id)} className="card" style={{ background: 'var(--pale)', border: 0, marginTop: 12 }}>
               <b>মোবাইলে টাকা পাঠিয়েছেন?</b>
-              <p className="sm" style={{ margin: '.3em 0 10px' }}>{inst.site.paymentNote || `প্রতিষ্ঠানের নম্বরে বিকাশ/নগদে টাকা পাঠিয়ে নিচে TrxID দিন। হিসাবরক্ষক মিলিয়ে নিলে রসিদ পাবেন।`}</p>
+              {inst.site.paymentNote ? <RichView className="sm" style={{ margin: '.3em 0 10px' }} value={inst.site.paymentNote} /> : <p className="sm" style={{ margin: '.3em 0 10px' }}>প্রতিষ্ঠানের নম্বরে বিকাশ/নগদে টাকা পাঠিয়ে নিচে TrxID দিন। হিসাবরক্ষক মিলিয়ে নিলে রসিদ পাবেন।</p>}
               <div className="fg">
                 <label>মাধ্যম<select name="method"><option>বিকাশ</option><option>নগদ</option><option>রকেট</option></select></label>
                 <label>টাকা<input name="amount" type="number" min={1} max={total - pendingTotal} defaultValue={total - pendingTotal} required /></label>
@@ -110,7 +111,7 @@ export default async function Portal({ params, searchParams }: {
             {nts.map((n) => (
               <div key={n.id} style={{ display: 'block' }}>
                 <b>{n.title}</b>
-                {n.body && <p className="sm" style={{ margin: '.2em 0', whiteSpace: 'pre-line' }}>{n.body}</p>}
+                {n.body && <RichView className="sm" style={{ margin: '.2em 0' }} value={n.body} />}
                 <small className="mute">{bnDate(n.publishedOn)}</small>
                 {n.attachment && <> · <Link className="sm" href={`${instBase(slug)}/docs/${n.attachment.id}`}>PDF দেখুন</Link></>}
               </div>

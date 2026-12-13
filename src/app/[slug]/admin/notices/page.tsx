@@ -1,3 +1,5 @@
+import { RichView } from '@/components/RichView';
+import { RichTextEditor } from '@/components/RichTextEditor';
 import { and, desc, eq } from 'drizzle-orm';
 import Link from 'next/link';
 import { db } from '@/db';
@@ -31,7 +33,9 @@ export default async function NoticesPage({ params }: { params: Promise<{ slug: 
             <h2>নতুন নোটিশ</h2>
             <div className="fg" style={{ gridTemplateColumns: '1fr' }}>
               <label>শিরোনাম<input name="title" required /></label>
-              <label>বিস্তারিত<textarea name="body" /></label>
+              <div className="lb" style={{ display: 'grid', gap: 6 }}>বিস্তারিত
+                <RichTextEditor name="body" initial="" minHeight={160} placeholder="নোটিশের বিস্তারিত লিখুন…" />
+              </div>
             </div>
             <div className="fg" style={{ marginTop: 12 }}>
               <label>কাদের জন্য<select name="audience">{Object.entries(AUD).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
@@ -51,7 +55,7 @@ export default async function NoticesPage({ params }: { params: Promise<{ slug: 
                   <h3 style={{ margin: 0 }}>{n.title}</h3>
                   <span><span className="chip">{AUD[n.audience]}</span>{n.isPublic && <span className="chip">ওয়েবসাইটে</span>}</span>
                 </div>
-                {n.body && <p style={{ margin: '.3em 0', whiteSpace: 'pre-line' }}>{n.body}</p>}
+                {n.body && <RichView style={{ margin: '.3em 0' }} value={n.body} />}
                 <small className="mute">{bnDate(n.publishedOn)}</small>
                 {n.attachment && <> · <Link className="sm" href={`${instBase(slug)}/docs/${n.attachment.id}`} target="_blank">সংযুক্ত PDF দেখুন</Link></>}
                 {role === 'admin' && (

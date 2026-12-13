@@ -123,3 +123,17 @@ export function textToRich(text: string) {
   return String(text ?? '').split(/\n{2,}|\r\n\r\n/).map((p) => p.trim()).filter(Boolean)
     .map((p) => `<p>${esc(p).replace(/\r?\n/g, '<br>')}</p>`).join('');
 }
+
+/** লেখাটা রিচ টেক্সট (HTML) কি না — পুরোনো সাধারণ লেখা আর নতুন রিচ লেখা দুটোই একই ঘরে থাকতে পারে */
+export const isRich = (v?: string | null) => !!v && /^\s*<(p|h3|h4|ul|ol|blockquote|b|i|u|s|span|a|br|div|hr|mark)[\s>/]/i.test(v);
+/** দেখানোর জন্য নিরাপদ HTML — রিচ হলে যাচাই করে, সাধারণ লেখা হলে অনুচ্ছেদে ভাগ করে */
+export const toSafeHtml = (v?: string | null) => (isRich(v) ? sanitizeRich(v!) : textToRich(v ?? ''));
+/** সারাংশ / খোঁজা / SMS-এর জন্য সাধারণ লেখা */
+export const plainOf = (v?: string | null) => (isRich(v) ? richToText(v!) : (v ?? ''));
+/** এডিটরে খোলার জন্য — সাধারণ লেখা হলে অনুচ্ছেদে রূপান্তর */
+export const editorHtml = (v?: string | null) => (isRich(v) ? v! : textToRich(v ?? ''));
+/** সেভের আগে: যাচাই করা HTML; কোনো লেখা না থাকলে ফাঁকা */
+export const cleanRichInput = (v: unknown, max = 20000) => {
+  const h = sanitizeRich(String(v ?? ''), max);
+  return richToText(h) ? h : '';
+};
