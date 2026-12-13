@@ -1,0 +1,127 @@
+import { eq } from 'drizzle-orm';
+import Link from 'next/link';
+import { db } from '@/db';
+import { exams } from '@/db/schema';
+import { ExamTypesEditor } from '@/components/ExamTypesEditor';
+import { PageHead } from '@/components/PageHead';
+import { SubmitButton } from '@/components/SubmitButton';
+import { getConfig, MODULES } from '@/lib/config';
+import { instBase } from '@/lib/paths';
+import { SCALE_PRESETS } from '@/lib/result-engine';
+import { requireMember } from '@/lib/tenant';
+import { term } from '@/lib/terms';
+import { resetPart, saveExamTypes, saveMarksheet, saveModules, saveResultDefaults } from './actions';
+
+export const metadata = { title: 'কনফিগারেশন' };
+
+const OK: Record<string, string> = {
+  modules: 'মডিউল সেভ হয়েছে — মেনু এখনই বদলে গেছে।', examTypes: 'পরীক্ষার ধরন সেভ হয়েছে।',
+  result: 'ফলাফলের ডিফল্ট সেভ হয়েছে — নতুন পরীক্ষায় প্রযোজ্য।', marksheet: 'মার্কশিটের সেটিংস সেভ হয়েছে।',
+};
+const CORE = ['ড্যাশবোর্ড', 'শিক্ষার্থী', 'পরীক্ষা ও ফলাফল', 'একাডেমিক সেটআপ', 'ফি ও বকেয়া', 'কর্মচারী ও লগইন', 'সেটিংস'];
+
+export default async function ConfigPage({ params, searchParams }: {
+  params: Promise<{ slug: string }>; searchParams: Promise<{ ok?: string; e?: string }>;
+}) {
+  const { slug } = await params;
+  const sp = await searchParams;
+  const { inst } = await requireMember(slug, ['admin']);
+  const cfg = getConfig(inst.site, inst.type);
+  const ids = await db.select({ id: exams.id }).from(exams).where(eq(exams.institutionId, inst.id));
+  const used: Record<string, number> = {};
+  for (const { id } of ids) { const k = inst.site.examTypeOf?.[id]; if (k) used[k] = (used[k] ?? 0) + 1; }
+  const m = cfg.marksheet;
+  const r = cfg.result;
+  const Reset = ({ part }: { part: 'modules' | 'examTypes' | 'result' | 'marksheet' }) => (
+    <form action={resetPart.bind(null, slug, part)}><button className="cf-reset">ডিফল্টে ফেরান</button></form>
+  );
+  const Sw = ({ name, on, title, desc }: { name: string; on: boolean; title: string; desc?: string }) => (
+    <label className="rs-switch"><input type="checkbox" name={name} defaultChecked={on} /><span><b>{title}</b>{desc && <small>{desc}</small>}</span></label>
+  );
+
+  return (
+    <>
+      <PageHead title="কনফিগারেশন" sub="কোড ছাড়াই প্রতিষ্ঠানের মতো করে সাজান">
+        <Link className="btn" href={`${instBase(slug)}/admin/settings`}>← সেটিংস</Link>
+      </PageHead>
+      <main className="page cf-wrap">
+        {sp.ok && OK[sp.ok] && <p className="alert ok">{OK[sp.ok]}</p>}
+        {sp.e && <p className="alert bad">{sp.e}</p>}
+        <nav className="row" aria-label="অংশ">
+          <a className="btn s" href="#modules">মডিউল</a><a className="btn s" href="#examTypes">পরীক্ষার ধরন</a>
+          <a className="btn s" href="#result">ফলাফলের নিয়ম</a><a className="btn s" href="#marksheet">মার্কশিট</a>
+          <Link className="btn s" href={`${instBase(slug)}/admin/settings/website`}>ওয়েবসাইট ↗</Link>
+          <Link className="btn s" href={`${instBase(slug)}/admin/admissions/settings`}>ভর্তি ফর্ম ↗</Link>
+        </nav>
+
+        <section className="card cf-card" id="modules">
+          <div className="hd">
+            <div><h2>মডিউল চালু / বন্ধ</h2><p>যেটা আপনার প্রতিষ্ঠানে লাগে না, বন্ধ করলে মেনু থেকে সরে যায়। তথ্য মোছে না — আবার চালু করলে সব ফিরে আসে।</p></div>
+            <Reset part="modules" />
+          </div>
+          <div className="cf-core"><span>সবসময় চালু (আবশ্যিক):</span>{CORE.map((c) => <span key={c} className="chip">{c}</span>)}</div>
+          <form action={saveModules.bind(null, slug)}>
+            <div className="cf-mods">
+              {MODULES.map((x) => <div key={x.key} className="cf-mod"><Sw name={'m_' + x.key} on={cfg.modules[x.key]} title={x.label} desc={x.desc} /></div>)}
+            </div>
+            <div className="cf-foot"><p>বন্ধ মডিউলের পাতা লিংক জানা থাকলে খোলা যায়, শুধু মেনুতে দেখায় না।</p><SubmitButton>মডিউল সেভ করুন</SubmitButton></div>
+          </form>
+        </section>
+
+        <section className="card cf-card" id="examTypes">
+          <div className="hd">
+            <div><h2>পরীক্ষার ধরন</h2><p>নতুন পরীক্ষা তৈরির সময় এই তালিকা থেকে ধরন বাছাই করা হয়। নিজের মতো ধরন যোগ করুন, অপ্রয়োজনীয়গুলো বন্ধ রাখুন।</p></div>
+            <Reset part="examTypes" />
+          </div>
+          <form action={saveExamTypes.bind(null, slug)}>
+            <ExamTypesEditor initial={cfg.examTypes} used={used} />
+            <div className="cf-foot">
+              <p><b>বারবার হয়</b> — নামের শেষে ক্রমিক বসে (ক্লাস টেস্ট ১, ২…)। <b>ফলাফল কেন্দ্র</b> — তৈরির সময়ই CQ/MCQ, অনুমোদনের ধাপ ও QR মার্কশিট চালু হয়; বন্ধ থাকলে সহজ নম্বর এন্ট্রি।</p>
+              <SubmitButton>ধরন সেভ করুন</SubmitButton>
+            </div>
+          </form>
+        </section>
+
+        <section className="card cf-card" id="result">
+          <div className="hd">
+            <div><h2>ফলাফলের ডিফল্ট নিয়ম</h2><p>নতুন পরীক্ষায় ফলাফল কেন্দ্র চালু হলে এই নিয়ম বসে। প্রতিটি পরীক্ষার "নিয়ম ও বিষয়" পাতায় আলাদা করে বদলানো যায়; আগের পরীক্ষা বদলায় না।</p></div>
+            <Reset part="result" />
+          </div>
+          <form action={saveResultDefaults.bind(null, slug)}>
+            <div className="fg" style={{ marginTop: 12 }}>
+              <label>গ্রেড স্কেল<select name="preset" defaultValue={r.preset}>{Object.entries(SCALE_PRESETS).map(([k, p]) => <option key={k} value={k}>{p.label}</option>)}</select></label>
+              <label>পাস নম্বর (%)<input name="passPct" inputMode="numeric" defaultValue={r.passPct} /></label>
+              <label>৪র্থ বিষয়ের GP থেকে বাদ<input name="optionalBonus" inputMode="decimal" defaultValue={r.optionalBonus} /></label>
+              <label>গ্রেস — এক বিষয়ে সর্বোচ্চ<input name="graceMax" inputMode="numeric" defaultValue={r.graceMax} /></label>
+              <label>গ্রেস — সর্বোচ্চ কয়টি বিষয়ে<input name="graceSubjects" inputMode="numeric" defaultValue={r.graceSubjects} /></label>
+            </div>
+            <div style={{ marginTop: 12 }}><Sw name="componentPass" on={r.componentPass} title="প্রতিটি অংশে আলাদা পাস" desc="CQ, MCQ ও ব্যবহারিক — প্রতিটি অংশে পাস নম্বর লাগবে" /></div>
+            <div className="cf-foot"><p>নিজের মতো স্কেল লাগলে পরীক্ষার "নিয়ম ও বিষয়" পাতায় বানান।</p><SubmitButton>নিয়ম সেভ করুন</SubmitButton></div>
+          </form>
+        </section>
+
+        <section className="card cf-card" id="marksheet">
+          <div className="hd">
+            <div><h2>মার্কশিটে কী দেখাবে</h2><p>ফলাফল কেন্দ্রের মার্কশিট — অ্যাডমিনের প্রিন্ট ও অভিভাবক পোর্টাল দুই জায়গাতেই।</p></div>
+            <Reset part="marksheet" />
+          </div>
+          <form action={saveMarksheet.bind(null, slug)}>
+            <div className="cf-checks">
+              <div className="cf-mod"><Sw name="merit" on={m.merit} title="শ্রেণিতে মেধাক্রম" /></div>
+              <div className="cf-mod"><Sw name="sectionMerit" on={m.sectionMerit} title="শাখায় মেধাক্রম" /></div>
+              <div className="cf-mod"><Sw name="gpaPlain" on={m.gpaPlain} title="৪র্থ বিষয় ছাড়া GPA" /></div>
+              <div className="cf-mod"><Sw name="scale" on={m.scale} title="গ্রেড স্কেলের ছোট তালিকা" /></div>
+              <div className="cf-mod"><Sw name="qr" on={m.qr} title="যাচাইয়ের QR কোড ও লিংক" /></div>
+            </div>
+            <div className="fg">
+              <label>স্বাক্ষর ১<input name="sign1" defaultValue={m.sign1} placeholder="ফাঁকা = ঘর থাকবে না" /></label>
+              <label>স্বাক্ষর ২<input name="sign2" defaultValue={m.sign2} placeholder="ফাঁকা = ঘর থাকবে না" /></label>
+              <label>স্বাক্ষর ৩<input name="sign3" defaultValue={m.sign3} placeholder={term(inst.type).head} /></label>
+            </div>
+            <div className="cf-foot"><p>স্বাক্ষর ৩ ফাঁকা থাকলে “{term(inst.type).head}” বসে।</p><SubmitButton>মার্কশিট সেভ করুন</SubmitButton></div>
+          </form>
+        </section>
+      </main>
+    </>
+  );
+}

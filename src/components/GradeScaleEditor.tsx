@@ -34,7 +34,7 @@ export function GradeScaleEditor({ preset, scale, locked }: { preset: string; sc
       <input type="hidden" name="preset" value={key} />
       <input type="hidden" name="scale" value={rows.filter((r) => r.min !== '' || r.letter || r.point !== '').map((r) => `${r.min} ${r.letter.trim()} ${r.point}`).join('\n')} />
       <label className="lb">গ্রেড স্কেল
-        <select value={key} onChange={(e) => {
+        <select value={key} onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
           const v = e.target.value;
           if (v === '' && key !== '') setRows(toRows(SCALE_PRESETS[key]?.scale ?? scale)); // তৈরি স্কেল থেকে শুরু করে বদলানো
           setKey(v);
@@ -50,11 +50,11 @@ export function GradeScaleEditor({ preset, scale, locked }: { preset: string; sc
             <tr key={i}>
               <td>
                 {edit
-                  ? <span className="gs-range"><input value={r.min} inputMode="decimal" aria-label="সর্বনিম্ন %" onChange={(e) => set(i, 'min', e.target.value)} /> <span className="mute">থেকে {r.min === '' ? '—' : bn(upper(i))}</span></span>
+                  ? <span className="gs-range"><input value={r.min} inputMode="decimal" aria-label="সর্বনিম্ন %" onChange={(e: React.ChangeEvent<HTMLInputElement>) => set(i, 'min', e.target.value)} /> <span className="mute">থেকে {r.min === '' ? '—' : bn(upper(i))}</span></span>
                   : <>{bn(r.min)} – {bn(upper(i))}</>}
               </td>
-              <td>{edit ? <input value={r.letter} aria-label="গ্রেড" onChange={(e) => set(i, 'letter', e.target.value)} /> : <span className={`gs-g${Number(r.point) === 0 ? ' f' : ''}`}>{r.letter}</span>}</td>
-              <td>{edit ? <input value={r.point} inputMode="decimal" aria-label="পয়েন্ট" onChange={(e) => set(i, 'point', e.target.value)} /> : bn(Number(r.point).toFixed(2))}</td>
+              <td>{edit ? <input value={r.letter} aria-label="গ্রেড" onChange={(e: React.ChangeEvent<HTMLInputElement>) => set(i, 'letter', e.target.value)} /> : <span className={`gs-g${Number(r.point) === 0 ? ' f' : ''}`}>{r.letter}</span>}</td>
+              <td>{edit ? <input value={r.point} inputMode="decimal" aria-label="পয়েন্ট" onChange={(e: React.ChangeEvent<HTMLInputElement>) => set(i, 'point', e.target.value)} /> : bn(Number(r.point).toFixed(2))}</td>
               {edit && <td><button type="button" className="btn s d" onClick={() => setRows((x) => x.filter((_, j) => j !== i))} disabled={rows.length <= 2} aria-label="সারি মুছুন">✕</button></td>}
             </tr>
           ))}

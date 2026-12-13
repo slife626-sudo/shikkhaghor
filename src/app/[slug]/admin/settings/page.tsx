@@ -16,6 +16,7 @@ export default async function SettingsPage({ params, searchParams }: { params: P
   return (
     <>
       <PageHead title="সেটিংস ও ওয়েবসাইট">
+        <a className="btn" href={`${instBase(slug)}/admin/settings/config`}>⚙ কনফিগারেশন — মডিউল, পরীক্ষার ধরন, মার্কশিট</a>
         <a className="btn p" href={`${instBase(slug)}/admin/settings/website`}>ওয়েবসাইটের বিষয়বস্তু — গ্যালারি, বিভাগ, অনুষ্ঠান, ম্যাপ →</a>
       </PageHead>
       <main className="page">

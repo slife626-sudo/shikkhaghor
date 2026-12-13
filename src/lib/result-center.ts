@@ -2,13 +2,14 @@ import 'server-only';
 import { randomBytes } from 'node:crypto';
 import { and, asc, eq, inArray, notInArray, sql } from 'drizzle-orm';
 import { db, withTx } from '@/db';
-import { exams, marks, students, subjects } from '@/db/schema';
+import { exams, institutions, marks, students, subjects } from '@/db/schema';
 import {
   resultAudit, resultEntries, resultOptionalChoices, resultRecords, resultSettings, resultSubjectRules, resultSubmissions,
   type WorkflowStatus,
 } from '@/db/schema-results';
 import { computeClass, SCALE_PRESETS, TOTAL_KEY, type EngineSettings, type EngineSubject } from './result-engine';
 import { isMissingTable } from './db-ready';
+import { getConfig } from './config';
 import type { Ctx } from './tenant';
 import { UserError } from './users';
 
@@ -191,8 +192,12 @@ export async function recomputeExam(institutionId: string, examId: string) {
 export async function enableAdvanced(institutionId: string, examId: string, userId: string) {
   const ex = await ownExam(institutionId, examId);
   if (await getSettings(institutionId, examId)) throw new UserError('ফলাফল কেন্দ্র আগেই চালু আছে');
+  // অ্যাডমিন → কনফিগারেশন → ফলাফলের ডিফল্ট নিয়ম (কিছু সেভ না থাকলে আগের মতোই GPA ৫ স্কেল, পাস ৩৩%)
+  const io = await db.query.institutions.findFirst({ where: eq(institutions.id, institutionId), columns: { site: true, type: true } });
+  const d = getConfig(io?.site, io?.type).result;
   await db.insert(resultSettings).values({
-    examId, institutionId, scale: SCALE_PRESETS.bd5.scale, status: ex.published ? 'published' : 'entry',
+    examId, institutionId, scale: (SCALE_PRESETS[d.preset] ?? SCALE_PRESETS.bd5).scale, status: ex.published ? 'published' : 'entry',
+    passPct: d.passPct, componentPass: d.componentPass, optionalBonus: d.optionalBonus, graceMax: d.graceMax, graceSubjects: d.graceSubjects,
   }).onConflictDoNothing();
   const old = await db.select().from(marks).where(and(eq(marks.examId, examId), eq(marks.institutionId, institutionId)));
   for (let i = 0; i < old.length; i += 500) {

@@ -4,10 +4,12 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { db } from '@/db';
-import { exams, marks, sections, students, subjects } from '@/db/schema';
+import { exams, institutions, marks, sections, students, subjects } from '@/db/schema';
+import { getConfig, suggestExamName } from '@/lib/config';
+import { isMissingTable } from '@/lib/db-ready';
 import { instBase } from '@/lib/paths';
 import { canMark, markPermissions } from '@/lib/permissions';
-import { isAdvanced } from '@/lib/result-center';
+import { enableAdvanced, isAdvanced } from '@/lib/result-center';
 import { getCurrentYear, requireMember } from '@/lib/tenant';
 import { errorText, UserError } from '@/lib/users';
 
@@ -27,12 +29,46 @@ async function ownExam(instId: string, id: string) {
 }
 
 export async function createExam(slug: string, fd: FormData) {
-  const { inst } = await requireMember(slug, ['admin']);
+  const { inst, session } = await requireMember(slug, ['admin']);
   await run(slug, list(slug), async () => {
-    const p = z.object({ name: z.string().trim().min(2, 'পরীক্ষার নাম দিন'), startDate: z.string().optional() }).parse(Object.fromEntries(fd));
+    const p = z.object({ name: z.string().trim().max(80).default(''), startDate: z.string().optional(), type: z.string().default('') }).parse(Object.fromEntries(fd));
     const year = await getCurrentYear(inst.id);
     if (!year) throw new UserError('চলতি শিক্ষাবর্ষ সেট করা নেই');
-    await db.insert(exams).values({ institutionId: inst.id, yearId: year.id, name: p.name, startDate: p.startDate || null });
+    const cfg = getConfig(inst.site, inst.type);
+    const type = cfg.examTypes.find((t) => t.key === p.type);
+    // ধরন বাছাই না করলে নাম লাগবেই (আগের মতো)
+    if (!type && p.name.length < 2) throw new UserError('পরীক্ষার ধরন বাছাই করুন বা নাম দিন');
+    let name = p.name;
+    if (type) {
+      const mine = await db.select({ id: exams.id }).from(exams).where(and(eq(exams.institutionId, inst.id), eq(exams.yearId, year.id)));
+      const same = mine.filter((e) => inst.site.examTypeOf?.[e.id] === type.key).length;
+      name = suggestExamName(type, p.name, same);
+    }
+    const [ex] = await db.insert(exams).values({ institutionId: inst.id, yearId: year.id, name, startDate: p.startDate || null }).returning({ id: exams.id });
+    if (type) await setTypeOf(inst.id, ex.id, type.key);
+    // এই ধরনে ফলাফল কেন্দ্র চালু থাকার কথা হলে এখনই চালু (টেবিল না থাকলে চুপচাপ সহজ পদ্ধতিতে থাকে)
+    if (type?.advanced && cfg.modules.resultCenter) {
+      try { await enableAdvanced(inst.id, ex.id, session.uid); return 'saved_rc'; } catch (e) { if (!isMissingTable(e)) throw e; }
+    }
+    return 'saved';
+  });
+}
+
+/** পরীক্ষার ধরন রাখা হয় institutions.site.examTypeOf-এ — পরমাণুভাবে, অন্য সেটিংস অক্ষত রেখে */
+async function setTypeOf(institutionId: string, examId: string, key: string) {
+  await db.update(institutions).set({
+    site: sql`jsonb_set(coalesce(${institutions.site}, '{}'::jsonb), '{examTypeOf}', coalesce(${institutions.site}->'examTypeOf', '{}'::jsonb) || jsonb_build_object(${examId}::text, ${key}::text))`,
+  }).where(eq(institutions.id, institutionId));
+}
+
+/** পুরোনো পরীক্ষার ধরন বসানো / বদলানো */
+export async function setExamType(slug: string, id: string, fd: FormData) {
+  const { inst } = await requireMember(slug, ['admin']);
+  await run(slug, list(slug), async () => {
+    await ownExam(inst.id, id);
+    const key = String(fd.get('type') ?? '');
+    if (!getConfig(inst.site, inst.type).examTypes.some((t) => t.key === key)) throw new UserError('ধরন বাছাই করুন');
+    await setTypeOf(inst.id, id, key);
     return 'saved';
   });
 }

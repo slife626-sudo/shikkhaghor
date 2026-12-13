@@ -1,0 +1,144 @@
+/**
+ * প্রতিষ্ঠানের কনফিগারেশন — অ্যাডমিন → সেটিংস → কনফিগারেশন।
+ * সব থাকে institutions.site (jsonb)-এর ভেতরে `config` আর `examTypeOf` কী-তে, তাই ডেটাবেস আপডেট লাগে না।
+ * কিছু সেভ না থাকলে ডিফল্ট — আর ডিফল্ট মানে আগের মতোই সব চালু, যাতে আপডেটের পর কিছু হারিয়ে না যায়।
+ * ব্রাউজার আর সার্ভার দুদিকেই চলে (ডেটাবেস নেই): npx tsx scripts/test-config.ts
+ */
+
+/* ---------------- মডিউল ---------------- */
+
+/** যেগুলো বন্ধ করা যায়। শিক্ষার্থী, পরীক্ষা, একাডেমিক সেটআপ, ফি, কর্মচারী ও সেটিংস সবসময় চালু (আবশ্যিক)। */
+export const MODULES = [
+  { key: 'attendance', label: 'হাজিরা', desc: 'দৈনিক উপস্থিতি নেওয়া ও রিপোর্ট', paths: ['/attendance'] },
+  { key: 'resultCenter', label: 'ফলাফল কেন্দ্র', desc: 'CQ/MCQ অংশ, অনুমোদনের ধাপ, টেবুলেশন, QR মার্কশিট, পুনঃনিরীক্ষণ', paths: ['/result-center', '/v'] },
+  { key: 'hifz', label: 'হিফজ বিভাগ', desc: 'সবক, সাবকি, আমুখতা ও পারা অগ্রগতি', paths: ['/hifz'] },
+  { key: 'financeCenter', label: 'হিসাব কেন্দ্র', desc: 'ক্যাশ বুক, ভাউচার, বাজেট, বেতন-ভাতা, আর্থিক রিপোর্ট', paths: ['/finance'] },
+  { key: 'paymentVerify', label: 'অনলাইন পেমেন্ট যাচাই', desc: 'অভিভাবকের পাঠানো বিকাশ/নগদ পেমেন্ট মিলিয়ে নেওয়া', paths: ['/verify'] },
+  { key: 'accounts', label: 'আয়-ব্যয় (সাধারণ)', desc: 'সহজ আয়-ব্যয়ের খাতা', paths: ['/accounts'] },
+  { key: 'hostel', label: 'হোস্টেল', desc: 'আবাসিক শিক্ষার্থী, সিট ও খাবারের হিসাব', paths: ['/hostel'] },
+  { key: 'lillah', label: 'লিল্লাহ বোর্ডিং ও দান', desc: 'দান গ্রহণ ও লিল্লাহ বোর্ডিংয়ের হিসাব', paths: ['/lillah'] },
+  { key: 'notices', label: 'নোটিশ', desc: 'নোটিশ প্রকাশ (ওয়েবসাইট ও পোর্টালে)', paths: ['/notices'] },
+  { key: 'admissions', label: 'অনলাইন ভর্তি', desc: 'ওয়েবসাইটে ভর্তির আবেদন ফর্ম ও আবেদন যাচাই', paths: ['/admissions'] },
+] as const;
+export type ModuleKey = (typeof MODULES)[number]['key'];
+
+/* ---------------- পরীক্ষার ধরন ---------------- */
+
+export type ExamType = {
+  key: string;
+  name: string;
+  /** তালিকায় দেখাবে কি না */
+  on: boolean;
+  /** বছরে একাধিকবার হয় (ক্লাস টেস্ট ১, ২, ৩…) — নামের শেষে ক্রমিক বসে */
+  repeat: boolean;
+  /** তৈরির সময়ই ফলাফল কেন্দ্র চালু হবে (CQ/MCQ, অনুমোদন, QR মার্কশিট) */
+  advanced: boolean;
+};
+
+export const DEFAULT_EXAM_TYPES: ExamType[] = [
+  { key: 'ct', name: 'ক্লাস টেস্ট', on: true, repeat: true, advanced: false },
+  { key: 't1', name: '১ম সাময়িক পরীক্ষা', on: true, repeat: false, advanced: true },
+  { key: 't2', name: '২য় সাময়িক পরীক্ষা', on: true, repeat: false, advanced: true },
+  { key: 't3', name: '৩য় সাময়িক পরীক্ষা', on: false, repeat: false, advanced: true },
+  { key: 'half', name: 'অর্ধবার্ষিক পরীক্ষা', on: false, repeat: false, advanced: true },
+  { key: 'pretest', name: 'নির্বাচনী পরীক্ষা', on: true, repeat: false, advanced: true },
+  { key: 'test', name: 'টেস্ট পরীক্ষা', on: true, repeat: false, advanced: true },
+  { key: 'model', name: 'মডেল টেস্ট', on: false, repeat: true, advanced: false },
+  { key: 'final', name: 'বার্ষিক / ফাইনাল পরীক্ষা', on: true, repeat: false, advanced: true },
+];
+
+/* ---------------- ফলাফলের ডিফল্ট ও মার্কশিট ---------------- */
+
+export type ResultDefaults = {
+  preset: string; passPct: number; componentPass: boolean; optionalBonus: number; graceMax: number; graceSubjects: number;
+};
+export type MarksheetOptions = {
+  merit: boolean; sectionMerit: boolean; scale: boolean; qr: boolean; gpaPlain: boolean;
+  /** স্বাক্ষরের ঘর — ফাঁকা রাখলে সেই ঘর থাকবে না; শেষটা ফাঁকা হলে প্রতিষ্ঠান-প্রধানের পদবি বসে */
+  sign1: string; sign2: string; sign3: string;
+};
+
+export type AppConfig = {
+  modules: Record<ModuleKey, boolean>;
+  examTypes: ExamType[];
+  result: ResultDefaults;
+  marksheet: MarksheetOptions;
+};
+/** jsonb-তে যেমন থাকে — সব ঐচ্ছিক */
+export type StoredConfig = {
+  modules?: Partial<Record<string, boolean>>;
+  examTypes?: ExamType[];
+  result?: Partial<ResultDefaults>;
+  marksheet?: Partial<MarksheetOptions>;
+};
+
+export const DEFAULT_RESULT: ResultDefaults = { preset: 'bd5', passPct: 33, componentPass: true, optionalBonus: 2, graceMax: 0, graceSubjects: 0 };
+export const DEFAULT_MARKSHEET: MarksheetOptions = {
+  merit: true, sectionMerit: true, scale: true, qr: true, gpaPlain: true, sign1: 'শ্রেণি শিক্ষক', sign2: 'অভিভাবক', sign3: '',
+};
+
+const bool = (v: unknown, d: boolean) => (typeof v === 'boolean' ? v : d);
+const num = (v: unknown, d: number, min: number, max: number) => (typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max ? v : d);
+const str = (v: unknown, d: string, max = 60) => (typeof v === 'string' ? v.slice(0, max) : d);
+
+/** সেভ করা অংশ + ডিফল্ট = পূর্ণ কনফিগারেশন। ভুল/পুরোনো মান থাকলে ডিফল্টে ফেরে। */
+export function getConfig(site: { config?: StoredConfig } | null | undefined, instType?: string): AppConfig {
+  const c: StoredConfig = (site?.config && typeof site.config === 'object' ? site.config : {}) as StoredConfig;
+  const modules = Object.fromEntries(MODULES.map((m) => [m.key, bool(c.modules?.[m.key], true)])) as Record<ModuleKey, boolean>;
+  const types = Array.isArray(c.examTypes) ? cleanExamTypes(c.examTypes) : [];
+  const r = c.result ?? {};
+  const m = c.marksheet ?? {};
+  return {
+    modules,
+    examTypes: types.length ? types : DEFAULT_EXAM_TYPES.map((t) => ({ ...t })),
+    result: {
+      preset: str(r.preset, instType === 'qawmi' ? 'qawmi' : DEFAULT_RESULT.preset, 20),
+      passPct: num(r.passPct, DEFAULT_RESULT.passPct, 1, 100),
+      componentPass: bool(r.componentPass, DEFAULT_RESULT.componentPass),
+      optionalBonus: num(r.optionalBonus, DEFAULT_RESULT.optionalBonus, 0, 5),
+      graceMax: num(r.graceMax, 0, 0, 20),
+      graceSubjects: num(r.graceSubjects, 0, 0, 10),
+    },
+    marksheet: {
+      merit: bool(m.merit, true), sectionMerit: bool(m.sectionMerit, true), scale: bool(m.scale, true), qr: bool(m.qr, true), gpaPlain: bool(m.gpaPlain, true),
+      sign1: str(m.sign1, DEFAULT_MARKSHEET.sign1), sign2: str(m.sign2, DEFAULT_MARKSHEET.sign2), sign3: str(m.sign3, ''),
+    },
+  };
+}
+
+/** পরীক্ষার ধরনের তালিকা পরিষ্কার: ফাঁকা নাম বাদ, কী অনন্য, সর্বোচ্চ ৩০টি */
+export function cleanExamTypes(list: unknown[]): ExamType[] {
+  const out: ExamType[] = [];
+  const keys = new Set<string>();
+  for (const raw of list.slice(0, 30)) {
+    if (!raw || typeof raw !== 'object') continue;
+    const t = raw as Record<string, unknown>;
+    const name = String(t.name ?? '').replace(/\s+/g, ' ').trim().slice(0, 60);
+    if (!name) continue;
+    let key = String(t.key ?? '').replace(/[^a-z0-9_-]/gi, '').slice(0, 24);
+    if (!key || keys.has(key)) { let i = out.length + 1; while (keys.has('x' + i)) i++; key = 'x' + i; }
+    keys.add(key);
+    out.push({ key, name, on: bool(t.on, true), repeat: bool(t.repeat, false), advanced: bool(t.advanced, false) });
+  }
+  return out;
+}
+
+/** অ্যাডমিন মেনুর কোনো লিংক কোন মডিউলের — আবশ্যিক হলে null */
+export function moduleOfPath(path: string): ModuleKey | null {
+  for (const m of MODULES) for (const p of m.paths) if (path === p || path.startsWith(p + '/')) return m.key;
+  return null;
+}
+export const pathEnabled = (cfg: AppConfig, path: string) => {
+  const m = moduleOfPath(path);
+  return m === null || cfg.modules[m];
+};
+
+const BN = '০১২৩৪৫৬৭৮৯';
+const bn = (n: number) => String(n).replace(/\d/g, (d) => BN[+d]);
+
+/** নতুন পরীক্ষার নাম: নাম দেওয়া থাকলে সেটাই; না থাকলে ধরনের নাম, বারবার হয় এমন ধরনে ক্রমিকসহ (ক্লাস টেস্ট ৩) */
+export function suggestExamName(type: ExamType, given: string, sameTypeCount: number) {
+  const g = given.replace(/\s+/g, ' ').trim();
+  if (g) return g;
+  return type.repeat ? `${type.name} ${bn(sameTypeCount + 1)}` : type.name;
+}

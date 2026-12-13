@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { logout } from '@/app/login/actions';
+import { getConfig, pathEnabled } from '@/lib/config';
 import { requireMember, type Role } from '@/lib/tenant';
 import { term } from '@/lib/terms';
 import { instBase } from '@/lib/paths';
@@ -37,19 +38,21 @@ const NAV: { group: string; items: [string, string, Role[]][] }[] = [
     ['/notices', 'নোটিশ', ['admin', 'teacher', 'accountant']],
     ['/admissions', 'অনলাইন ভর্তি', ['admin']],
   ] },
-  { group: 'প্রশাসন', items: [['/users', 'কর্মচারী ও লগইন', ['admin']], ['/settings', 'সেটিংস ও ওয়েবসাইট', ['admin']]] },
+  { group: 'প্রশাসন', items: [['/users', 'কর্মচারী ও লগইন', ['admin']], ['/settings', 'সেটিংস ও ওয়েবসাইট', ['admin']], ['/settings/config', '— কনফিগারেশন', ['admin']]] },
 ];
 
 export default async function AdminLayout({ children, params }: { children: React.ReactNode; params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const { inst, role, session } = await requireMember(slug);
   const base = `${instBase(slug)}/admin`;
+  const cfg = getConfig(inst.site, inst.type);
   return (
     <div className="app">
       <nav className="side" aria-label="প্রধান মেনু">
         <div className="brand"><b>{inst.name}</b><span>{term(inst.type).label} · {session.name}</span></div>
         {NAV.map((g) => {
-          const items = g.items.filter((i) => i[2].includes(role));
+          // কনফিগারেশনে বন্ধ করা মডিউল মেনুতে দেখায় না
+          const items = g.items.filter((i) => i[2].includes(role) && pathEnabled(cfg, i[0]));
           if (!items.length) return null;
           return (
             <div key={g.group} style={{ display: 'contents' }}>

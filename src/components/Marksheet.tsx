@@ -1,3 +1,4 @@
+import { DEFAULT_MARKSHEET, type MarksheetOptions } from '@/lib/config';
 import type { GradeRule, SubjectDetail } from '@/db/schema-results';
 import { bn } from '@/lib/format';
 import { qrSvgPath } from '@/lib/qr';
@@ -15,11 +16,14 @@ const g2 = (x: number | null) => (x == null ? '—' : x.toFixed(2));
  * ফলাফল কেন্দ্রের মার্কশিট — অংশভিত্তিক নম্বর, ৪র্থ বিষয়, গ্রেস, মেধাক্রম, গ্রেড চার্ট আর যাচাইয়ের QR।
  * অ্যাডমিন প্যানেল ও অভিভাবক পোর্টাল দুই জায়গাতেই।
  */
-export function Marksheet({ inst, examName, className, section, student, father, rec, scale, verifyUrl, headTitle, outOf }: {
+export function Marksheet({ inst, examName, className, section, student, father, rec, scale, verifyUrl, headTitle, outOf, opt = DEFAULT_MARKSHEET }: {
   inst: Inst; examName: string; className: string; section: string;
   student: { name: string; roll: number; code: string }; father: string;
   rec: Rec; scale: GradeRule[]; verifyUrl: string; headTitle: string; outOf: number;
+  /** অ্যাডমিন → কনফিগারেশন → মার্কশিট; না দিলে আগের মতো সব দেখায় */
+  opt?: MarksheetOptions;
 }) {
+  const signs = [opt.sign1, opt.sign2, opt.sign3 || headTitle].filter((x) => x.trim());
   const qr = qrSvgPath(verifyUrl);
   const multi = rec.detail.some((d) => d.components.length > 1);
   return (
@@ -29,10 +33,12 @@ export function Marksheet({ inst, examName, className, section, student, father,
           <b>{inst.name}</b>{inst.address}{inst.eiin ? ` · EIIN ${bn(inst.eiin)}` : ''}
           <br /><span>{examName} — একাডেমিক ট্রান্সক্রিপ্ট</span>
         </div>
-        <svg viewBox={`0 0 ${qr.size} ${qr.size}`} width={92} height={92} role="img" aria-label="যাচাইয়ের QR কোড" shapeRendering="crispEdges">
-          <rect width={qr.size} height={qr.size} fill="#fff" />
-          <path d={qr.d} fill="#000" />
-        </svg>
+        {opt.qr && (
+          <svg viewBox={`0 0 ${qr.size} ${qr.size}`} width={92} height={92} role="img" aria-label="যাচাইয়ের QR কোড" shapeRendering="crispEdges">
+            <rect width={qr.size} height={qr.size} fill="#fff" />
+            <path d={qr.d} fill="#000" />
+          </svg>
+        )}
       </div>
       <table style={{ fontSize: 14, marginBottom: 10 }}><tbody>
         <tr><td>নাম: <b>{student.name}</b></td><td className="r">রোল: <b>{bn(student.roll)}</b></td></tr>
@@ -76,24 +82,24 @@ export function Marksheet({ inst, examName, className, section, student, father,
           {rec.status === 'incomplete' ? 'ফলাফল অসম্পূর্ণ — কিছু বিষয়ের নম্বর বাকি।' : (
             <>
               ফলাফল: <b>{rec.status === 'passed' ? 'উত্তীর্ণ' : 'অকৃতকার্য'}</b> · GPA <b>{g2(rec.gpa)}</b>
-              {rec.gpaPlain != null && rec.gpaPlain !== rec.gpa ? <> (৪র্থ বিষয় ছাড়া {g2(rec.gpaPlain)})</> : null}
-              <br />মেধাক্রম: শ্রেণিতে <b>{rec.meritClass ? bn(rec.meritClass) : '—'}</b> / {bn(outOf)}{rec.meritSection ? <> · শাখায় <b>{bn(rec.meritSection)}</b></> : null}
+              {opt.gpaPlain && rec.gpaPlain != null && rec.gpaPlain !== rec.gpa ? <> (৪র্থ বিষয় ছাড়া {g2(rec.gpaPlain)})</> : null}
+              {(opt.merit || opt.sectionMerit) && <br />}
+              {opt.merit && <>মেধাক্রম: শ্রেণিতে <b>{rec.meritClass ? bn(rec.meritClass) : '—'}</b> / {bn(outOf)}</>}
+              {opt.sectionMerit && rec.meritSection ? <>{opt.merit ? ' · ' : 'মেধাক্রম: '}শাখায় <b>{bn(rec.meritSection)}</b></> : null}
             </>
           )}
         </p>
-        <table style={{ fontSize: 11, width: 'auto' }}>
+        {opt.scale && <table style={{ fontSize: 11, width: 'auto' }}>
           <tbody>
             <tr>{sortScale(scale).map((r) => <td key={r.letter} style={{ padding: '1px 5px' }}>{bn(r.min)}%+ {r.letter} {r.point.toFixed(2)}</td>)}</tr>
           </tbody>
-        </table>
+        </table>}
       </div>
       {rec.detail.some((d) => d.kind === 'non_gpa') && <p className="sm" style={{ margin: '6px 0 0' }}>* GPA-বহির্ভূত বিষয়</p>}
       <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 36, fontSize: 14 }}>
-        <span style={{ borderTop: '1px solid #111', paddingTop: 4 }}>শ্রেণি শিক্ষক</span>
-        <span style={{ borderTop: '1px solid #111', paddingTop: 4 }}>অভিভাবক</span>
-        <span style={{ borderTop: '1px solid #111', paddingTop: 4 }}>{headTitle}</span>
+        {signs.map((t, i) => <span key={i} style={{ borderTop: '1px solid #111', paddingTop: 4 }}>{t}</span>)}
       </div>
-      <p style={{ fontSize: 11, margin: '10px 0 0', color: '#555' }}>যাচাই করুন: QR স্ক্যান করুন অথবা {verifyUrl}</p>
+      {opt.qr && <p style={{ fontSize: 11, margin: '10px 0 0', color: '#555' }}>যাচাই করুন: QR স্ক্যান করুন অথবা {verifyUrl}</p>}
     </div>
   );
 }

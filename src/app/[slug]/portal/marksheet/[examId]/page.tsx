@@ -1,3 +1,4 @@
+import { getConfig } from '@/lib/config';
 import { and, eq, sql } from 'drizzle-orm';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -59,7 +60,7 @@ export default async function PortalMarksheet({ params, searchParams }: {
       {sp.e && <p className="alert bad noprint">{sp.e}</p>}
       <Marksheet inst={inst} examName={ex.name} className={kid.class.name} section={kid.section.name}
         student={{ name: kid.name, roll: kid.roll, code: kid.code }} father={g?.name ?? ''} rec={rec} scale={s.scale}
-        verifyUrl={url} headTitle={term(inst.type).head} outOf={outOf} />
+        verifyUrl={url} headTitle={term(inst.type).head} outOf={outOf} opt={getConfig(inst.site, inst.type).marksheet} />
 
       {reviews.length > 0 && (
         <div className="card noprint">

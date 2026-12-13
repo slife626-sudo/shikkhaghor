@@ -1,0 +1,34 @@
+/* অ্যাডমিন → সেটিংস → কনফিগারেশন */
+.cf-wrap { display: grid; gap: 16px; }
+.cf-card { scroll-margin-top: 80px; }
+.cf-card > .hd { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.cf-card > .hd p { margin: 2px 0 0; color: var(--mute); font-size: 14px; }
+.cf-mods { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 10px; margin: 14px 0; }
+.cf-mod { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.cf-mod:has(input:not(:checked)) { background: var(--bg); }
+.cf-core { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; color: var(--mute); }
+.cf-core .chip { font-size: 12px; }
+.cf-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 12px; margin-top: 14px; }
+.cf-foot p { margin: 0; font-size: 13px; color: var(--mute); }
+.cf-reset { background: none; border: 0; color: var(--mute); text-decoration: underline; cursor: pointer; font: inherit; font-size: 13px; min-height: 0; padding: 0; }
+
+.cf-types { display: grid; gap: 10px; margin-top: 14px; }
+.cf-tt { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.cf-tr { display: grid; grid-template-columns: 64px minmax(0, 1fr) 110px 120px 130px; gap: 10px; align-items: center; padding: 8px 12px; border-top: 1px solid var(--line); }
+.cf-tr:first-child { border-top: 0; }
+.cf-th { background: var(--bg); font-size: 13px; color: var(--mute); font-weight: 600; }
+.cf-tr.off .cf-name input { color: var(--mute); background: var(--bg); }
+.cf-name { display: grid; gap: 2px; }
+.cf-name input { min-height: 38px; padding: 6px 10px; }
+.cf-name small { font-size: 12px; color: var(--mute); }
+.cf-chk { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.cf-chk input { width: 18px; height: 18px; min-height: 0; accent-color: var(--acc); }
+.cf-chk .cf-m { display: none; font-size: 14px; }
+.cf-act { display: flex; gap: 4px; justify-content: flex-end; }
+@media (max-width: 760px) {
+  .cf-th { display: none; }
+  .cf-tr { grid-template-columns: 56px minmax(0, 1fr); }
+  .cf-chk .cf-m { display: inline; }
+  .cf-act { grid-column: 1 / -1; justify-content: flex-start; }
+}
+.cf-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 10px; margin: 12px 0; }

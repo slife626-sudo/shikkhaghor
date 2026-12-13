@@ -3,6 +3,7 @@
  * নিয়ম: প্রতিষ্ঠানের প্রতিটি টেবিলে institution_id থাকবে, আর প্রতিটি কোয়েরি সেটা দিয়ে ফিল্টার হবে।
  * টাকার অঙ্ক পূর্ণসংখ্যা (টাকা) হিসেবে রাখা হয়েছে।
  */
+import type { StoredConfig } from '../lib/config';
 import { relations, sql } from 'drizzle-orm';
 import {
   boolean, date, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid,
@@ -81,6 +82,10 @@ export type SiteSettings = {
   admissionPhotoRequired?: boolean;
   /** ছাত্রদের ছবির নির্দেশনা, যেমন "পাঞ্জাবি-টুপি পরা ছবি" */
   admissionPhotoNote?: string;
+  /** অ্যাডমিন → সেটিংস → কনফিগারেশন (মডিউল অন/অফ, পরীক্ষার ধরন, ফলাফলের ডিফল্ট, মার্কশিট) — দেখুন src/lib/config.ts */
+  config?: StoredConfig;
+  /** পরীক্ষার আইডি → পরীক্ষার ধরনের কী (exams টেবিলে কলাম না বাড়িয়ে) */
+  examTypeOf?: Record<string, string>;
 };
 
 export const institutions = pgTable('institutions', {
