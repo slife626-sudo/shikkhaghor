@@ -56,11 +56,11 @@
 .ws-ticker:hover .run { animation-play-state: paused; }
 .ws-ticker .run > * { color: inherit; text-decoration: none; }
 .ws-ticker .run > a:hover { text-decoration: underline; }
-/* কম্পিউটারে "সর্বশেষ" পট্টি ও হিরো পর্দার কিনারা পর্যন্ত যায় না — নিচের সংখ্যার বাক্স ও বাকি লেখার সমান চওড়া।
+/* কম্পিউটারে "সর্বশেষ" পট্টি ও হিরো (হোম + নোটিশ/ফলাফল/যোগাযোগের sp-hero) পর্দার কিনারা পর্যন্ত যায় না — নিচের সংখ্যার বাক্স ও বাকি লেখার সমান চওড়া।
    (১২৪০px ধারক − দুই পাশের প্যাডিং; মোবাইলে আগের মতো পুরো প্রস্থ) */
 @media (min-width: 761px) {
-  .ws-ticker, .ws-hero { width: min(1192px, calc(100% - 2 * clamp(16px, 3vw, 24px))); margin-inline: auto; }
-  .ws-hero { border-radius: 0 0 22px 22px; }
+  .ws-ticker, .ws-hero, .sp-hero { width: min(1192px, calc(100% - 2 * clamp(16px, 3vw, 24px))); margin-inline: auto; }
+  .ws-hero, .sp-hero { border-radius: 0 0 22px 22px; }
 }
 @keyframes ws-tick { from { transform: translateX(0); } to { transform: translateX(-100%); } }
 
