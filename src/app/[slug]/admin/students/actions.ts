@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { db, withTx } from '@/db';
 import { admissionApplications, guardians, invoices, memberships, payments, students, users } from '@/db/schema';
+import { getConfig } from '@/lib/config';
 import { collectPayment } from '@/lib/fees';
 import { createStudent, studentSchema, updateStudent } from '@/lib/students';
 import { need, permsFor } from '@/lib/perms-server';
@@ -18,16 +19,17 @@ function back(slug: string, path: string, error: string) {
 
 export async function admitStudent(slug: string, fd: FormData) {
   const { inst } = await requireMember(slug, ['admin']);
+  const entry = getConfig(inst.site, inst.type).entryMode;
   let id = '', error = '';
   try {
-    const s = await createStudent(inst.id, studentSchema.parse(Object.fromEntries(fd)));
+    const s = await createStudent(inst.id, studentSchema.parse(Object.fromEntries(fd)), { noInvoices: entry });
     id = s.id;
   } catch (e) {
     error = errorText(e);
   }
   if (error) back(slug, '/new', error);
   revalidatePath(`/${slug}/admin`, 'layout');
-  redirect(`${instBase(slug)}/admin/students/${id}?new=1`);
+  redirect(`${instBase(slug)}/admin/students/${id}?new=${entry ? 'entry' : '1'}`);
 }
 
 export async function editStudent(slug: string, id: string, fd: FormData) {

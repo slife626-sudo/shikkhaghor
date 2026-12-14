@@ -53,7 +53,7 @@ export default async function StudentProfile({ params, searchParams }: {
         {role !== 'teacher' && <Link className="btn" href={`${base}/students/id-cards?st=${s.id}`}>আইডি কার্ড</Link>}
       </PageHead>
       <main className="page">
-        {sp.new && <p className="alert ok">ভর্তি সম্পন্ন হয়েছে। ভর্তি ফি ও চলতি মাসের বেতনের ইনভয়েস তৈরি হয়েছে।</p>}
+        {sp.new && <p className="alert ok">{sp.new === 'entry' ? 'যোগ হয়েছে (প্রাথমিক ডাটা এন্ট্রি মোড — কোনো ইনভয়েস বসেনি)।' : 'ভর্তি সম্পন্ন হয়েছে। ভর্তি ফি ও চলতি মাসের বেতনের ইনভয়েস তৈরি হয়েছে।'}</p>}
         {sp.e && <p className="alert bad">{sp.e}</p>}
         {sp.saved && <p className="alert ok">সেভ হয়েছে।</p>}
         {sp.ok && <p className="alert ok">{{

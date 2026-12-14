@@ -154,6 +154,8 @@ export type AppConfig = {
   inactiveClasses: string[];
   /** বর্ষ সমাপনী: কোন শ্রেণির পর কোন শ্রেণি (classId → classId বা 'graduate') — শেষবার যা বাছাই হয়েছিল */
   promoteMap: Record<string, string>;
+  /** প্রাথমিক ডাটা এন্ট্রি: চালু থাকলে নতুন শিক্ষার্থী যোগ করলে ভর্তি ফি ও চলতি মাসের বেতন নিজে থেকে বসে না */
+  entryMode: boolean;
 };
 /** jsonb-তে যেমন থাকে — সব ঐচ্ছিক */
 export type StoredConfig = {
@@ -170,6 +172,7 @@ export type StoredConfig = {
   /** নিষ্ক্রিয় শ্রেণির id — একাডেমিক সেটআপ থেকে সুইচ */
   inactiveClasses?: string[];
   promoteMap?: Record<string, string>;
+  entryMode?: boolean;
 };
 
 export const DEFAULT_RESULT: ResultDefaults = { preset: 'bd5', passPct: 33, componentPass: true, optionalBonus: 2, graceMax: 0, graceSubjects: 0 };
@@ -239,6 +242,7 @@ export function getConfig(site: { config?: StoredConfig } | null | undefined, in
     inactiveClasses: Array.isArray(c.inactiveClasses) ? c.inactiveClasses.filter((x): x is string => typeof x === 'string').slice(0, 200) : [],
     promoteMap: Object.fromEntries(Object.entries(c.promoteMap && typeof c.promoteMap === 'object' && !Array.isArray(c.promoteMap) ? c.promoteMap : {})
       .filter((e): e is [string, string] => typeof e[1] === 'string').slice(0, 200)),
+    entryMode: c.entryMode === true,
   };
 }
 

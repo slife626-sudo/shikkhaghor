@@ -41,9 +41,9 @@ async function upsertGuardian(institutionId: string, name: string, phone: string
 
 /**
  * নতুন শিক্ষার্থী: অভিভাবক (একই ফোন হলে ভাইবোন), রোল ও আইডি নিজে থেকে, ভর্তি ফি আর চলতি মাসের বেতনের ইনভয়েস।
- * হাতে ভর্তি আর অনলাইন আবেদন থেকে ভর্তি — দুটোই এটা ব্যবহার করে।
+ * হাতে ভর্তি আর অনলাইন আবেদন থেকে ভর্তি — দুটোই এটা ব্যবহার করে। noInvoices: প্রাথমিক ডাটা এন্ট্রি মোড।
  */
-export async function createStudent(institutionId: string, f: StudentInput) {
+export async function createStudent(institutionId: string, f: StudentInput, opts: { noInvoices?: boolean } = {}) {
   const year = await getCurrentYear(institutionId);
   if (!year) throw new UserError('চলতি শিক্ষাবর্ষ সেট করা নেই');
   const { sec, cls, secNo } = await sectionInfo(institutionId, f.sectionId);
@@ -79,7 +79,8 @@ export async function createStudent(institutionId: string, f: StudentInput) {
     { kind: 'admission' as const, ref: `admission-${year.name}`, label: 'ভর্তি / সেশন ফি', amount: cls.admissionFee },
     { kind: 'tuition' as const, ref: `tuition-${y}-${String(m).padStart(2, '0')}`, label: `মাসিক বেতন — ${MONTHS[m - 1]}`, amount: Math.round((cls.monthlyFee * (100 - f.discountPct)) / 100) },
   ].filter((i) => i.amount > 0);
-  if (inv.length) {
+  // প্রাথমিক ডাটা এন্ট্রি মোডে (পুরোনো শিক্ষার্থীর তথ্য তোলা) কোনো ইনভয়েস নয়
+  if (inv.length && !opts.noInvoices) {
     await db.insert(invoices).values(inv.map((i) => ({ ...i, institutionId, studentId: student!.id, dueDate: today }))).onConflictDoNothing();
   }
   return student!;

@@ -11,6 +11,7 @@ export const ADMIN_NAV: NavGroup[] = [
   { group: 'ওভারভিউ', tone: 'g', items: [['', 'ড্যাশবোর্ড', ['admin', 'teacher', 'accountant']]] },
   { group: 'একাডেমিক্স', tone: 'g', items: [
     ['/students', 'শিক্ষার্থী', ['admin', 'teacher', 'accountant']],
+    ['/students/start', '— সিস্টেম শুরুর প্রস্তুতি', ['admin']],
     ['/attendance', 'হাজিরা', ['admin', 'teacher']],
     ['/exams', 'পরীক্ষা ও ফলাফল', ['admin', 'teacher']],
     ['/result-center', 'ফলাফল কেন্দ্র', ['admin', 'teacher']],
