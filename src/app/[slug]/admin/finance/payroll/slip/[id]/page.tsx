@@ -50,7 +50,7 @@ export default async function PaySlip({ params }: { params: Promise<{ slug: stri
         <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 48, fontSize: 14 }}>
           <span style={{ borderTop: '1px solid #111', paddingTop: 4 }}>গ্রহীতার সই</span>
           <span style={{ borderTop: '1px solid #111', paddingTop: 4 }}>হিসাবরক্ষক</span>
-          <span style={{ borderTop: '1px solid #111', paddingTop: 4 }}>{term(inst.type).head}</span>
+          <span style={{ borderTop: '1px solid #111', paddingTop: 4 }}>{term(inst.type, inst.site).head}</span>
         </div>
         <p className="sm mute" style={{ marginTop: 12 }}>তৈরি: {bn(new Date().toLocaleDateString('en-GB', { timeZone: 'Asia/Dhaka' }))}</p>
       </div>

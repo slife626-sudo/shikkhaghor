@@ -34,7 +34,7 @@ export default async function PortalResult({ params, searchParams }: {
         {/* ফলাফল কেন্দ্রে প্রকাশিত হলে: অংশভিত্তিক মার্কশিট, QR ও পুনঃনিরীক্ষণ */}
         {advanced && <Link className="btn" href={`${instBase(slug)}/portal/marksheet/${ex.id}?c=${kid.id}`}>বিস্তারিত মার্কশিট ও পুনঃনিরীক্ষণ</Link>}
       </div>
-      <ReportCard inst={inst} examName={ex.name} className={data.cls.name} subjects={data.subs} r={r} outOf={data.ranked.length} headTitle={term(inst.type).head} />
+      <ReportCard inst={inst} examName={ex.name} className={data.cls.name} subjects={data.subs} r={r} outOf={data.ranked.length} headTitle={term(inst.type, inst.site).head} />
     </main>
   );
 }

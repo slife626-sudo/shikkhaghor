@@ -15,7 +15,7 @@ export default async function StudentsPage({ params, searchParams }: {
   const { q = '', c = '', st = 'active' } = await searchParams;
   const status = (['active', 'left', 'graduated'].includes(st) ? st : 'active') as 'active' | 'left' | 'graduated';
   const { inst, role } = await requireMember(slug);
-  const P = term(inst.type).program;
+  const P = term(inst.type, inst.site).program;
 
   const cls = await db.query.classes.findMany({ where: eq(classes.institutionId, inst.id), orderBy: asc(classes.sortOrder) });
   const phone = normalizePhone(q);

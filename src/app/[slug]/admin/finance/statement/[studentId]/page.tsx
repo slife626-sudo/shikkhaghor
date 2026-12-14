@@ -76,7 +76,7 @@ export default async function Statement({ params, searchParams }: {
         <div className="ph"><b>{inst.name}</b>{inst.address}<br /><span>শিক্ষার্থীর হিসাব বিবরণী — {bnDate(today)} পর্যন্ত</span></div>
         <table style={{ fontSize: 14, marginBottom: 10 }}><tbody>
           <tr><td>নাম: <b>{s.name}</b></td><td className="r">আইডি: <b>{bn(s.code)}</b></td></tr>
-          <tr><td>{term(inst.type).program}: <b>{row.cls} · {row.sec}</b></td><td className="r">রোল: <b>{bn(s.roll)}</b></td></tr>
+          <tr><td>{term(inst.type, inst.site).program}: <b>{row.cls} · {row.sec}</b></td><td className="r">রোল: <b>{bn(s.roll)}</b></td></tr>
           <tr><td>অভিভাবক: <b>{g.name}</b></td><td className="r">মোবাইল: <b>{bn(g.phone)}</b></td></tr>
           {(s.discountPct > 0 || activeCons.length > 0) && <tr><td colSpan={2}>চলতি ছাড়: {[s.discountPct ? `বেতনে ${bn(s.discountPct)}%` : '', ...activeCons.map((c) => `${c.reason} ${c.mode === 'pct' ? `${bn(c.value)}%` : taka(c.value)}`)].filter(Boolean).join(' · ')}</td></tr>}
         </tbody></table>
@@ -107,7 +107,7 @@ export default async function Statement({ params, searchParams }: {
         </table>
         <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 40, fontSize: 14 }}>
           <span style={{ borderTop: '1px solid #111', paddingTop: 4 }}>হিসাবরক্ষক</span>
-          <span style={{ borderTop: '1px solid #111', paddingTop: 4 }}>{term(inst.type).head}</span>
+          <span style={{ borderTop: '1px solid #111', paddingTop: 4 }}>{term(inst.type, inst.site).head}</span>
         </div>
       </div>
 

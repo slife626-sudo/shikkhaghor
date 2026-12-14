@@ -19,7 +19,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ slug: 
   return (
     <main className="page">
       <div className="row noprint"><Link className="btn" href={`${instBase(slug)}/admin/students/${p.studentId}`}>← শিক্ষার্থীর প্রোফাইল</Link><PrintButton /></div>
-      <Receipt paymentId={p.id} inst={inst} program={term(inst.type).program} />
+      <Receipt paymentId={p.id} inst={inst} program={term(inst.type, inst.site).program} />
     </main>
   );
 }

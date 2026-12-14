@@ -45,7 +45,7 @@ export default async function VoucherPrint({ params }: { params: Promise<{ slug:
           <span style={{ borderTop: '1px solid #111', paddingTop: 4 }}>প্রস্তুতকারী{who ? ` (${who})` : ''}</span>
           <span style={{ borderTop: '1px solid #111', paddingTop: 4 }}>হিসাবরক্ষক</span>
           <span style={{ borderTop: '1px solid #111', paddingTop: 4 }}>{debit ? 'গ্রহীতা' : 'প্রদানকারী'}</span>
-          <span style={{ borderTop: '1px solid #111', paddingTop: 4 }}>{term(inst.type).head}</span>
+          <span style={{ borderTop: '1px solid #111', paddingTop: 4 }}>{term(inst.type, inst.site).head}</span>
         </div>
       </div>
     </main>

@@ -26,7 +26,7 @@ export default async function ApplyPage({ params, searchParams }: {
   if (!inst || inst.status === 'suspended') notFound();
   const s = inst.site;
   const b = instBase(slug);
-  const T = term(inst.type);
+  const T = term(inst.type, inst.site);
   const today = todayBD();
   const cls = await db.query.classes.findMany({ where: eq(classes.institutionId, inst.id), orderBy: asc(classes.sortOrder) });
   const notYet = isIso(s.admissionStart) && today < s.admissionStart;

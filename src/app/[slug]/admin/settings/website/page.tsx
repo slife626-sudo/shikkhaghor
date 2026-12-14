@@ -22,7 +22,7 @@ export default async function WebsiteContent({ params, searchParams }: {
   const sp = await searchParams;
   const { inst } = await requireMember(slug, ['admin']);
   const s = inst.site;
-  const T = term(inst.type);
+  const T = term(inst.type, inst.site);
   const ex = suggestions(inst.type);
   const site = instBase(slug) || '/';
 

@@ -56,7 +56,7 @@ export default async function StudentProfile({ params, searchParams }: {
               <div className="av" style={{ width: 72, height: 72 }}>
                 {s.photo?.url ? <img src={s.photo.url} alt="" /> : s.name[0]}
               </div>
-              <div><h2 style={{ margin: 0 }}>{s.name}</h2><span className="mute">{term(inst.type).program}: {s.class.name} · {s.section.name}</span></div>
+              <div><h2 style={{ margin: 0 }}>{s.name}</h2><span className="mute">{term(inst.type, inst.site).program}: {s.class.name} · {s.section.name}</span></div>
             </div>
             <div className="fg">
               {[

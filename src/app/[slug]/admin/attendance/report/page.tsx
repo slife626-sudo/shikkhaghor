@@ -20,7 +20,7 @@ export default async function AttendanceReport({ params, searchParams }: {
   const { slug } = await params;
   const sp = await searchParams;
   const ctx = await requireMember(slug, ['admin', 'teacher']);
-  const P = term(ctx.inst.type).program;
+  const P = term(ctx.inst.type, ctx.inst.site).program;
   const secs = await allowedSections(ctx);
   const today = todayBD();
   const base = `${instBase(slug)}/admin/attendance`;

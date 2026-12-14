@@ -53,7 +53,7 @@ export default async function AdmitCards({ params, searchParams }: {
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 26, fontSize: 12 }}>
                 <span style={{ borderTop: '1px solid #111' }}>শ্রেণি শিক্ষক</span>
-                <span style={{ borderTop: '1px solid #111' }}>{term(inst.type).head}</span>
+                <span style={{ borderTop: '1px solid #111' }}>{term(inst.type, inst.site).head}</span>
               </div>
             </div>
           ))}

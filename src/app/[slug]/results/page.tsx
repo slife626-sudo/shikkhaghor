@@ -24,7 +24,7 @@ export default async function PublicResults({ params, searchParams }: {
   const sp = await searchParams;
   const inst = await getInstitution(slug);
   if (!inst || inst.status === 'suspended' || inst.site.showResults === false) notFound();
-  const P = term(inst.type).program;
+  const P = term(inst.type, inst.site).program;
   const [exs, cls, secs] = await Promise.all([
     db.query.exams.findMany({ where: and(eq(exams.institutionId, inst.id), eq(exams.published, true)), orderBy: desc(exams.createdAt), limit: 10 }),
     db.query.classes.findMany({ where: eq(classes.institutionId, inst.id), orderBy: asc(classes.sortOrder) }),

@@ -19,7 +19,7 @@ export default async function PortalReceipt({ params }: { params: Promise<{ slug
   return (
     <main className="page" style={{ margin: '0 auto' }}>
       <div className="row noprint"><Link className="btn" href={`${instBase(slug)}/portal?c=${p.studentId}`}>← পোর্টাল</Link><PrintButton /></div>
-      <Receipt paymentId={p.id} inst={inst} program={term(inst.type).program} />
+      <Receipt paymentId={p.id} inst={inst} program={term(inst.type, inst.site).program} />
     </main>
   );
 }

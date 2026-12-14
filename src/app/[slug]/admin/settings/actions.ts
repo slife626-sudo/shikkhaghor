@@ -43,6 +43,7 @@ export async function saveSettings(slug: string, fd: FormData) {
       ...inst.site,
       heroTitle: p.heroTitle, heroSubtitle: p.heroSubtitle, headMessage: richHead !== null ? richToText(richHead) : p.headMessage, headMessageHtml: richHead ?? inst.site.headMessageHtml, paymentNote: cleanRichInput(p.paymentNote ?? '', 3000) || undefined, officeHours: p.officeHours, showResults: fd.get('showResults') === 'on',
       color: p.color ?? inst.site.color, admissionOpen: fd.get('admissionOpen') === 'on',
+      headTitle: String(fd.get('headTitle') ?? '').replace(/\s+/g, ' ').trim().slice(0, 30) || undefined,
     },
   }).where(eq(institutions.id, inst.id));
 

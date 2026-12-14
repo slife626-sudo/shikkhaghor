@@ -18,7 +18,7 @@ export default async function Contact({ params }: { params: Promise<{ slug: stri
   if (!inst || inst.status === 'suspended') notFound();
   const s = inst.site;
   const b = instBase(inst.slug);
-  const T = term(inst.type);
+  const T = term(inst.type, inst.site);
   const map = mapSrc(s.mapEmbed ?? '');
   const directions = inst.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${inst.name}, ${inst.address}`)}` : '';
   const fb = httpsUrl(s.facebook ?? ''), yt = httpsUrl(s.youtube ?? '');

@@ -30,7 +30,7 @@ export default async function EditStudent({ params, searchParams }: {
       <main className="page">
         {e && <p className="alert bad">{e}</p>}
         <form action={editStudent.bind(null, slug, s.id)} className="card">
-          <StudentFields slug={slug} institutionId={inst.id} program={term(inst.type).program} sections={sections}
+          <StudentFields slug={slug} institutionId={inst.id} program={term(inst.type, inst.site).program} sections={sections}
             d={{ ...s, guardianName: s.guardian.name, guardianPhone: s.guardian.phone, photoUrl: s.photo?.url }} />
           <p className="sm mute">শাখা বদলালে নতুন শাখায় শেষ রোল নম্বর দেওয়া হবে; শিক্ষার্থীর আইডি বদলাবে না। মোবাইল নম্বর বদলালে অভিভাবক হিসেবে নতুন নম্বর যুক্ত হবে।</p>
           <div className="actions"><SubmitButton>সেভ করুন</SubmitButton></div>

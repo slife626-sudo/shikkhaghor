@@ -8,6 +8,14 @@ export const TERMS = {
 } as const;
 
 export type InstitutionType = keyof typeof TERMS;
-export const term = (t: string) => TERMS[(t in TERMS ? t : 'school') as InstitutionType];
+/**
+ * প্রতিষ্ঠানের ধরন অনুযায়ী শব্দ। site দিলে সেটিংসে লেখা পদবি (যেমন "পরিচালক") ধরনের ডিফল্ট পদবির জায়গা নেয় —
+ * ওয়েবসাইট, মার্কশিট, রসিদ, প্রবেশপত্র সব জায়গায় একসাথে বদলায়।
+ */
+export function term(t: string, site?: { headTitle?: string } | null) {
+  const base = TERMS[(t in TERMS ? t : 'school') as InstitutionType];
+  const h = site?.headTitle?.trim();
+  return h ? { ...base, head: h } : base;
+}
 
 export const PAYMENT_METHODS = ['ক্যাশ', 'বিকাশ', 'নগদ', 'রকেট', 'ব্যাংক'] as const;

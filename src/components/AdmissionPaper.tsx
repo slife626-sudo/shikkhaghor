@@ -125,7 +125,7 @@ export function AdmissionPaper({ inst, a, className, today, showDocs, part = 'al
         </dl>
         <div className="pf-photo">{d.photoUrl ? <img src={d.photoUrl} alt="" /> : 'ছবি'}</div>
       </div>
-      <div className="pf-sign"><span>একাডেমিক দায়িত্বপ্রাপ্তের স্বাক্ষর</span><span>{term(inst.type).head}-এর স্বাক্ষর</span></div>
+      <div className="pf-sign"><span>একাডেমিক দায়িত্বপ্রাপ্তের স্বাক্ষর</span><span>{term(inst.type, inst.site).head}-এর স্বাক্ষর</span></div>
       <p style={{ fontSize: 12, marginTop: 14 }}>পরীক্ষার দিন এই প্রবেশপত্র সাথে আনতে হবে। ছাপা তারিখ: {bnDate(today)}</p>
       </div>
       )}

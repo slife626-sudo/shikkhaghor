@@ -17,7 +17,7 @@ export function SiteFrame({ inst, children, active }: { inst: Inst; children: Re
   const p = palette(s.color);
   const b = instBase(inst.slug);
   const home = b || '/';
-  const T = term(inst.type);
+  const T = term(inst.type, inst.site);
   const nav: [string, string, string][] = [
     ['home', 'হোম', home],
     ['about', 'আমাদের সম্পর্কে', `${b}/#about`],

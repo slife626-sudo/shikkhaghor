@@ -33,7 +33,7 @@ export default async function Cards({ params, searchParams }: {
       </div>
       {show.map((r) => (
         <ReportCard key={r.student.id} inst={inst} examName={ex.name} className={data.cls.name} subjects={data.subs}
-          r={r} outOf={data.ranked.length} headTitle={term(inst.type).head} />
+          r={r} outOf={data.ranked.length} headTitle={term(inst.type, inst.site).head} />
       ))}
       {!show.length && <p className="empty">কোনো শিক্ষার্থী নেই।</p>}
     </main>

@@ -60,7 +60,7 @@ export default async function PortalMarksheet({ params, searchParams }: {
       {sp.e && <p className="alert bad noprint">{sp.e}</p>}
       <Marksheet inst={inst} examName={ex.name} className={kid.class.name} section={kid.section.name}
         student={{ name: kid.name, roll: kid.roll, code: kid.code }} father={g?.name ?? ''} rec={rec} scale={s.scale}
-        verifyUrl={url} headTitle={term(inst.type).head} outOf={outOf} opt={getConfig(inst.site, inst.type).marksheet} />
+        verifyUrl={url} headTitle={term(inst.type, inst.site).head} outOf={outOf} opt={getConfig(inst.site, inst.type).marksheet} />
 
       {reviews.length > 0 && (
         <div className="card noprint">

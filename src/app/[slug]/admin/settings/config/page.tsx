@@ -116,9 +116,9 @@ export default async function ConfigPage({ params, searchParams }: {
             <div className="fg">
               <label>স্বাক্ষর ১<input name="sign1" defaultValue={m.sign1} placeholder="ফাঁকা = ঘর থাকবে না" /></label>
               <label>স্বাক্ষর ২<input name="sign2" defaultValue={m.sign2} placeholder="ফাঁকা = ঘর থাকবে না" /></label>
-              <label>স্বাক্ষর ৩<input name="sign3" defaultValue={m.sign3} placeholder={term(inst.type).head} /></label>
+              <label>স্বাক্ষর ৩<input name="sign3" defaultValue={m.sign3} placeholder={term(inst.type, inst.site).head} /></label>
             </div>
-            <div className="cf-foot"><p>স্বাক্ষর ৩ ফাঁকা থাকলে “{term(inst.type).head}” বসে।</p><SubmitButton>মার্কশিট সেভ করুন</SubmitButton></div>
+            <div className="cf-foot"><p>স্বাক্ষর ৩ ফাঁকা থাকলে “{term(inst.type, inst.site).head}” বসে।</p><SubmitButton>মার্কশিট সেভ করুন</SubmitButton></div>
           </form>
         </section>
       </main>

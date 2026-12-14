@@ -27,7 +27,7 @@ export default async function AcademicPage({ params, searchParams }: {
   const { slug } = await params;
   const sp = await searchParams;
   const { inst } = await requireMember(slug, ['admin']);
-  const P = term(inst.type).program;
+  const P = term(inst.type, inst.site).program;
   const year = await getCurrentYear(inst.id);
   const base = `${instBase(slug)}/admin/academic`;
 

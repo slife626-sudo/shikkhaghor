@@ -34,7 +34,7 @@ export default async function PublicHome({ params }: { params: Promise<{ slug: s
   const { slug } = await params;
   const inst = await getInstitution(slug);
   if (!inst || inst.status === 'suspended') notFound();
-  const T = term(inst.type);
+  const T = term(inst.type, inst.site);
   const s = inst.site;
   const b = instBase(slug);
   const p = palette(s.color);

@@ -23,7 +23,7 @@ export default async function NewStudent({ params, searchParams }: { params: Pro
       <main className="page">
         {e && <p className="alert bad">{e}</p>}
         <form action={admitStudent.bind(null, slug)} className="card">
-          <StudentFields slug={slug} institutionId={inst.id} program={term(inst.type).program} sections={sections} />
+          <StudentFields slug={slug} institutionId={inst.id} program={term(inst.type, inst.site).program} sections={sections} />
           <div className="actions"><SubmitButton>ভর্তি সম্পন্ন করুন</SubmitButton></div>
         </form>
       </main>

@@ -64,7 +64,7 @@ export default async function Marksheets({ params, searchParams }: {
       {rows.map(({ r, s, father, sec: sn }, i) => (
         <Marksheet key={r.studentId} inst={inst} examName={ex.name} className={c.name} section={sn}
           student={{ name: s.name, roll: s.roll, code: s.code }} father={father} rec={r} scale={settings.scale}
-          verifyUrl={urls[i]} headTitle={term(inst.type).head} outOf={outOf} opt={getConfig(inst.site, inst.type).marksheet} />
+          verifyUrl={urls[i]} headTitle={term(inst.type, inst.site).head} outOf={outOf} opt={getConfig(inst.site, inst.type).marksheet} />
       ))}
       {!rows.length && <p className="empty">কোনো ফল নেই। আগে নম্বর দিন।</p>}
     </main>

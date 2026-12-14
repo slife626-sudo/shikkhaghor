@@ -53,7 +53,7 @@ export default async function AdminLayout({ children, params }: { children: Reac
   return (
     <div className="app">
       <nav className="side" aria-label="প্রধান মেনু">
-        <div className="brand"><b>{inst.name}</b><span>{term(inst.type).label} · {session.name}</span></div>
+        <div className="brand"><b>{inst.name}</b><span>{term(inst.type, inst.site).label} · {session.name}</span></div>
         {NAV.map((g) => {
           // কনফিগারেশনে বন্ধ করা মডিউল মেনুতে দেখায় না
           const items = g.items.filter((i) => i[2].includes(role) && pathEnabled(cfg, i[0]));
