@@ -5,11 +5,11 @@
 export type Change = { field: string; from: string | number | null; to: string | number | null };
 
 /** আগের ও নতুন মানের তুলনা — শুধু যেগুলো বদলেছে (অডিট লগে "কী থেকে কী" দেখানোর জন্য) */
-export function diff<T extends Record<string, unknown>>(before: T, after: Partial<T>, labels: Partial<Record<keyof T, string>>): Change[] {
+export function diff(before: Record<string, unknown>, after: Record<string, unknown>, labels: Record<string, string>): Change[] {
   const out: Change[] = [];
-  for (const k of Object.keys(after) as (keyof T)[]) {
+  for (const k of Object.keys(after)) {
     const a = norm(before[k]), b = norm(after[k]);
-    if (a !== b) out.push({ field: labels[k] ?? String(k), from: a, to: b });
+    if (a !== b) out.push({ field: labels[k] ?? k, from: a, to: b });
   }
   return out;
 }
