@@ -2,7 +2,10 @@ import 'server-only';
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { db, withTx } from '@/db';
 import { donations, donors, files, invoices, ledgerEntries, paymentLines, payments, users } from '@/db/schema';
-import { finAccounts, finAudit, finSalaries, finTransfers, finTrash, finVoids, finVouchers, type TrashKind } from '@/db/schema-finance';
+import { finAccounts, finAudit, finBillPayments, finSalaries, finTransfers, finTrash, finVoids, finVoucherItems, finVouchers, type TrashKind, type VoucherLine } from '@/db/schema-finance';
+import { orEmpty } from './db-ready';
+import { linesTotal, needsLines } from './fin-lines';
+import { voucherItems } from './voucher-extra';
 import { changeText, diff, unvoidProblems } from './fin-edit-engine';
 import { finLog } from './finance';
 import { todayBD } from './format';
@@ -37,24 +40,39 @@ export async function loadLedger(institutionId: string, id: string) {
     .where(and(eq(ledgerEntries.id, id), eq(ledgerEntries.institutionId, institutionId)));
   if (!row) return null;
   const [sal] = await db.select({ id: finSalaries.id }).from(finSalaries).where(eq(finSalaries.ledgerEntryId, id));
-  return { ...row, salary: Boolean(sal) };
+  // বিলের আদায় থেকে আসা আয় — বিলের পাতা থেকেই বাতিল করতে হয় (নইলে বিলের বকেয়া মিলবে না)
+  const bill = await orEmpty(db.select({ id: finBillPayments.billId }).from(finBillPayments).where(eq(finBillPayments.ledgerEntryId, id)));
+  const items = (await voucherItems([id])).get(id) ?? null;
+  return { ...row, salary: Boolean(sal), billId: bill[0]?.id ?? null, items };
 }
 const SALARY_MSG = 'এটা বেতন-ভাতার ভাউচার — বদলাতে বা বাতিল করতে হিসাব কেন্দ্র → বেতন-ভাতা থেকে "পরিশোধ বাতিল" করুন';
+const BILL_MSG = 'এটা বিলের টাকা আদায়ের আয় — বদলাতে বা বাতিল করতে হিসাব কেন্দ্র → বিল থেকে সেই রসিদ বাতিল করুন';
 
-export async function editLedger(w: Who, id: string, x: { type: 'income' | 'expense'; category: string; amount: number; method: string; entryDate: string; note: string | null; payee: string | null }) {
+export async function editLedger(w: Who, id: string, x: { type: 'income' | 'expense'; category: string; amount: number; method: string; entryDate: string; note: string | null; payee: string | null }, lines?: VoucherLine[]) {
   const cur = await loadLedger(w.institutionId, id);
   if (!cur) throw new UserError('লেনদেন পাওয়া যায়নি');
   if (cur.salary) throw new UserError(SALARY_MSG);
+  if (cur.billId) throw new UserError(BILL_MSG);
+  // লাইন দেওয়া থাকলে মোট টাকা = লাইনের যোগফল
+  if (lines && lines.length) x = { ...x, amount: linesTotal(lines) };
+  const oldLines = cur.items?.lines ?? [];
+  const newLines = lines ? (needsLines(lines) ? lines : []) : oldLines;
+  const linesChanged = JSON.stringify(oldLines) !== JSON.stringify(newLines);
   if (x.category.length < 2) throw new UserError('খাত লিখুন');
   checkAmount(x.amount); checkDate(x.entryDate);
   // ভাউচার নম্বরে ধরন লেখা (DV/CV) — নম্বরযুক্ত ভাউচারের ধরন বদলানো যায় না
   if (cur.v && x.type !== cur.e.type) throw new UserError('নম্বরযুক্ত ভাউচারের ধরন (আয়/ব্যয়) বদলানো যায় না — বাতিল করে নতুন ভাউচার করুন');
   const ch = diff({ ...cur.e, payee: cur.v?.payee ?? null }, { ...x, payee: cur.v ? x.payee : null }, L_LEDGER);
+  if (linesChanged) ch.push({ field: 'লাইন', from: oldLines.map((l) => `${l.label} ৳${l.amount}`).join(', ') || null, to: newLines.map((l) => `${l.label} ৳${l.amount}`).join(', ') || null });
   if (!ch.length) return { changed: 0, ref: cur.v?.voucherNo ?? cur.e.category };
   await withTx(async (tx) => {
     await tx.update(ledgerEntries).set({ type: x.type, category: x.category, amount: x.amount, method: x.method, entryDate: x.entryDate, note: x.note })
       .where(and(eq(ledgerEntries.id, id), eq(ledgerEntries.institutionId, w.institutionId)));
     if (cur.v) await tx.update(finVouchers).set({ payee: x.payee }).where(eq(finVouchers.ledgerEntryId, id));
+    if (linesChanged) {
+      if (cur.items) await tx.update(finVoucherItems).set({ lines: newLines }).where(eq(finVoucherItems.ledgerEntryId, id));
+      else await tx.insert(finVoucherItems).values({ ledgerEntryId: id, institutionId: w.institutionId, lines: newLines });
+    }
   });
   const ref = cur.v?.voucherNo ?? cur.e.category;
   await finLog({ institutionId: w.institutionId, userId: w.userId, action: 'edit-ledger', note: changeText(ch), detail: { ref, id, changes: ch } });
@@ -65,11 +83,12 @@ export async function trashLedger(w: Who, id: string, reason: string) {
   const cur = await loadLedger(w.institutionId, id);
   if (!cur) throw new UserError('লেনদেন পাওয়া যায়নি');
   if (cur.salary) throw new UserError(SALARY_MSG);
+  if (cur.billId) throw new UserError(BILL_MSG);
   const label = `${cur.v ? cur.v.voucherNo + ' · ' : ''}${cur.e.type === 'income' ? 'আয়' : 'ব্যয়'} · ${cur.e.category}`;
   await withTx(async (tx) => {
     await tx.insert(finTrash).values({
       institutionId: w.institutionId, kind: 'ledger', recordId: id, label, amount: cur.e.amount, recordDate: cur.e.entryDate,
-      data: { entry: cur.e, voucher: cur.v }, reason, deletedBy: w.userId,
+      data: { entry: cur.e, voucher: cur.v, items: cur.items ? { lines: cur.items.lines, fileId: cur.items.fileId } : null }, reason, deletedBy: w.userId,
     });
     await tx.delete(ledgerEntries).where(and(eq(ledgerEntries.id, id), eq(ledgerEntries.institutionId, w.institutionId))); // ভাউচার সাথে সরে
   });
@@ -172,6 +191,11 @@ export async function restoreTrash(w: Who, trashId: string) {
         ledgerEntryId: t.recordId, institutionId: w.institutionId, voucherNo: String(v.voucherNo), payee: (v.payee as string | null) ?? null,
         createdBy: await userOk(v.createdBy), createdAt: toDate(v.createdAt),
       });
+      const it = d.items;
+      if (it) {
+        const fid = typeof it.fileId === 'string' && (await tx.select({ id: files.id }).from(files).where(eq(files.id, it.fileId))).length ? it.fileId : null;
+        await tx.insert(finVoucherItems).values({ ledgerEntryId: t.recordId, institutionId: w.institutionId, lines: (it.lines as VoucherLine[]) ?? [], fileId: fid });
+      }
     } else if (t.kind === 'transfer') {
       const x = d.transfer!;
       const ids = [String(x.fromAccountId), String(x.toAccountId)];

@@ -12,7 +12,7 @@ import { SCALE_PRESETS } from '@/lib/result-engine';
 import { requireMember } from '@/lib/tenant';
 import { errorText, UserError } from '@/lib/users';
 
-type Part = 'modules' | 'examTypes' | 'result' | 'marksheet' | 'mobile' | 'perms';
+type Part = 'modules' | 'examTypes' | 'result' | 'marksheet' | 'mobile' | 'perms' | 'finance' | 'share';
 const BN = '০১২৩৪৫৬৭৮৯';
 const ascii = (s: string) => s.replace(/[০-৯]/g, (d) => String(BN.indexOf(d))).trim();
 
@@ -99,8 +99,19 @@ export async function savePerms(slug: string, fd: FormData) {
     // নিজেকে বাদ দিয়ে অন্যদের মূল অ্যাডমিন করলে নিজেই আটকে যেতে পারেন — তাই প্ল্যাটফর্ম ছাড়া নিজে থাকতেই হবে
     if (owners.length && !session.platform && !owners.includes(session.uid)) throw new UserError('মূল অ্যাডমিনের তালিকায় নিজেকেও রাখুন');
     const od = String(f.get('otherDelete') ?? '');
-    return { owners, finEdit: lv('finEdit', 'owners'), finVoid: lv('finVoid', 'owners'), otherDelete: od === 'owners' ? 'owners' : 'admins' };
+    return { owners, finEdit: lv('finEdit', 'owners'), finVoid: lv('finVoid', 'owners'), otherDelete: od === 'owners' ? 'owners' : 'admins', approve: String(f.get('approve')) === 'admins' ? 'admins' : 'owners' };
   }, fd);
+}
+
+export async function saveFinance(slug: string, fd: FormData) {
+  await savePart(slug, 'finance', (f) => {
+    const a = String(f.get('approval') ?? 'off');
+    return { voucherLines: f.get('voucherLines') === 'on', voucherPhoto: f.get('voucherPhoto') === 'on', approval: a === 'accountant' || a === 'all' ? a : 'off' };
+  }, fd);
+}
+
+export async function saveShare(slug: string, fd: FormData) {
+  await savePart(slug, 'share', (f) => ({ whatsapp: f.get('whatsapp') === 'on', publicLink: f.get('publicLink') === 'on' }), fd);
 }
 
 export async function resetPart(slug: string, part: Part) {

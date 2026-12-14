@@ -6,7 +6,7 @@ import { db } from '@/db';
 import { classes, memberships, students } from '@/db/schema';
 import {
   finAccounts, finBudgets, finClosings, finConcessions, finHeadAmounts, finHeads, finInvoiceMeta, finSalaries, finStaff, finTransfers,
-  type AccountKind, type ConcessionMode, type FeeFrequency, type InvoiceKindName,
+  type AccountKind, type ConcessionMode, type FeeFrequency, type InvoiceKindName, type VoucherLine,
 } from '@/db/schema-finance';
 import {
   applyLateFines, balanceAsOf, createVoucher, finLog, generateHeadInvoices, generateSalarySheet, paySalaries,
@@ -15,7 +15,10 @@ import {
 import { ascii, parseLines, parseTaka, salaryOf } from '@/lib/finance-engine';
 import { normalizePhone, todayBD } from '@/lib/format';
 import { instBase } from '@/lib/paths';
+import { isMissingTable } from '@/lib/db-ready';
+import { cleanLines, linesTotal, needsLines } from '@/lib/fin-lines';
 import { need, permsFor } from '@/lib/perms-server';
+import { approveRequest, createRequest, ownImage, rejectRequest } from '@/lib/voucher-extra';
 import { requireMember } from '@/lib/tenant';
 import { PAYMENT_METHODS } from '@/lib/terms';
 import { errorText, UserError } from '@/lib/users';
@@ -255,26 +258,58 @@ export async function closeDay(slug: string, accountId: string, fd: FormData) {
 }
 
 /* ================= ভাউচার ================= */
+/**
+ * নতুন ভাউচার। কনফিগারেশন → হিসাব অনুযায়ী:
+ * - একাধিক লাইন থাকলে মোট টাকা = লাইনের যোগফল; বিলের ছবি যুক্ত করা যায়;
+ * - অনুমোদনের ধাপ চালু থাকলে (আর লেখক নিজে অনুমোদক না হলে) আগে "আবেদন" হয়, অনুমোদনের পর ভাউচার।
+ */
 export async function addVoucher(slug: string, fd: FormData) {
-  const { inst, session } = await requireMember(slug, ['admin', 'accountant']);
+  const pm = await permsFor(slug, ['admin', 'accountant']);
+  const { inst, session, role, cfg } = pm;
   let id = '', ok = '', error = '';
   try {
     const type = str(fd, 'type') === 'income' ? 'income' : 'expense';
     const category = str(fd, 'category', 60);
     if (category.length < 2) throw new UserError('খাত লিখুন');
-    const amount = int(fd, 'amount', { min: 1 })!;
+    let lines: VoucherLine[] = [];
+    if (cfg.finance.voucherLines && fd.get('lines') != null) {
+      try { lines = cleanLines(fd.get('lines')); } catch (e) { throw new UserError(e instanceof Error ? e.message : 'লাইন সঠিক নয়'); }
+    }
+    const amount = lines.length ? linesTotal(lines) : int(fd, 'amount', { min: 1 })!;
+    if (amount < 1) throw new UserError('টাকা দিন');
     const date = str(fd, 'date') || todayBD();
     if (!isDate(date) || date > todayBD()) throw new UserError('ভবিষ্যতের তারিখ দেওয়া যাবে না');
-    const r = await createVoucher({
-      institutionId: inst.id, userId: session.uid, type, category, amount, date, method: method(fd),
-      payee: str(fd, 'payee', 80) || null, note: str(fd, 'note') || null,
-    });
-    id = r.entry.id;
-    ok = `ভাউচার ${r.voucherNo} তৈরি হয়েছে`;
-    await finLog({ institutionId: inst.id, userId: session.uid, action: 'voucher', detail: { voucherNo: r.voucherNo, type, category, amount } });
-  } catch (e) { error = errorText(e); }
+    const fileId = cfg.finance.voucherPhoto ? await ownImage(inst.id, str(fd, 'photoFileId', 40)) : null;
+    const keep = needsLines(lines) ? lines : [];
+    // এক লাইনের হলে বিবরণটাই নোট (আগের মতো)
+    const note = str(fd, 'note') || (lines.length === 1 ? lines[0].label : '') || null;
+    const x = { type, category, amount, date, method: method(fd), payee: str(fd, 'payee', 80) || null, note } as const;
+
+    const needApproval = cfg.finance.approval === 'all' || (cfg.finance.approval === 'accountant' && role === 'accountant');
+    if (needApproval && !pm.canApprove) {
+      await createRequest(inst.id, session.uid, { ...x, lines: keep, fileId });
+      ok = `খরচের আবেদন জমা হয়েছে (৳${amount}) — অনুমোদন হলে ভাউচার নম্বর পাবে`;
+    } else {
+      const r = await createVoucher({ institutionId: inst.id, userId: session.uid, ...x, lines: keep, fileId });
+      id = r.entry.id;
+      ok = `ভাউচার ${r.voucherNo} তৈরি হয়েছে`;
+      await finLog({ institutionId: inst.id, userId: session.uid, action: 'voucher', detail: { voucherNo: r.voucherNo, type, category, amount } });
+    }
+  } catch (e) { error = isMissingTable(e) ? 'ডেটাবেস আপডেট বাকি — Neon-এ একবার neon-update-8.sql চালান' : errorText(e); }
   revalidatePath(`/${slug}`, 'layout');
-  redirect(`${F(slug)}/vouchers?` + (error ? 'e=' + encodeURIComponent(error) : `ok=${encodeURIComponent(ok)}&v=${id}`));
+  redirect(`${F(slug)}/vouchers?` + (error ? 'e=' + encodeURIComponent(error) : `ok=${encodeURIComponent(ok)}${id ? `&v=${id}` : ''}`));
+}
+
+export async function decideRequest(slug: string, id: string, approve: boolean, fd: FormData) {
+  const pm = await permsFor(slug, ['admin', 'accountant']);
+  await run(slug, `${F(slug)}/vouchers`, async () => {
+    need(pm, 'approve');
+    if (approve) return `অনুমোদিত — ভাউচার ${await approveRequest(pm.inst.id, pm.session.uid, id)} তৈরি হয়েছে`;
+    const reason = str(fd, 'reason');
+    if (reason.length < 3) throw new UserError('ফেরত দেওয়ার কারণ লিখুন');
+    await rejectRequest(pm.inst.id, pm.session.uid, id, reason);
+    return 'আবেদন ফেরত দেওয়া হয়েছে';
+  });
 }
 
 /* ================= বাজেট ================= */

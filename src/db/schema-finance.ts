@@ -7,7 +7,7 @@
 import {
   boolean, date, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid,
 } from 'drizzle-orm/pg-core';
-import { classes, institutions, invoices, ledgerEntries, memberships, payments, students, users } from './schema';
+import { classes, files, institutions, invoices, ledgerEntries, memberships, payments, students, users } from './schema';
 
 const createdAt = () => timestamp('created_at', { withTimezone: true }).defaultNow().notNull();
 
@@ -146,6 +146,94 @@ export const finVouchers = pgTable('fin_vouchers', {
   createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex('fin_vouchers_inst_no').on(t.institutionId, t.voucherNo)]);
+
+export type VoucherLine = { label: string; qty: string; amount: number };
+
+/**
+ * ভাউচারের লাইন (বিবরণ, পরিমাণ, টাকা) ও বিলের ছবি — আলাদা টেবিলে, যাতে পুরোনো ভাউচার ও পাতা কিছু না বদলায়।
+ * না থাকলে = এক লাইনের সাধারণ ভাউচার; থাকলে মোট টাকা = লাইনের যোগফল। neon-update-8.sql
+ */
+export const finVoucherItems = pgTable('fin_voucher_items', {
+  ledgerEntryId: uuid('ledger_entry_id').primaryKey().references(() => ledgerEntries.id, { onDelete: 'cascade' }),
+  institutionId: uuid('institution_id').notNull().references(() => institutions.id, { onDelete: 'cascade' }),
+  lines: jsonb('lines').$type<VoucherLine[]>().notNull().default([]),
+  fileId: uuid('file_id').references(() => files.id, { onDelete: 'set null' }),
+});
+
+/**
+ * খরচ/আয়ের আবেদন — অনুমোদনের ধাপ চালু থাকলে (কনফিগারেশন → হিসাব) হিসাবরক্ষক এখানে লেখেন,
+ * অনুমোদন হলে তবেই আসল ভাউচার (ledger_entries + fin_vouchers) হয়; তাই অপেক্ষমাণ খরচ কোনো হিসাবে পড়ে না।
+ */
+export type RequestStatus = 'pending' | 'approved' | 'rejected';
+export const finVoucherRequests = pgTable('fin_voucher_requests', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  institutionId: uuid('institution_id').notNull().references(() => institutions.id, { onDelete: 'cascade' }),
+  type: text('type').$type<'income' | 'expense'>().notNull().default('expense'),
+  category: text('category').notNull(),
+  amount: integer('amount').notNull(),
+  method: text('method').notNull(),
+  date: date('date').notNull(),
+  payee: text('payee'),
+  note: text('note'),
+  lines: jsonb('lines').$type<VoucherLine[]>().notNull().default([]),
+  fileId: uuid('file_id').references(() => files.id, { onDelete: 'set null' }),
+  status: text('status').$type<RequestStatus>().notNull().default('pending'),
+  requestedBy: uuid('requested_by').references(() => users.id, { onDelete: 'set null' }),
+  decidedBy: uuid('decided_by').references(() => users.id, { onDelete: 'set null' }),
+  decidedAt: timestamp('decided_at', { withTimezone: true }),
+  decisionNote: text('decision_note'),
+  ledgerEntryId: uuid('ledger_entry_id').references(() => ledgerEntries.id, { onDelete: 'set null' }),
+  createdAt: createdAt(),
+}, (t) => [index('fin_vreq_inst').on(t.institutionId, t.status)]);
+
+/* ---------- শিক্ষার্থী ছাড়া অন্যদের বিল (হল ভাড়া, বই বিক্রি, দোকান ভাড়া…) ---------- */
+export const finParties = pgTable('fin_parties', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  institutionId: uuid('institution_id').notNull().references(() => institutions.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  phone: text('phone'),
+  address: text('address'),
+  createdAt: createdAt(),
+}, (t) => [index('fin_parties_inst').on(t.institutionId)]);
+
+export type BillStatus = 'open' | 'paid' | 'cancelled';
+export const finBills = pgTable('fin_bills', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  institutionId: uuid('institution_id').notNull().references(() => institutions.id, { onDelete: 'cascade' }),
+  partyId: uuid('party_id').notNull().references(() => finParties.id),
+  billNo: text('bill_no').notNull(),
+  /** আয়ের খাত — আদায় হলে আয়-ব্যয়ে এই খাতে পড়ে */
+  category: text('category').notNull(),
+  date: date('date').notNull(),
+  dueDate: date('due_date'),
+  lines: jsonb('lines').$type<VoucherLine[]>().notNull().default([]),
+  amount: integer('amount').notNull(),
+  paid: integer('paid').notNull().default(0),
+  status: text('status').$type<BillStatus>().notNull().default('open'),
+  note: text('note'),
+  cancelReason: text('cancel_reason'),
+  createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex('fin_bills_inst_no').on(t.institutionId, t.billNo), index('fin_bills_inst_date').on(t.institutionId, t.date)]);
+
+/** বিলের টাকা আদায় — প্রতিটির সাথে আয়-ব্যয়ে একটা আয় (ledger_entry_id), তাই ক্যাশ বুক ও রিপোর্টে নিজে থেকে পড়ে */
+export const finBillPayments = pgTable('fin_bill_payments', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  institutionId: uuid('institution_id').notNull().references(() => institutions.id, { onDelete: 'cascade' }),
+  billId: uuid('bill_id').notNull().references(() => finBills.id, { onDelete: 'cascade' }),
+  receiptNo: text('receipt_no').notNull(),
+  amount: integer('amount').notNull(),
+  method: text('method').notNull(),
+  trxId: text('trx_id'),
+  paidOn: date('paid_on').notNull(),
+  note: text('note'),
+  ledgerEntryId: uuid('ledger_entry_id').references(() => ledgerEntries.id, { onDelete: 'set null' }),
+  /** বাতিল হলে: আয়-ব্যয় থেকে সরে, বিলের টাকা আবার বকেয়া; সারিটা কারণসহ থাকে */
+  voidedAt: timestamp('voided_at', { withTimezone: true }),
+  voidReason: text('void_reason'),
+  receivedBy: uuid('received_by').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex('fin_billpay_inst_no').on(t.institutionId, t.receiptNo), index('fin_billpay_bill').on(t.billId)]);
 
 /** বার্ষিক বাজেট — খাতভিত্তিক */
 export const finBudgets = pgTable('fin_budgets', {

@@ -3,6 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { isMissingTable } from '@/lib/db-ready';
 import { cleanReason, safeBack } from '@/lib/fin-edit-engine';
+import { cleanLines } from '@/lib/fin-lines';
 import {
   editDonation, editLedger, editPayment, editTransfer, restoreTrash, trashDonation, trashLedger, trashTransfer, unvoidPayment,
 } from '@/lib/fin-edit';
@@ -51,10 +52,12 @@ export async function saveEdit(slug: string, kind: EditKind, id: string, fd: For
     const w = { institutionId: inst.id, userId: session.uid };
     let n = 0;
     if (kind === 'ledger') {
+      let lines: ReturnType<typeof cleanLines> | undefined;
+      if (fd.get('lines') != null) { try { lines = cleanLines(fd.get('lines')); } catch (e) { throw new UserError(e instanceof Error ? e.message : 'লাইন সঠিক নয়'); } }
       n = (await editLedger(w, id, {
-        type: str(fd, 'type') === 'income' ? 'income' : 'expense', category: str(fd, 'category', 60), amount: money(fd), method: methodOf(fd),
+        type: str(fd, 'type') === 'income' ? 'income' : 'expense', category: str(fd, 'category', 60), amount: lines?.length ? 1 : money(fd), method: methodOf(fd),
         entryDate: str(fd, 'date', 10), note: opt(fd, 'note'), payee: opt(fd, 'payee', 80),
-      })).changed;
+      }, lines)).changed;
     } else if (kind === 'transfer') {
       n = await editTransfer(w, id, { from: str(fd, 'from', 40), to: str(fd, 'to', 40), amount: money(fd), date: str(fd, 'date', 10), note: opt(fd, 'note') });
     } else if (kind === 'donation') {

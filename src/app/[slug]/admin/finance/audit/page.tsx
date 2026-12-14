@@ -18,6 +18,8 @@ const LABEL: Record<string, string> = {
   'salary-sheet': 'বেতন শিট', 'salary-edit': 'বেতন বদল', 'salary-pay': 'বেতন পরিশোধ', 'salary-unpay': 'বেতন পরিশোধ বাতিল',
   'edit-ledger': 'আয়-ব্যয়/ভাউচার সংশোধন', 'edit-transfer': 'স্থানান্তর সংশোধন', 'edit-donation': 'দান সংশোধন', 'edit-payment': 'রসিদ সংশোধন',
   trash: 'লেনদেন বাতিল', restore: 'বাতিল থেকে ফেরত', unvoid: 'রসিদ ফেরত',
+  'voucher-request': 'খরচের আবেদন', 'voucher-approve': 'খরচ অনুমোদন', 'voucher-reject': 'খরচের আবেদন ফেরত',
+  bill: 'বিল তৈরি', 'bill-pay': 'বিলের আদায়', 'bill-void': 'বিলের রসিদ বাতিল', 'bill-cancel': 'বিল বাতিল',
 };
 
 function detailText(action: string, d: Record<string, unknown>) {
@@ -36,6 +38,10 @@ function detailText(action: string, d: Record<string, unknown>) {
     case 'edit-ledger': case 'edit-transfer': case 'edit-donation': case 'edit-payment': return String(d.ref ?? '');
     case 'trash': case 'restore': return `${d.label} — ${n('amount')}`;
     case 'unvoid': return `${d.receiptNo} — ${n('amount')}`;
+    case 'voucher-request': case 'voucher-reject': return `${d.category} ${n('amount')}`;
+    case 'voucher-approve': return `${d.voucherNo} · ${d.category} ${n('amount')}`;
+    case 'bill': case 'bill-cancel': return `${d.billNo} — ${n('amount')}`;
+    case 'bill-pay': case 'bill-void': return `${d.billNo} · ${d.receiptNo} — ${n('amount')}`;
     default: return typeof d.name === 'string' ? d.name : '';
   }
 }

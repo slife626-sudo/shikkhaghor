@@ -12,6 +12,7 @@ export const MODULES = [
   { key: 'attendance', label: 'হাজিরা', desc: 'দৈনিক উপস্থিতি নেওয়া ও রিপোর্ট', paths: ['/attendance'] },
   { key: 'resultCenter', label: 'ফলাফল কেন্দ্র', desc: 'CQ/MCQ অংশ, অনুমোদনের ধাপ, টেবুলেশন, QR মার্কশিট, পুনঃনিরীক্ষণ', paths: ['/result-center', '/v'] },
   { key: 'hifz', label: 'হিফজ বিভাগ', desc: 'সবক, সাবকি, আমুখতা ও পারা অগ্রগতি', paths: ['/hifz'] },
+  { key: 'bills', label: 'অন্যদের বিল', desc: 'শিক্ষার্থী ছাড়া অন্যদের বিল — হল/দোকান ভাড়া, বই বিক্রি ইত্যাদি; আদায় ও রসিদ', paths: ['/finance/bills'] },
   { key: 'financeCenter', label: 'হিসাব কেন্দ্র', desc: 'ক্যাশ বুক, ভাউচার, বাজেট, বেতন-ভাতা, আর্থিক রিপোর্ট', paths: ['/finance'] },
   { key: 'paymentVerify', label: 'অনলাইন পেমেন্ট যাচাই', desc: 'অভিভাবকের পাঠানো বিকাশ/নগদ পেমেন্ট মিলিয়ে নেওয়া', paths: ['/verify'] },
   { key: 'accounts', label: 'আয়-ব্যয় (সাধারণ)', desc: 'সহজ আয়-ব্যয়ের খাতা', paths: ['/accounts'] },
@@ -108,8 +109,28 @@ export type PermOptions = {
   finVoid: PermLevel;
   /** অন্যান্য তথ্য মোছা (নোটিশ, পরীক্ষা, শ্রেণি/শাখা/বিষয়, ভর্তি আবেদন, শিক্ষার্থী) — হিসাবরক্ষক কখনো নয় */
   otherDelete: Exclude<PermLevel, 'staff'>;
+  /** খরচের আবেদন অনুমোদন (অনুমোদনের ধাপ চালু থাকলে) */
+  approve: Exclude<PermLevel, 'staff'>;
 };
-export const DEFAULT_PERMS: PermOptions = { owners: [], finEdit: 'owners', finVoid: 'owners', otherDelete: 'admins' };
+
+/* ---------------- হিসাবের বাড়তি সুবিধা ও WhatsApp ---------------- */
+export type FinanceOptions = {
+  /** এক ভাউচারে একাধিক লাইন (যেমন একই দোকান থেকে কয়েকটা জিনিস) */
+  voucherLines: boolean;
+  /** ভাউচারে বিল/রসিদের ছবি যুক্ত করা */
+  voucherPhoto: boolean;
+  /** off = সরাসরি ভাউচার; accountant = হিসাবরক্ষকের খরচ অনুমোদনের পর; all = সবার খরচ অনুমোদনের পর */
+  approval: 'off' | 'accountant' | 'all';
+};
+export const DEFAULT_FINANCE: FinanceOptions = { voucherLines: true, voucherPhoto: true, approval: 'off' };
+export type ShareOptions = {
+  /** রসিদ/ভাউচার/বিল WhatsApp-এ পাঠানোর বোতাম */
+  whatsapp: boolean;
+  /** বার্তায় রসিদ দেখার লিংক (লগইন ছাড়া খোলে, অনুমান করা যায় না এমন ঠিকানা) */
+  publicLink: boolean;
+};
+export const DEFAULT_SHARE: ShareOptions = { whatsapp: true, publicLink: true };
+export const DEFAULT_PERMS: PermOptions = { owners: [], finEdit: 'owners', finVoid: 'owners', otherDelete: 'admins', approve: 'owners' };
 export const PERM_LABEL: Record<PermLevel, string> = { owners: 'শুধু মূল অ্যাডমিন', admins: 'সব অ্যাডমিন', staff: 'অ্যাডমিন ও হিসাবরক্ষক' };
 const isLevel = (v: unknown): v is PermLevel => v === 'owners' || v === 'admins' || v === 'staff';
 
@@ -121,6 +142,8 @@ export type AppConfig = {
   staffAtt: StaffAttOptions;
   mobile: MobileOptions;
   perms: PermOptions;
+  finance: FinanceOptions;
+  share: ShareOptions;
 };
 /** jsonb-তে যেমন থাকে — সব ঐচ্ছিক */
 export type StoredConfig = {
@@ -131,6 +154,8 @@ export type StoredConfig = {
   staffAtt?: Partial<StaffAttOptions>;
   mobile?: Partial<MobileOptions>;
   perms?: Partial<PermOptions>;
+  finance?: Partial<FinanceOptions>;
+  share?: Partial<ShareOptions>;
 };
 
 export const DEFAULT_RESULT: ResultDefaults = { preset: 'bd5', passPct: 33, componentPass: true, optionalBonus: 2, graceMax: 0, graceSubjects: 0 };
@@ -152,6 +177,8 @@ export function getConfig(site: { config?: StoredConfig } | null | undefined, in
   const sa = c.staffAtt ?? {};
   const mo = c.mobile ?? {};
   const pe = c.perms ?? {};
+  const fi = c.finance ?? {};
+  const sh = c.share ?? {};
   const lts = Array.isArray(sa.leaveTypes) ? cleanLeaveTypes(sa.leaveTypes) : [];
   return {
     modules,
@@ -183,7 +210,13 @@ export function getConfig(site: { config?: StoredConfig } | null | undefined, in
       finEdit: isLevel(pe.finEdit) ? pe.finEdit : DEFAULT_PERMS.finEdit,
       finVoid: isLevel(pe.finVoid) ? pe.finVoid : DEFAULT_PERMS.finVoid,
       otherDelete: pe.otherDelete === 'owners' ? 'owners' : 'admins',
+      approve: pe.approve === 'admins' ? 'admins' : 'owners',
     },
+    finance: {
+      voucherLines: bool(fi.voucherLines, true), voucherPhoto: bool(fi.voucherPhoto, true),
+      approval: fi.approval === 'accountant' || fi.approval === 'all' ? fi.approval : 'off',
+    },
+    share: { whatsapp: bool(sh.whatsapp, true), publicLink: bool(sh.publicLink, true) },
   };
 }
 

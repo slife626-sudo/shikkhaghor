@@ -27,6 +27,7 @@ export async function permsFor(slug: string, roles?: Role[]) {
     canEdit: allowed(cfg, who, 'finEdit', admins),
     canVoid: allowed(cfg, who, 'finVoid', admins),
     canDelete: allowed(cfg, who, 'otherDelete', admins),
+    canApprove: allowed(cfg, who, 'approve', admins),
   };
 }
 
@@ -34,7 +35,7 @@ export async function permsFor(slug: string, roles?: Role[]) {
  * অনুমতি না থাকলে UserError (পাতায় লাল বার্তা হয়ে দেখায়)।
  * permsFor() আগে try-র বাইরে ডাকুন — লগইন না থাকলে সেটা redirect করে, যা try ধরে ফেললে কাজ করবে না।
  */
-export function need(p: { canEdit: boolean; canVoid: boolean; canDelete: boolean }, action: PermAction) {
-  const ok = action === 'finEdit' ? p.canEdit : action === 'finVoid' ? p.canVoid : p.canDelete;
+export function need(p: { canEdit: boolean; canVoid: boolean; canDelete: boolean; canApprove?: boolean }, action: PermAction) {
+  const ok = action === 'finEdit' ? p.canEdit : action === 'finVoid' ? p.canVoid : action === 'approve' ? Boolean(p.canApprove) : p.canDelete;
   if (!ok) throw new UserError(PERM_DENIED[action]);
 }

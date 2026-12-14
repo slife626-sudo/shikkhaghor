@@ -11,6 +11,7 @@ import { bnDate, taka, todayBD } from '@/lib/format';
 import { instBase } from '@/lib/paths';
 import { permsFor } from '@/lib/perms-server';
 import { PAYMENT_METHODS } from '@/lib/terms';
+import { LinesEditor } from '@/components/LinesEditor';
 import { saveEdit, trashRecord, type EditKind } from '../../actions';
 
 export const metadata = { title: 'লেনদেন সম্পাদনা' };
@@ -24,7 +25,7 @@ export default async function EditTx({ params, searchParams }: {
   const sp = await searchParams;
   if (!(k in TITLE)) notFound();
   const kind = k as EditKind;
-  const { inst, canEdit, canVoid } = await permsFor(slug, ['admin', 'accountant']);
+  const { inst, canEdit, canVoid, cfg } = await permsFor(slug, ['admin', 'accountant']);
   const fin = `${instBase(slug)}/admin/finance`;
   const today = todayBD();
 
@@ -42,16 +43,20 @@ export default async function EditTx({ params, searchParams }: {
     const { e, v } = r;
     summary = `${v ? v.voucherNo + ' · ' : ''}${e.type === 'income' ? 'আয়' : 'ব্যয়'} · ${e.category} · ${taka(e.amount)} · ${bnDate(e.entryDate)}`;
     if (r.salary) { voidable = false; note = 'এটা বেতন-ভাতার ভাউচার। বদলাতে বা বাতিল করতে হিসাব কেন্দ্র → বেতন-ভাতা থেকে "পরিশোধ বাতিল" করুন।'; }
-    body = !r.salary && (
+    if (r.billId) { voidable = false; note = 'এটা বিলের টাকা আদায়ের আয়। বদলাতে বা বাতিল করতে বিলের পাতা থেকে সেই রসিদ বাতিল করুন।'; }
+    const lined = Boolean(v) && (cfg.finance.voucherLines || Boolean(r.items?.lines.length));
+    body = !r.salary && !r.billId && (
       <div className="fg">
         <label>ধরন<select name="type" defaultValue={e.type} disabled={Boolean(v)}><option value="expense">ব্যয়</option><option value="income">আয়</option></select></label>
         {v && <input type="hidden" name="type" value={e.type} />}
         <label>খাত<input name="category" defaultValue={e.category} required minLength={2} /></label>
-        <label>টাকা<input name="amount" inputMode="numeric" defaultValue={e.amount} required /></label>
+        {!lined && <label>টাকা<input name="amount" inputMode="numeric" defaultValue={e.amount} required /></label>}
         <label>তারিখ<input name="date" type="date" defaultValue={e.entryDate} max={today} required /></label>
         <Method v={e.method} />
         {v && <label>প্রাপক / প্রদানকারী<input name="payee" defaultValue={v.payee ?? ''} /></label>}
         <label>বিবরণ<input name="note" defaultValue={e.note ?? ''} /></label>
+        {lined && <LinesEditor initial={r.items?.lines.length ? r.items.lines : [{ label: e.note || e.category, qty: '', amount: e.amount }]} />}
+        {r.items?.fileUrl && <p className="sm" style={{ margin: 0 }}>বিলের ছবি: <a href={r.items.fileUrl} target="_blank" rel="noopener noreferrer">দেখুন</a></p>}
       </div>
     );
   } else if (kind === 'transfer') {

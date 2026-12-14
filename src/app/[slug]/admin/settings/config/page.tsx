@@ -11,7 +11,7 @@ import { instBase } from '@/lib/paths';
 import { SCALE_PRESETS } from '@/lib/result-engine';
 import { requireMember } from '@/lib/tenant';
 import { term } from '@/lib/terms';
-import { resetPart, saveExamTypes, saveMarksheet, saveMobile, saveModules, savePerms, saveResultDefaults } from './actions';
+import { resetPart, saveExamTypes, saveFinance, saveMarksheet, saveMobile, saveModules, savePerms, saveResultDefaults, saveShare } from './actions';
 
 export const metadata = { title: 'কনফিগারেশন' };
 
@@ -19,6 +19,7 @@ const OK: Record<string, string> = {
   modules: 'মডিউল সেভ হয়েছে — মেনু এখনই বদলে গেছে।', examTypes: 'পরীক্ষার ধরন সেভ হয়েছে।',
   result: 'ফলাফলের ডিফল্ট সেভ হয়েছে — নতুন পরীক্ষায় প্রযোজ্য।', marksheet: 'মার্কশিটের সেটিংস সেভ হয়েছে।',
   mobile: 'মোবাইল অ্যাপের সেটিংস সেভ হয়েছে।', perms: 'অনুমতি সেভ হয়েছে — এখনই কার্যকর।',
+  finance: 'হিসাবের সেটিংস সেভ হয়েছে।', share: 'WhatsApp-এর সেটিংস সেভ হয়েছে।',
 };
 const CORE = ['ড্যাশবোর্ড', 'শিক্ষার্থী', 'পরীক্ষা ও ফলাফল', 'একাডেমিক সেটআপ', 'ফি ও বকেয়া', 'কর্মচারী ও লগইন', 'সেটিংস'];
 
@@ -63,7 +64,7 @@ export default async function ConfigPage({ params, searchParams }: {
         {sp.e && <p className="alert bad">{sp.e}</p>}
         <nav className="row" aria-label="অংশ">
           <a className="btn s" href="#modules">মডিউল</a><a className="btn s" href="#examTypes">পরীক্ষার ধরন</a>
-          <a className="btn s" href="#result">ফলাফলের নিয়ম</a><a className="btn s" href="#marksheet">মার্কশিট</a><a className="btn s" href="#mobile">মোবাইল অ্যাপ</a><a className="btn s" href="#perms">অনুমতি</a>
+          <a className="btn s" href="#result">ফলাফলের নিয়ম</a><a className="btn s" href="#marksheet">মার্কশিট</a><a className="btn s" href="#mobile">মোবাইল অ্যাপ</a><a className="btn s" href="#perms">অনুমতি</a><a className="btn s" href="#finance">হিসাব ও ভাউচার</a><a className="btn s" href="#share">WhatsApp</a>
           <Link className="btn s" href={`${instBase(slug)}/admin/settings/website`}>ওয়েবসাইট ↗</Link>
           <Link className="btn s" href={`${instBase(slug)}/admin/admissions/settings`}>ভর্তি ফর্ম ↗</Link>
         </nav>
@@ -157,8 +158,38 @@ export default async function ConfigPage({ params, searchParams }: {
               <label>টাকার লেনদেন সম্পাদনা<LevelSel name="finEdit" value={pm.finEdit} /></label>
               <label>টাকার লেনদেন বাতিল ও ফেরত<LevelSel name="finVoid" value={pm.finVoid} /></label>
               <label>অন্যান্য তথ্য মোছা<LevelSel name="otherDelete" value={pm.otherDelete} staff={false} /></label>
+              <label>খরচের আবেদন অনুমোদন<LevelSel name="approve" value={pm.approve} staff={false} /></label>
             </div>
             <div className="cf-foot"><p>টাকার লেনদেন = ফি-র রসিদ, ভাউচার, আয়-ব্যয়, স্থানান্তর ও দান। অন্যান্য = নোটিশ, পরীক্ষা, শ্রেণি/শাখা/বিষয়, ভর্তি আবেদন ও শিক্ষার্থী।</p><SubmitButton>অনুমতি সেভ করুন</SubmitButton></div>
+          </form>
+        </section>
+
+        <section className="card cf-card" id="finance">
+          <div className="hd"><div><h2>হিসাব ও ভাউচার</h2><p>ভাউচারের বাড়তি সুবিধা আর খরচ অনুমোদনের ধাপ। "অন্যদের বিল" চালু/বন্ধ ওপরের মডিউল অংশে।</p></div></div>
+          <form action={saveFinance.bind(null, slug)}>
+            <div className="cf-checks">
+              <div className="cf-mod"><Sw name="voucherLines" on={cfg.finance.voucherLines} title="এক ভাউচারে একাধিক লাইন" desc="যেমন একই দোকান থেকে কয়েকটা জিনিস — মোট নিজে থেকে যোগ হয়" /></div>
+              <div className="cf-mod"><Sw name="voucherPhoto" on={cfg.finance.voucherPhoto} title="বিল / রসিদের ছবি যুক্ত করা" desc="মোবাইলে তোলা ছবি ছোট করে রাখে" /></div>
+            </div>
+            <div className="fg">
+              <label>খরচের অনুমোদন<select name="approval" defaultValue={cfg.finance.approval}>
+                <option value="off">বন্ধ — সাথে সাথে ভাউচার</option>
+                <option value="accountant">হিসাবরক্ষকের লেখা খরচ অনুমোদনের পর</option>
+                <option value="all">সবার লেখা খরচ অনুমোদনের পর</option>
+              </select></label>
+            </div>
+            <div className="cf-foot"><p>অনুমোদনের অপেক্ষায় থাকা খরচ কোনো হিসাবে পড়ে না। যিনি অনুমোদন দিতে পারেন (অনুমতি অংশ দেখুন) তিনি লিখলে সরাসরি ভাউচার হয়।</p><SubmitButton>হিসাবের সেটিংস সেভ করুন</SubmitButton></div>
+          </form>
+        </section>
+
+        <section className="card cf-card" id="share">
+          <div className="hd"><div><h2>WhatsApp-এ রসিদ পাঠানো</h2><p>ফি-র রসিদ, দানের রসিদ, ভাউচার, বিল ও বিলের রসিদ — ছবি বানিয়ে WhatsApp-এ। আলাদা কোনো সেবা বা খরচ লাগে না, ফোনের সাধারণ WhatsApp দিয়েই।</p></div></div>
+          <form action={saveShare.bind(null, slug)}>
+            <div className="cf-checks">
+              <div className="cf-mod"><Sw name="whatsapp" on={cfg.share.whatsapp} title="WhatsApp বোতাম দেখাবে" desc="মোবাইলে ছবি শেয়ার; অভিভাবক/দাতার নম্বর থাকলে সরাসরি চ্যাট" /></div>
+              <div className="cf-mod"><Sw name="publicLink" on={cfg.share.publicLink} title="বার্তায় রসিদ দেখার লিংক" desc="লগইন ছাড়াই খোলে; অনুমান করা যায় না এমন ঠিকানা। বন্ধ করলে আগের সব লিংকও বন্ধ হয়।" /></div>
+            </div>
+            <div className="cf-foot"><p>লিংক বন্ধ থাকলে শুধু ছবি আর লেখা যায়।</p><SubmitButton>WhatsApp-এর সেটিংস সেভ করুন</SubmitButton></div>
           </form>
         </section>
 

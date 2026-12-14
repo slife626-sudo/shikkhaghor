@@ -4,6 +4,8 @@ import { notFound } from 'next/navigation';
 import { db } from '@/db';
 import { donations } from '@/db/schema';
 import { PrintButton } from '@/components/PrintButton';
+import { ShareButtons } from '@/components/ShareButtons';
+import { shareFor } from '@/lib/share';
 import { bn, bnDate, taka } from '@/lib/format';
 import { instBase } from '@/lib/paths';
 import { requireMember } from '@/lib/tenant';
@@ -16,9 +18,10 @@ export default async function DonationReceipt({ params }: { params: Promise<{ sl
   const { inst } = await requireMember(slug, ['admin', 'accountant']);
   const d = await db.query.donations.findFirst({ where: and(eq(donations.id, id), eq(donations.institutionId, inst.id)), with: { donor: true } });
   if (!d) notFound();
+  const share = await shareFor(inst, 'd', d.id);
   return (
     <main className="page">
-      <div className="row noprint"><Link className="btn" href={`${instBase(slug)}/admin/lillah`}>← লিল্লাহ বোর্ডিং</Link><PrintButton /></div>
+      <div className="row noprint"><Link className="btn" href={`${instBase(slug)}/admin/lillah`}>← লিল্লাহ বোর্ডিং</Link><PrintButton />{share && <ShareButtons doc={share.doc} phone={share.phone} link={share.link} />}</div>
       <div className="paper">
         <div className="ph"><b>{inst.name}</b>{inst.address}{inst.eiin ? ` · EIIN ${bn(inst.eiin)}` : ''}<br /><span>দানের রসিদ</span></div>
         <table style={{ fontSize: 15 }}><tbody>

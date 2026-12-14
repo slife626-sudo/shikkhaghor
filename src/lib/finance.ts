@@ -4,7 +4,7 @@ import { db, withTx } from '@/db';
 import { classes, donations, guardians, invoices, ledgerEntries, paymentLines, payments, sections, students } from '@/db/schema';
 import {
   finAccounts, finAdjustments, finAudit, finConcessions, finHeadAmounts, finHeads, finInvoiceMeta, finSalaries, finStaff,
-  finTransfers, finVoids, finVouchers,
+  finTransfers, finVoids, finVoucherItems, finVouchers, type VoucherLine,
 } from '@/db/schema-finance';
 import { nextNumber } from './fees';
 import {
@@ -237,6 +237,8 @@ export async function setupDefaultAccounts(institutionId: string, userId: string
 /* ================= ব্যয়ের ভাউচার ================= */
 export async function createVoucher(o: {
   institutionId: string; userId: string; type: 'income' | 'expense'; category: string; amount: number; date: string; method: string; payee: string | null; note: string | null;
+  /** একাধিক লাইন / বিলের ছবি থাকলে fin_voucher_items-এ (neon-update-8.sql) */
+  lines?: VoucherLine[]; fileId?: string | null;
 }) {
   return withTx(async (tx) => {
     const [e] = await tx.insert(ledgerEntries).values({
@@ -247,6 +249,9 @@ export async function createVoucher(o: {
     const n = await nextNumber(tx, o.institutionId, `voucher-${y}`);
     const voucherNo = `${o.type === 'expense' ? 'DV' : 'CV'}-${y}-${String(n).padStart(5, '0')}`;
     await tx.insert(finVouchers).values({ ledgerEntryId: e.id, institutionId: o.institutionId, voucherNo, payee: o.payee, createdBy: o.userId });
+    if ((o.lines && o.lines.length) || o.fileId) {
+      await tx.insert(finVoucherItems).values({ ledgerEntryId: e.id, institutionId: o.institutionId, lines: o.lines ?? [], fileId: o.fileId ?? null });
+    }
     return { entry: e, voucherNo };
   });
 }

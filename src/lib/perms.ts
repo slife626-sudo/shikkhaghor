@@ -5,7 +5,7 @@
  */
 import type { AppConfig, PermLevel } from './config';
 
-export type PermAction = 'finEdit' | 'finVoid' | 'otherDelete';
+export type PermAction = 'finEdit' | 'finVoid' | 'otherDelete' | 'approve';
 export type Who = { role: 'admin' | 'teacher' | 'accountant'; userId: string; platform?: boolean };
 
 /**
@@ -36,4 +36,5 @@ export const PERM_DENIED: Record<PermAction, string> = {
   finEdit: 'টাকার লেনদেন সম্পাদনার অনুমতি আপনার নেই',
   finVoid: 'টাকার লেনদেন বাতিল বা ফেরতের অনুমতি আপনার নেই',
   otherDelete: 'মোছার অনুমতি আপনার নেই',
+  approve: 'খরচ অনুমোদনের অনুমতি আপনার নেই',
 };

@@ -28,6 +28,8 @@ export const ADMIN_NAV: NavGroup[] = [
     ['/finance/vouchers', '— ভাউচার', ['admin', 'accountant']],
     ['/finance/payroll', '— বেতন-ভাতা', ['admin']],
     ['/finance/reports', '— আর্থিক রিপোর্ট', ['admin', 'accountant']],
+    ['/finance/transactions', '— সব লেনদেন', ['admin', 'accountant']],
+    ['/finance/bills', '— অন্যদের বিল', ['admin', 'accountant']],
     ['/fees', 'ফি ও বকেয়া', ['admin', 'accountant']],
     ['/verify', 'পেমেন্ট যাচাই', ['admin', 'accountant']],
     ['/accounts', 'আয়-ব্যয়', ['admin', 'accountant']],

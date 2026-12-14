@@ -23,3 +23,9 @@ export function isMissingTable(e: unknown) {
 export const RESULT_TABLES = ['result_settings', 'result_subject_rules', 'result_optional_choices', 'result_entries', 'result_submissions', 'result_records', 'result_audit', 'result_reviews', 'result_combos'];
 export const FINANCE_TABLES = ['fin_heads', 'fin_head_amounts', 'fin_concessions', 'fin_invoice_meta', 'fin_adjustments', 'fin_voids', 'fin_accounts', 'fin_transfers', 'fin_closings', 'fin_vouchers', 'fin_budgets', 'fin_staff', 'fin_salaries', 'fin_audit'];
 export const STAFF_ATT_TABLES = ['sa_sites', 'sa_shifts', 'sa_members', 'sa_logs', 'sa_leaves', 'sa_holidays'];
+export const FIN8_TABLES = ['fin_voucher_items', 'fin_voucher_requests', 'fin_parties', 'fin_bills', 'fin_bill_payments'];
+
+/** নতুন টেবিল না থাকলে (SQL আপডেট বাকি) ফাঁকা তালিকা — অন্য ভুল হলে আগের মতোই ধরা পড়ে */
+export async function orEmpty<T>(p: PromiseLike<T[]>): Promise<T[]> {
+  try { return await p; } catch (e) { if (isMissingTable(e)) return []; throw e; }
+}

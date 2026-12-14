@@ -31,7 +31,7 @@ assert.equal(isOwner({ role: 'teacher', userId: C, platform: true }, [A], [A]), 
 
 // ---- অনুমতি
 const d = getConfig({});
-assert.deepEqual(d.perms, { owners: [], finEdit: 'owners', finVoid: 'owners', otherDelete: 'admins' });
+assert.deepEqual(d.perms, { owners: [], finEdit: 'owners', finVoid: 'owners', otherDelete: 'admins', approve: 'owners' });
 const cfg = getConfig({ config: { perms: { owners: [A, 'bad-id'], finEdit: 'staff', finVoid: 'owners', otherDelete: 'staff' as never } } });
 assert.deepEqual(cfg.perms.owners, [A]);                         // ভুল id বাদ
 assert.equal(cfg.perms.otherDelete, 'admins');                   // হিসাবরক্ষক কখনো অন্যান্য মুছতে পারেন না
