@@ -47,7 +47,7 @@ export default async function Portal({ params, searchParams }: {
   const total = due.reduce((a, i) => a + i.amount - i.paid, 0);
   const pendingTotal = reps.filter((r) => r.status === 'pending').reduce((a, r) => a + r.amount, 0);
   const D = mob ? 'ma-d' : '';
-  const dueText = due.length ? due.slice(0, 2).map((i) => i.label).join(', ') + (due.length > 2 ? ` ও আরও ${bn(due.length - 2)}টি` : '') : 'সব পরিশোধিত';
+  const dueText = due.length ? due.slice(0, 2).map((i) => i.label).join(', ') + (due.length > 2 ? ` ও আরও ${bn(due.length - 2)}টি` : '') : 'কোনো বকেয়া নেই';
 
   return (
     <main className="page" style={{ margin: '0 auto' }}>
@@ -70,7 +70,7 @@ export default async function Portal({ params, searchParams }: {
           <div className="mp-due">
             <div className="tp">
               <div><span>মোট বকেয়া</span><b>{taka(total)}</b></div>
-              <span className="tag">{total ? `${bn(due.length)}টি বিল` : 'পরিশোধিত'}</span>
+              <span className="tag">{total ? `${bn(due.length)}টি বিল` : 'বকেয়া নেই'}</span>
             </div>
             <span className="dt">{dueText}{pendingTotal > 0 ? ` · ${taka(pendingTotal)} যাচাই চলছে` : ''}</span>
             <div className="bt">

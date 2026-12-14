@@ -26,11 +26,13 @@ export default async function StudentsPage({ params, searchParams }: {
   const cls = activeClasses(await db.query.classes.findMany({ where: eq(classes.institutionId, inst.id), orderBy: asc(classes.sortOrder) }), getConfig(inst.site, inst.type)); // নিষ্ক্রিয় শ্রেণি বাছাইয়ে আসে না
   const phone = normalizePhone(q);
   const due = sql<number>`coalesce((select sum(${invoices.amount} - ${invoices.paid}) from ${invoices} where ${invoices.studentId} = ${students.id}), 0)`.mapWith(Number);
+  // কোনো ইনভয়েসই নেই (যেমন প্রাথমিক ডাটা এন্ট্রি) — তখন "পরিশোধিত" নয়, "—"
+  const billed = sql<number>`(select count(*) from ${invoices} where ${invoices.studentId} = ${students.id})`.mapWith(Number);
 
   const rows = await db
     .select({
       id: students.id, code: students.code, name: students.name, roll: students.roll,
-      cls: classes.name, sec: sections.name, guardian: guardians.name, phone: guardians.phone, due,
+      cls: classes.name, sec: sections.name, guardian: guardians.name, phone: guardians.phone, due, billed,
     })
     .from(students)
     .innerJoin(classes, eq(classes.id, students.classId))
@@ -77,7 +79,7 @@ export default async function StudentsPage({ params, searchParams }: {
                   <td data-l="রোল">{bn(s.roll)}</td>
                   <td data-l="অভিভাবক">{s.guardian}</td>
                   <td data-l="ফোন">{bn(s.phone)}</td>
-                  <td data-l="বকেয়া" className={'r ' + (s.due ? 'bad' : 'ok')}>{s.due ? taka(s.due) : 'পরিশোধিত'}</td>
+                  <td data-l="বকেয়া" className={'r ' + (s.due ? 'bad' : s.billed ? 'ok' : 'mute')}>{s.due ? taka(s.due) : s.billed ? 'পরিশোধিত' : '—'}</td>
                 </tr>
               ))}</tbody>
             </table></div>
