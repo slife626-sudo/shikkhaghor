@@ -67,7 +67,7 @@ export default async function StudentProfile({ params, searchParams }: {
             </div>
           </div>
 
-          <div className="card">
+          <div className="card" id="pay" style={{ scrollMarginTop: 16 }}>
             <div className="hd"><h2>বকেয়া</h2><b className={dueTotal ? 'bad' : 'ok'} style={{ fontSize: 22 }}>{dueTotal ? taka(dueTotal) : 'নেই'}</b></div>
             {due.length > 0 && canCollect
               ? <PayForm action={takePayment.bind(null, slug)} studentId={s.id} invoices={due.map((i) => ({ id: i.id, label: i.label, due: i.amount - i.paid }))} />

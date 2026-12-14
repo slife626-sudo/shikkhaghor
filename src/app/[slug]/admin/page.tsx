@@ -4,6 +4,8 @@ import { db } from '@/db';
 import { admissionApplications, attendance, classes, exams, invoices, notices, paymentReports, payments, students } from '@/db/schema';
 import { MIcon } from '@/components/MobileTabBar';
 import { PageHead } from '@/components/PageHead';
+import { QuickBar } from '@/components/QuickBar';
+import { quickFor } from '@/lib/quick';
 import { getConfig, pathEnabled } from '@/lib/config';
 import { saLogs, saMembers } from '@/db/schema-staff';
 import { bn, bnDate, MONTHS, taka, todayBD } from '@/lib/format';
@@ -92,14 +94,8 @@ export default async function Dashboard({ params, searchParams }: { params: Prom
     openExam && role !== 'accountant' && { label: 'নম্বর এন্ট্রি', value: bn(prog) + '%', note: openExam.name, href: `${base}/exams` },
     role === 'admin' && can('/admissions') && { label: 'নতুন ভর্তি আবেদন', value: bn(apps.n), note: 'অনলাইনে জমা', href: `${base}/admissions` },
   ].filter(Boolean) as Stat[]).slice(0, 4);
-  const quick = ([
-    attOn && { href: `${base}/attendance`, label: 'হাজিরা', icon: 'check', t: 0 },
-    money && { href: `${base}/fees`, label: 'ফি জমা', icon: 'cash', t: 1 },
-    role !== 'accountant' && { href: can('/result-center') ? `${base}/result-center/go/entry` : `${base}/exams`, label: 'নম্বর', icon: 'chart', t: 2 },
-    role === 'admin' && { href: `${base}/students/new`, label: 'নতুন ভর্তি', icon: 'plus', t: 3 },
-    can('/notices') && { href: `${base}/notices`, label: 'নোটিশ', icon: 'doc', t: 2 },
-    money && can('/verify') && { href: `${base}/verify`, label: 'যাচাই', icon: 'shield', t: 0 },
-  ].filter(Boolean) as { href: string; label: string; icon: string; t: number }[]).slice(0, 4);
+  // মোবাইলেও একই বাছাই (কনফিগারেশন → ড্যাশবোর্ড), প্রথম চারটি
+  const quick = quickFor(role, cfg).slice(0, 4).map((q) => ({ href: base + q.path + (q.key === 'fee' ? '?pay=1' : ''), label: q.label, icon: q.icon, t: q.tone }));
   const showApps = role === 'admin' && apps.n > 0 && can('/admissions');
   const showExam = Boolean(openExam) && role !== 'accountant';
   const d = new Date(`${today}T12:00:00Z`);
@@ -174,6 +170,7 @@ export default async function Dashboard({ params, searchParams }: { params: Prom
       <main className="page">
         {mobileHome}
         {sp.denied && <p className={'alert bad ' + (D ?? '')}>এই পাতাটি আপনার ভূমিকার জন্য খোলা নয়।</p>}
+        <div className={D}><QuickBar items={quickFor(role, cfg)} base={base} /></div>
         <div className={'tiles ' + (D ?? '')}>
           <div className="tile hi"><span>মোট শিক্ষার্থী</span><b>{bn(st.total)}</b><span>ছাত্র {bn(st.male)} · ছাত্রী {bn(st.total - st.male)}</span></div>
           <div className="tile"><span>আজকের উপস্থিতি</span><b>{att.marked ? bn(Math.round((att.present * 100) / att.marked)) + '%' : '—'}</b><span>{att.marked ? `${bn(att.marked)} জনের হাজিরা নেওয়া হয়েছে` : 'আজ এখনো হাজিরা নেওয়া হয়নি'}</span></div>

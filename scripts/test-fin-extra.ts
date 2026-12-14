@@ -4,6 +4,7 @@ import { getConfig, pathEnabled } from '../src/lib/config';
 import { cleanLines, linesTotal, needsLines } from '../src/lib/fin-lines';
 import { docFileName, shareText, waNumber, type ShareDoc } from '../src/lib/share-doc';
 import { filterTx, parseFilter, txTotals, type Tx } from '../src/lib/transactions-engine';
+import { quickFor } from '../src/lib/quick';
 
 // ---- লাইন
 const l = cleanLines(JSON.stringify([{ label: ' খাতা ', qty: '১০টি', amount: '৫০০' }, { label: '', qty: '', amount: '' }, { label: 'কলম', qty: '', amount: '1,200' }]));
@@ -48,4 +49,9 @@ assert.deepEqual(d.share, { whatsapp: true, publicLink: true });
 assert.equal(getConfig({ config: { finance: { approval: 'bad' as never } } }).finance.approval, 'off');
 assert.equal(pathEnabled(getConfig({ config: { modules: { bills: false } } }), '/finance/bills'), false);
 assert.equal(pathEnabled(getConfig({ config: { modules: { bills: false } } }), '/finance/cashbook'), true);
+// ---- ড্যাশবোর্ডের দ্রুত কাজ
+assert.deepEqual(quickFor('admin', d).map((q) => q.key), ['fee', 'attendance', 'marks', 'admit', 'voucher', 'notice']);
+assert.deepEqual(quickFor('accountant', d).map((q) => q.key), ['fee', 'voucher']);
+assert.deepEqual(quickFor('teacher', d).map((q) => q.key), ['attendance', 'marks']);
+assert.deepEqual(quickFor('admin', getConfig({ config: { dashboard: { quick: ['bill', 'nope', 'fee'] }, modules: { bills: false } } })).map((q) => q.key), ['fee']);
 console.log('সব পরীক্ষা পাস করেছে।');

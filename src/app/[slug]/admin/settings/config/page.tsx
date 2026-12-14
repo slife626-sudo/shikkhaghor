@@ -7,11 +7,12 @@ import { PageHead } from '@/components/PageHead';
 import { SubmitButton } from '@/components/SubmitButton';
 import { appShortName, getConfig, MODULES, PERM_LABEL } from '@/lib/config';
 import { effectiveOwners } from '@/lib/perms';
+import { QUICK } from '@/lib/quick';
 import { instBase } from '@/lib/paths';
 import { SCALE_PRESETS } from '@/lib/result-engine';
 import { requireMember } from '@/lib/tenant';
 import { term } from '@/lib/terms';
-import { resetPart, saveExamTypes, saveFinance, saveMarksheet, saveMobile, saveModules, savePerms, saveResultDefaults, saveShare } from './actions';
+import { resetPart, saveDashboard, saveExamTypes, saveFinance, saveMarksheet, saveMobile, saveModules, savePerms, saveResultDefaults, saveShare } from './actions';
 
 export const metadata = { title: 'কনফিগারেশন' };
 
@@ -19,7 +20,7 @@ const OK: Record<string, string> = {
   modules: 'মডিউল সেভ হয়েছে — মেনু এখনই বদলে গেছে।', examTypes: 'পরীক্ষার ধরন সেভ হয়েছে।',
   result: 'ফলাফলের ডিফল্ট সেভ হয়েছে — নতুন পরীক্ষায় প্রযোজ্য।', marksheet: 'মার্কশিটের সেটিংস সেভ হয়েছে।',
   mobile: 'মোবাইল অ্যাপের সেটিংস সেভ হয়েছে।', perms: 'অনুমতি সেভ হয়েছে — এখনই কার্যকর।',
-  finance: 'হিসাবের সেটিংস সেভ হয়েছে।', share: 'WhatsApp-এর সেটিংস সেভ হয়েছে।',
+  finance: 'হিসাবের সেটিংস সেভ হয়েছে।', share: 'WhatsApp-এর সেটিংস সেভ হয়েছে।', dashboard: 'ড্যাশবোর্ডের দ্রুত কাজ সেভ হয়েছে।',
 };
 const CORE = ['ড্যাশবোর্ড', 'শিক্ষার্থী', 'পরীক্ষা ও ফলাফল', 'একাডেমিক সেটআপ', 'ফি ও বকেয়া', 'কর্মচারী ও লগইন', 'সেটিংস'];
 
@@ -47,7 +48,7 @@ export default async function ConfigPage({ params, searchParams }: {
     </select>
   );
   const r = cfg.result;
-  const Reset = ({ part }: { part: 'modules' | 'examTypes' | 'result' | 'marksheet' | 'mobile' }) => (
+  const Reset = ({ part }: { part: 'modules' | 'examTypes' | 'result' | 'marksheet' | 'mobile' | 'dashboard' }) => (
     <form action={resetPart.bind(null, slug, part)}><button className="cf-reset">ডিফল্টে ফেরান</button></form>
   );
   const Sw = ({ name, on, title, desc }: { name: string; on: boolean; title: string; desc?: string }) => (
@@ -64,7 +65,7 @@ export default async function ConfigPage({ params, searchParams }: {
         {sp.e && <p className="alert bad">{sp.e}</p>}
         <nav className="row" aria-label="অংশ">
           <a className="btn s" href="#modules">মডিউল</a><a className="btn s" href="#examTypes">পরীক্ষার ধরন</a>
-          <a className="btn s" href="#result">ফলাফলের নিয়ম</a><a className="btn s" href="#marksheet">মার্কশিট</a><a className="btn s" href="#mobile">মোবাইল অ্যাপ</a><a className="btn s" href="#perms">অনুমতি</a><a className="btn s" href="#finance">হিসাব ও ভাউচার</a><a className="btn s" href="#share">WhatsApp</a>
+          <a className="btn s" href="#result">ফলাফলের নিয়ম</a><a className="btn s" href="#marksheet">মার্কশিট</a><a className="btn s" href="#dashboard">ড্যাশবোর্ড</a><a className="btn s" href="#mobile">মোবাইল অ্যাপ</a><a className="btn s" href="#perms">অনুমতি</a><a className="btn s" href="#finance">হিসাব ও ভাউচার</a><a className="btn s" href="#share">WhatsApp</a>
           <Link className="btn s" href={`${instBase(slug)}/admin/settings/website`}>ওয়েবসাইট ↗</Link>
           <Link className="btn s" href={`${instBase(slug)}/admin/admissions/settings`}>ভর্তি ফর্ম ↗</Link>
         </nav>
@@ -136,6 +137,22 @@ export default async function ConfigPage({ params, searchParams }: {
             <div className="cf-foot"><p>স্বাক্ষর ৩ ফাঁকা থাকলে “{term(inst.type, inst.site).head}” বসে।</p><SubmitButton>মার্কশিট সেভ করুন</SubmitButton></div>
           </form>
         </section>
+        <section className="card cf-card" id="dashboard">
+          <div className="hd">
+            <div><h2>ড্যাশবোর্ডের দ্রুত কাজ</h2><p>ড্যাশবোর্ডের ওপরে বোতাম — যেগুলো বেশি লাগে। যাঁর যে কাজের অনুমতি নেই বা যে মডিউল বন্ধ, তাঁর ড্যাশবোর্ডে সেটা নিজে থেকে দেখায় না। মোবাইলে প্রথম চারটি।</p></div>
+            <Reset part="dashboard" />
+          </div>
+          <form action={saveDashboard.bind(null, slug)}>
+            <div className="cf-checks">
+              {QUICK.map((q) => (
+                <div key={q.key} className="cf-mod"><Sw name={'q_' + q.key} on={cfg.dashboard.quick.includes(q.key)} title={q.label}
+                  desc={q.roles.length === 3 ? 'সবার জন্য' : q.roles.map((r) => ({ admin: 'অ্যাডমিন', teacher: 'শিক্ষক', accountant: 'হিসাবরক্ষক' })[r]).join(', ')} /></div>
+              ))}
+            </div>
+            <div className="cf-foot"><p>"ফি আদায়"-এ সরাসরি শিক্ষার্থী খোঁজা যায় — নাম, রোল, আইডি বা অভিভাবকের মোবাইল।</p><SubmitButton>দ্রুত কাজ সেভ করুন</SubmitButton></div>
+          </form>
+        </section>
+
         <section className="card cf-card" id="perms">
           <div className="hd">
             <div><h2>অনুমতি — কে কী পারবেন</h2><p>টাকার লেনদেন সম্পাদনা ও বাতিল, আর অন্যান্য তথ্য মোছার ক্ষমতা। বাতিল করা লেনদেন মুছে যায় না — "বাতিল তালিকা"-য় কারণসহ থাকে, দরকারে ফেরত আনা যায়। সব কাজ অডিট লগে থাকে।</p></div>

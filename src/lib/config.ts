@@ -134,6 +134,11 @@ export const DEFAULT_PERMS: PermOptions = { owners: [], finEdit: 'owners', finVo
 export const PERM_LABEL: Record<PermLevel, string> = { owners: 'শুধু মূল অ্যাডমিন', admins: 'সব অ্যাডমিন', staff: 'অ্যাডমিন ও হিসাবরক্ষক' };
 const isLevel = (v: unknown): v is PermLevel => v === 'owners' || v === 'admins' || v === 'staff';
 
+/** ড্যাশবোর্ডের দ্রুত কাজের বোতাম (lib/quick.ts-এর key, এই ক্রমে) */
+export type DashboardOptions = { quick: string[] };
+const QUICK_KEYS = ['fee', 'attendance', 'marks', 'admit', 'voucher', 'donation', 'bill', 'verify', 'transactions', 'dues', 'notice', 'admissions', 'staff'];
+export const DEFAULT_DASHBOARD: DashboardOptions = { quick: ['fee', 'attendance', 'marks', 'admit', 'voucher', 'notice'] };
+
 export type AppConfig = {
   modules: Record<ModuleKey, boolean>;
   examTypes: ExamType[];
@@ -144,6 +149,7 @@ export type AppConfig = {
   perms: PermOptions;
   finance: FinanceOptions;
   share: ShareOptions;
+  dashboard: DashboardOptions;
 };
 /** jsonb-তে যেমন থাকে — সব ঐচ্ছিক */
 export type StoredConfig = {
@@ -156,6 +162,7 @@ export type StoredConfig = {
   perms?: Partial<PermOptions>;
   finance?: Partial<FinanceOptions>;
   share?: Partial<ShareOptions>;
+  dashboard?: Partial<DashboardOptions>;
 };
 
 export const DEFAULT_RESULT: ResultDefaults = { preset: 'bd5', passPct: 33, componentPass: true, optionalBonus: 2, graceMax: 0, graceSubjects: 0 };
@@ -217,6 +224,11 @@ export function getConfig(site: { config?: StoredConfig } | null | undefined, in
       approval: fi.approval === 'accountant' || fi.approval === 'all' ? fi.approval : 'off',
     },
     share: { whatsapp: bool(sh.whatsapp, true), publicLink: bool(sh.publicLink, true) },
+    dashboard: {
+      quick: Array.isArray(c.dashboard?.quick)
+        ? [...new Set(c.dashboard.quick.filter((k): k is string => typeof k === 'string' && QUICK_KEYS.includes(k)))]
+        : [...DEFAULT_DASHBOARD.quick],
+    },
   };
 }
 

@@ -6,13 +6,14 @@ import { db } from '@/db';
 import { institutions } from '@/db/schema';
 import { cleanExamTypes, DEFAULT_MARKSHEET, getConfig, MODULES, type PermLevel } from '@/lib/config';
 import { isOwner } from '@/lib/perms';
+import { QUICK } from '@/lib/quick';
 import { adminIdsOf } from '@/lib/perms-server';
 import { instBase } from '@/lib/paths';
 import { SCALE_PRESETS } from '@/lib/result-engine';
 import { requireMember } from '@/lib/tenant';
 import { errorText, UserError } from '@/lib/users';
 
-type Part = 'modules' | 'examTypes' | 'result' | 'marksheet' | 'mobile' | 'perms' | 'finance' | 'share';
+type Part = 'modules' | 'examTypes' | 'result' | 'marksheet' | 'mobile' | 'perms' | 'finance' | 'share' | 'dashboard';
 const BN = '০১২৩৪৫৬৭৮৯';
 const ascii = (s: string) => s.replace(/[০-৯]/g, (d) => String(BN.indexOf(d))).trim();
 
@@ -114,7 +115,11 @@ export async function saveShare(slug: string, fd: FormData) {
   await savePart(slug, 'share', (f) => ({ whatsapp: f.get('whatsapp') === 'on', publicLink: f.get('publicLink') === 'on' }), fd);
 }
 
+export async function saveDashboard(slug: string, fd: FormData) {
+  await savePart(slug, 'dashboard', (f) => ({ quick: QUICK.map((q) => q.key).filter((k) => f.get('q_' + k) === 'on') }), fd);
+}
+
 export async function resetPart(slug: string, part: Part) {
-  if (!['modules', 'examTypes', 'result', 'marksheet', 'mobile'].includes(part)) return;
+  if (!['modules', 'examTypes', 'result', 'marksheet', 'mobile', 'dashboard'].includes(part)) return;
   await savePart(slug, part, () => null, null);
 }

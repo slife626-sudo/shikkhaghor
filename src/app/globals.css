@@ -50,6 +50,17 @@ textarea { min-height: 100px; }
   .side .sn-g, .side .sn-body, .side .sn-item, .side .sn-row, .side .sn-subs { display: contents; } .side .sn-tg { width: 30px; }
 }
 
+/* ড্যাশবোর্ডের দ্রুত কাজ */
+.qb { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 10px; }
+.qb-btn, .qb-fee { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; display: flex; align-items: center; gap: 10px;
+  text-decoration: none; color: var(--ink); font-weight: 600; font-size: 15px; min-height: 60px; }
+.qb-btn:hover { border-color: var(--acc); box-shadow: 0 6px 18px -12px #0b0f1c55; }
+.qb-fee { grid-column: span 2; } .qb-fee label { display: grid; gap: 3px; } .qb-fee b { font-size: 14px; }
+.qb-fee input[name=q] { min-height: 36px; padding: 5px 10px; font-size: 14px; }
+.qb-fee .btn { min-height: 36px; padding: 5px 14px; align-self: end; }
+.qb-ic { width: 38px; height: 38px; border-radius: 11px; display: flex; align-items: center; justify-content: center; flex: none; }
+@media (max-width: 600px) { .qb-fee { grid-column: 1 / -1; } }
+
 /* উপাদান */
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: clamp(14px, 2vw, 22px); }
 .hd { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; } .hd h2 { margin: 0; }
