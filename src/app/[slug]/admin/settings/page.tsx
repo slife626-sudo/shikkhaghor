@@ -33,9 +33,9 @@ export default async function SettingsPage({ params, searchParams }: { params: P
             <label>ইমেইল<input name="email" type="email" defaultValue={inst.email ?? ''} /></label>
             <label>EIIN<input name="eiin" defaultValue={inst.eiin ?? ''} /></label>
             <label>প্রতিষ্ঠান-প্রধানের পদবি
-              <input name="headTitle" list="head-titles" defaultValue={s.headTitle ?? ''} placeholder={term(inst.type).head} maxLength={30} />
+              <input name="headTitle" list="head-titles" defaultValue={s.headTitle ?? ''} placeholder={term(inst.type).head} maxLength={30}
+                title={`ওয়েবসাইট, মার্কশিট, রসিদ, প্রবেশপত্র — সব জায়গায় এই পদবি বসবে। ফাঁকা রাখলে “${term(inst.type).head}”।`} />
               <datalist id="head-titles">{['পরিচালক', 'অধ্যক্ষ', 'উপাধ্যক্ষ', 'সুপার', 'প্রধান শিক্ষক', 'মুহতামিম', 'চেয়ারম্যান'].map((x) => <option key={x} value={x} />)}</datalist>
-              <small className="mute">ওয়েবসাইট, মার্কশিট, রসিদ, প্রবেশপত্র — সব জায়গায় এই পদবি বসবে। ফাঁকা রাখলে “{term(inst.type).head}”।</small>
             </label>
             <label>{T.head}-এর নাম<input name="headName" defaultValue={inst.headName ?? ''} /></label>
             <label>প্রতিষ্ঠার সাল<input name="established" type="number" defaultValue={inst.established ?? ''} /></label>
