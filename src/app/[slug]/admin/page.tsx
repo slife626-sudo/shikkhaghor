@@ -6,7 +6,7 @@ import { MIcon } from '@/components/MobileTabBar';
 import { PageHead } from '@/components/PageHead';
 import { QuickBar } from '@/components/QuickBar';
 import { quickFor } from '@/lib/quick';
-import { getConfig, pathEnabled } from '@/lib/config';
+import { activeClasses, getConfig, pathEnabled } from '@/lib/config';
 import { saLogs, saMembers } from '@/db/schema-staff';
 import { bn, bnDate, MONTHS, taka, todayBD } from '@/lib/format';
 import { instBase } from '@/lib/paths';
@@ -43,7 +43,7 @@ export default async function Dashboard({ params, searchParams }: { params: Prom
   const money = role !== 'teacher';
   const year = await getCurrentYear(id);
 
-  const [[st], [att], [due], byMonthPaid, byMonthDue, byClass, recent, latest, [pend], [apps], openExam] = await Promise.all([
+  const [[st], [att], [due], byMonthPaid, byMonthDue, allByClass, recent, latest, [pend], [apps], openExam] = await Promise.all([
     db.select({ total: sql<number>`count(*)`.mapWith(Number), male: sql<number>`count(*) filter (where ${students.gender} = 'male')`.mapWith(Number) })
       .from(students).where(and(eq(students.institutionId, id), eq(students.status, 'active'))),
     db.select({ marked: sql<number>`count(*)`.mapWith(Number), present: sql<number>`count(*) filter (where ${attendance.status} <> 'A')`.mapWith(Number) })
@@ -56,7 +56,7 @@ export default async function Dashboard({ params, searchParams }: { params: Prom
     money ? db.select({ m: sql<number>`extract(month from ${invoices.dueDate})`.mapWith(Number), sum: sql<number>`sum(${invoices.amount})`.mapWith(Number) })
       .from(invoices).where(and(eq(invoices.institutionId, id), gte(invoices.dueDate, `${y}-01-01`), lte(invoices.dueDate, `${y}-12-31`)))
       .groupBy(sql`1`) : Promise.resolve([]),
-    db.select({ name: classes.name, n: sql<number>`count(${students.id})`.mapWith(Number) })
+    db.select({ id: classes.id, name: classes.name, n: sql<number>`count(${students.id})`.mapWith(Number) })
       .from(classes).leftJoin(students, and(eq(students.classId, classes.id), eq(students.status, 'active')))
       .where(eq(classes.institutionId, id)).groupBy(classes.id, classes.name, classes.sortOrder).orderBy(asc(classes.sortOrder)),
     money ? db.query.payments.findMany({ where: eq(payments.institutionId, id), orderBy: desc(payments.createdAt), limit: 6, with: { student: true } }) : Promise.resolve([]),
@@ -76,6 +76,7 @@ export default async function Dashboard({ params, searchParams }: { params: Prom
   byMonthPaid.forEach((r) => { paid[r.m] = r.sum; });
   byMonthDue.forEach((r) => { exp[r.m] = r.sum; });
   const mx = Math.max(1, ...exp, ...paid);
+  const byClass = activeClasses(allByClass, cfg); // নিষ্ক্রিয় শ্রেণি চার্টে দেখায় না
   const cm = Math.max(1, ...byClass.map((c) => c.n));
 
   /* ---------- মোবাইল ড্যাশবোর্ড (অ্যাপের মতো) ---------- */
