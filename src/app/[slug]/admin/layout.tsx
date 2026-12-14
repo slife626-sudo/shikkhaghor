@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { logout } from '@/app/login/actions';
 import { MobileTabBar, type MSheetGroup } from '@/components/MobileTabBar';
+import { SideNav, type SideGroup } from '@/components/SideNav';
 import { ADMIN_NAV, adminTabs, shortMark, visibleNav } from '@/lib/admin-nav';
 import { getConfig, pathEnabled } from '@/lib/config';
 import { requireMember } from '@/lib/tenant';
@@ -21,28 +22,24 @@ export default async function AdminLayout({ children, params }: { children: Reac
       return { href: h === '/v' ? '/v' : base + h, label: l, mark: shortMark(l), tone: g.tone, external: h === '/v' };
     }),
   })).filter((g) => g.items.length) : [];
+  // বাঁ পাশের মেনু: "— " দিয়ে শুরু হওয়া উপ-মেনু আগের মূল মেনুর নিচে খোলা/বন্ধ হয়
+  const side: SideGroup[] = ADMIN_NAV.map((g) => {
+    const items: SideGroup['items'] = [];
+    for (const [href, label, roles] of g.items) {
+      // কনফিগারেশনে বন্ধ করা মডিউল মেনুতে দেখায় না
+      if (!roles.includes(role) || !pathEnabled(cfg, href)) continue;
+      const ext = href === '/v'; // সবার জন্য খোলা যাচাই পাতা, নতুন ট্যাবে
+      const link = { href: ext ? '/v' : base + href, label: label.replace(/^—\s*/, ''), external: ext };
+      if (label.startsWith('— ') && items.length) items[items.length - 1].subs.push(link);
+      else items.push({ ...link, subs: [] });
+    }
+    return { group: g.group, items };
+  }).filter((g) => g.items.length);
   return (
     <div className={mobile ? 'app ma-adm' : 'app'}>
       <nav className="side" aria-label="প্রধান মেনু">
         <div className="brand"><b>{inst.name}</b><span>{term(inst.type, inst.site).label} · {session.name}</span></div>
-        {ADMIN_NAV.map((g) => {
-          // কনফিগারেশনে বন্ধ করা মডিউল মেনুতে দেখায় না
-          const items = g.items.filter((i) => i[2].includes(role) && pathEnabled(cfg, i[0]));
-          if (!items.length) return null;
-          return (
-            <div key={g.group} style={{ display: 'contents' }}>
-              <div className="ng">{g.group}</div>
-              {items.map(([href, label]) => {
-                // "— " দিয়ে শুরু = উপ-মেনু (ছোট করে); "/v" = সবার জন্য খোলা যাচাই পাতা, নতুন ট্যাবে
-                const sub = label.startsWith('— ');
-                const style = sub ? { fontSize: 14, minHeight: 34, paddingBlock: 5, opacity: 0.85 } : undefined;
-                return href === '/v'
-                  ? <Link key={href} href="/v" target="_blank" style={style}>{label}</Link>
-                  : <Link key={href} href={base + href} style={style}>{label}</Link>;
-              })}
-            </div>
-          );
-        })}
+        <SideNav groups={side} home={base} />
         <Link href={instBase(slug) || '/'} target="_blank">পাবলিক ওয়েবসাইট ↗</Link>
         <Link href="/account">আমার অ্যাকাউন্ট</Link>
         {session.platform && <Link href="/platform">← প্ল্যাটফর্ম</Link>}
