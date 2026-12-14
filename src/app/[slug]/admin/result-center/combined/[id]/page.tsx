@@ -12,6 +12,7 @@ import { instBase } from '@/lib/paths';
 import { engineSettings, gpaText } from '@/lib/result-center';
 import { combineClass, PROMOTION_LABEL, promotionOf, type Promotion } from '@/lib/result-engine';
 import { requireMember } from '@/lib/tenant';
+import { activeClasses, getConfig } from '@/lib/config';
 
 export const metadata = { title: 'সম্মিলিত ফল' };
 
@@ -32,7 +33,7 @@ export default async function ComboResult({ params, searchParams }: {
   const [settings] = await db.select().from(resultSettings).where(eq(resultSettings.examId, last.id));
   if (!settings) notFound();
 
-  const cls = await db.query.classes.findMany({ where: eq(classes.institutionId, inst.id), orderBy: asc(classes.sortOrder) });
+  const cls = activeClasses(await db.query.classes.findMany({ where: eq(classes.institutionId, inst.id), orderBy: asc(classes.sortOrder) }), getConfig(inst.site, inst.type)); // নিষ্ক্রিয় শ্রেণি বাছাইয়ে আসে না
   if (!cls.length) notFound();
   const c = cls.find((x) => x.id === sp.c) ?? cls[0];
   const secs = await db.query.sections.findMany({ where: eq(sections.classId, c.id), orderBy: asc(sections.name) });

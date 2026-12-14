@@ -7,7 +7,7 @@ import { classes, exams, sections } from '@/db/schema';
 import { PrintButton } from '@/components/PrintButton';
 import { SiteFrame } from '@/components/SiteFrame';
 import { Icon, SitePageHero } from '@/components/SitePageHero';
-import { getConfig } from '@/lib/config';
+import { activeClasses, getConfig } from '@/lib/config';
 import { bn } from '@/lib/format';
 import { instBase } from '@/lib/paths';
 import { classResults, type StudentResult } from '@/lib/results';
@@ -25,11 +25,12 @@ export default async function PublicResults({ params, searchParams }: {
   const inst = await getInstitution(slug);
   if (!inst || inst.status === 'suspended' || inst.site.showResults === false) notFound();
   const P = term(inst.type, inst.site).program;
-  const [exs, cls, secs] = await Promise.all([
+  const [exs, allCls, secs] = await Promise.all([
     db.query.exams.findMany({ where: and(eq(exams.institutionId, inst.id), eq(exams.published, true)), orderBy: desc(exams.createdAt), limit: 10 }),
     db.query.classes.findMany({ where: eq(classes.institutionId, inst.id), orderBy: asc(classes.sortOrder) }),
     db.select({ id: sections.id, name: sections.name, classId: sections.classId }).from(sections).where(eq(sections.institutionId, inst.id)).orderBy(asc(sections.name)),
   ]);
+  const cls = activeClasses(allCls, getConfig(inst.site, inst.type)); // নিষ্ক্রিয় শ্রেণি বাছাইয়ে আসে না
 
   let result: Awaited<ReturnType<typeof classResults>> | null = null;
   let found: StudentResult | undefined;

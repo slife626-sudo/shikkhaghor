@@ -13,6 +13,7 @@ import { instBase } from '@/lib/paths';
 import { getSettings, loadSubjects } from '@/lib/result-center';
 import { requireMember } from '@/lib/tenant';
 import { saveChoices } from '../../actions';
+import { activeClasses, getConfig } from '@/lib/config';
 
 export const metadata = { title: '৪র্থ বিষয় — ফলাফল কেন্দ্র' };
 
@@ -24,7 +25,7 @@ export default async function OptionalPage({ params, searchParams }: {
   const { inst } = await requireMember(slug, ['admin']);
   const ex = await db.query.exams.findFirst({ where: and(eq(exams.id, examId), eq(exams.institutionId, inst.id)) });
   if (!ex || !(await getSettings(inst.id, ex.id))) notFound();
-  const cls = await db.query.classes.findMany({ where: eq(classes.institutionId, inst.id), orderBy: asc(classes.sortOrder) });
+  const cls = activeClasses(await db.query.classes.findMany({ where: eq(classes.institutionId, inst.id), orderBy: asc(classes.sortOrder) }), getConfig(inst.site, inst.type)); // নিষ্ক্রিয় শ্রেণি বাছাইয়ে আসে না
   const c = cls.find((x) => x.id === sp.c) ?? cls[0];
   const base = `${instBase(slug)}/admin/result-center/${ex.id}`;
   const opts = c ? (await loadSubjects(inst.id, ex.id, c.id)).filter((s) => s.kind === 'optional') : [];

@@ -11,6 +11,7 @@ import { bn, taka, todayBD } from '@/lib/format';
 import { instBase } from '@/lib/paths';
 import { requireMember } from '@/lib/tenant';
 import { addLateFines, generateInvoices } from '../actions';
+import { activeClasses, getConfig } from '@/lib/config';
 
 export const metadata = { title: 'ইনভয়েস তৈরি — হিসাব কেন্দ্র' };
 
@@ -22,7 +23,7 @@ export default async function Generate({ params, searchParams }: {
   const { inst, role } = await requireMember(slug, ['admin', 'accountant']);
   const heads = await db.select().from(finHeads).where(and(eq(finHeads.institutionId, inst.id), eq(finHeads.active, true))).orderBy(asc(finHeads.sortOrder));
   const h = heads.find((x) => x.id === sp.h) ?? heads[0];
-  const [cls, amounts, counts, log] = await Promise.all([
+  const [allCls, amounts, counts, log] = await Promise.all([
     db.query.classes.findMany({ where: eq(classes.institutionId, inst.id), orderBy: asc(classes.sortOrder) }),
     h ? db.select().from(finHeadAmounts).where(eq(finHeadAmounts.headId, h.id)) : Promise.resolve([]),
     db.select({ c: students.classId, n: sql<number>`count(*)`.mapWith(Number) }).from(students)
@@ -32,6 +33,7 @@ export default async function Generate({ params, searchParams }: {
   ]);
   const am = new Map(amounts.map((a) => [a.classId, a.amount]));
   const cn = new Map(counts.map((c) => [c.c, c.n]));
+  const cls = activeClasses(allCls, getConfig(inst.site, inst.type)); // নিষ্ক্রিয় শ্রেণি বাছাইয়ে আসে না
   const withAmt = cls.filter((c) => am.get(c.id));
   const expected = withAmt.reduce((a, c) => a + (am.get(c.id) ?? 0) * (cn.get(c.id) ?? 0), 0);
   const fineHeads = heads.filter((x) => x.lateFine > 0);

@@ -9,6 +9,7 @@ import { bn, bnDate } from '@/lib/format';
 import { instBase } from '@/lib/paths';
 import { requireMember } from '@/lib/tenant';
 import { admitApplication, assignRolls, rejectApplication } from './actions';
+import { activeClasses, getConfig } from '@/lib/config';
 
 export const metadata = { title: 'অনলাইন ভর্তি' };
 const ST = { new: 'নতুন', admitted: 'ভর্তি সম্পন্ন', rejected: 'বাতিল' } as const;
@@ -34,12 +35,13 @@ export default async function AdmissionsPage({ params, searchParams }: {
     where.push(or(ilike(T.studentName, like), ilike(T.appNo, like), ilike(T.phone, like), ilike(T.guardianName, like), sql`${T.data}->>'nameEn' ilike ${like}`)!);
   }
 
-  const [apps, cls, counts] = await Promise.all([
+  const [apps, allCls, counts] = await Promise.all([
     db.query.admissionApplications.findMany({ where: and(...where), orderBy: desc(T.createdAt), limit: 300 }),
     db.query.classes.findMany({ where: eq(classes.institutionId, inst.id), orderBy: asc(classes.sortOrder), with: { sections: true } }),
     db.select({ st: T.status, n: sql<number>`count(*)`.mapWith(Number) }).from(T).where(eq(T.institutionId, inst.id)).groupBy(T.status),
   ]);
-  const cmap = new Map(cls.map((c) => [c.id, c]));
+  const cmap = new Map(allCls.map((c) => [c.id, c]));
+  const cls = activeClasses(allCls, getConfig(inst.site, inst.type)); // বাছাইয়ে শুধু সক্রিয় শ্রেণি
   const count = (k: string) => counts.find((x) => x.st === k)?.n ?? 0;
   const qs = (patch: Record<string, string | undefined>) => {
     const u = new URLSearchParams();

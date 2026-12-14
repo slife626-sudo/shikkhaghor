@@ -2,6 +2,7 @@ import 'server-only';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { db } from '@/db';
 import { classes, memberships, sections, teacherAssignments } from '@/db/schema';
+import { getConfig } from './config';
 import type { Ctx } from './tenant';
 
 export type SectionOpt = { id: string; label: string; classId: string };
@@ -17,7 +18,9 @@ export async function allowedSections(ctx: Ctx): Promise<SectionOpt[]> {
     .innerJoin(classes, eq(classes.id, sections.classId))
     .where(eq(sections.institutionId, ctx.inst.id))
     .orderBy(asc(classes.sortOrder), asc(sections.name));
-  const all = rows.map((r) => ({ id: r.id, classId: r.classId, label: `${r.cls} · ${r.sec}` }));
+  // নিষ্ক্রিয় শ্রেণির শাখা বাছাইয়ে আসে না (একাডেমিক সেটআপ)
+  const off = new Set(getConfig(ctx.inst.site, ctx.inst.type).inactiveClasses);
+  const all = rows.filter((r) => !off.has(r.classId)).map((r) => ({ id: r.id, classId: r.classId, label: `${r.cls} · ${r.sec}` }));
   if (ctx.role === 'admin') return all;
 
   const m = await db.query.memberships.findFirst({

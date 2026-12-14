@@ -13,6 +13,7 @@ import { instBase } from '@/lib/paths';
 import { SHORT_MONTHS, mapSrc, palette, tickerItems, tickerSeconds } from '@/lib/site';
 import { getInstitution } from '@/lib/tenant';
 import { term } from '@/lib/terms';
+import { activeClasses, getConfig } from '@/lib/config';
 
 export const revalidate = 300; // ৫ মিনিট ক্যাশ — নোটিশ বা সেটিংস বদলালে সাথে সাথে revalidatePath হয়
 
@@ -42,7 +43,7 @@ export default async function PublicHome({ params }: { params: Promise<{ slug: s
   const showResults = s.showResults !== false;
   const admissionOpen = s.admissionOpen !== false;
 
-  const [list, [count], [teachers], exs, cls] = await Promise.all([
+  const [list, [count], [teachers], exs, allCls] = await Promise.all([
     db.query.notices.findMany({
       where: and(eq(notices.institutionId, inst.id), eq(notices.isPublic, true)),
       orderBy: desc(notices.publishedOn), limit: 8, with: { attachment: true },
@@ -54,6 +55,7 @@ export default async function PublicHome({ params }: { params: Promise<{ slug: s
     showResults ? db.query.exams.findMany({ where: and(eq(exams.institutionId, inst.id), eq(exams.published, true)), orderBy: desc(exams.createdAt), limit: 5 }) : Promise.resolve([]),
     showResults ? db.query.classes.findMany({ where: eq(classes.institutionId, inst.id), orderBy: asc(classes.sortOrder) }) : Promise.resolve([]),
   ]);
+  const cls = activeClasses(allCls, getConfig(inst.site, inst.type)); // নিষ্ক্রিয় শ্রেণি বাছাইয়ে আসে না
 
   const yearly = s.yearlyResults ?? [];
   const passRate = s.stats?.passRate ?? yearly.at(-1)?.pct;

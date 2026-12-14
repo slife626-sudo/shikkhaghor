@@ -13,6 +13,7 @@ import { instBase } from '@/lib/paths';
 import { getSettings, gpaText, loadSubjects } from '@/lib/result-center';
 import { sortScale } from '@/lib/result-engine';
 import { requireMember } from '@/lib/tenant';
+import { activeClasses, getConfig } from '@/lib/config';
 
 export const metadata = { title: 'বিশ্লেষণ — ফলাফল কেন্দ্র' };
 
@@ -33,7 +34,7 @@ export default async function Analytics({ params, searchParams }: {
   if (!ex) notFound();
   const settings = await getSettings(inst.id, ex.id);
   if (!settings) notFound();
-  const cls = await db.query.classes.findMany({ where: eq(classes.institutionId, inst.id), orderBy: asc(classes.sortOrder) });
+  const cls = activeClasses(await db.query.classes.findMany({ where: eq(classes.institutionId, inst.id), orderBy: asc(classes.sortOrder) }), getConfig(inst.site, inst.type)); // নিষ্ক্রিয় শ্রেণি বাছাইয়ে আসে না
   const present = new Set((await db.selectDistinct({ c: resultRecords.classId }).from(resultRecords).where(eq(resultRecords.examId, ex.id))).map((x) => x.c));
   const c = cls.find((x) => x.id === sp.c) ?? cls.find((x) => present.has(x.id)) ?? cls[0];
   if (!c) notFound();

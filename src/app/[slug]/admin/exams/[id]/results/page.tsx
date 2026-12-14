@@ -9,6 +9,7 @@ import { bn } from '@/lib/format';
 import { instBase } from '@/lib/paths';
 import { classResults } from '@/lib/results';
 import { requireMember } from '@/lib/tenant';
+import { activeClasses, getConfig } from '@/lib/config';
 
 export const metadata = { title: 'ফলাফল ও টেবুলেশন' };
 const GRADES = ['A+', 'A', 'A-', 'B', 'C', 'D', 'F'];
@@ -21,7 +22,7 @@ export default async function ResultsPage({ params, searchParams }: {
   const { inst } = await requireMember(slug, ['admin', 'teacher']);
   const ex = await db.query.exams.findFirst({ where: and(eq(exams.id, id), eq(exams.institutionId, inst.id)) });
   if (!ex) notFound();
-  const cls = await db.query.classes.findMany({ where: eq(classes.institutionId, inst.id), orderBy: asc(classes.sortOrder) });
+  const cls = activeClasses(await db.query.classes.findMany({ where: eq(classes.institutionId, inst.id), orderBy: asc(classes.sortOrder) }), getConfig(inst.site, inst.type)); // নিষ্ক্রিয় শ্রেণি বাছাইয়ে আসে না
   if (!cls.length) notFound();
   const c = cls.find((x) => x.id === sp.c) ?? cls[0];
   const secs = await db.query.sections.findMany({ where: eq(sections.classId, c.id), orderBy: asc(sections.name) });

@@ -15,6 +15,7 @@ import {
 import { ascii, parseLines, parseTaka, salaryOf } from '@/lib/finance-engine';
 import { normalizePhone, todayBD } from '@/lib/format';
 import { instBase } from '@/lib/paths';
+import { getConfig } from '@/lib/config';
 import { isMissingTable } from '@/lib/db-ready';
 import { cleanLines, linesTotal, needsLines } from '@/lib/fin-lines';
 import { need, permsFor } from '@/lib/perms-server';
@@ -101,9 +102,13 @@ export async function saveHeadAmounts(slug: string, headId: string, fd: FormData
   await run(slug, `${F(slug)}/structure?h=${headId}`, async () => {
     const [h] = await db.select().from(finHeads).where(and(eq(finHeads.id, headId), eq(finHeads.institutionId, inst.id)));
     if (!h) throw new UserError('খাত পাওয়া যায়নি');
-    const cls = await db.query.classes.findMany({ where: eq(classes.institutionId, inst.id) });
+    // নিষ্ক্রিয় শ্রেণি ফর্মে থাকে না — তাদের আগের টাকা যেমন ছিল তেমনই রাখা হয়
+    const off = new Set(getConfig(inst.site, inst.type).inactiveClasses);
+    const cls = (await db.query.classes.findMany({ where: eq(classes.institutionId, inst.id) })).filter((c) => !off.has(c.id));
     const rows = cls.map((c) => ({ c, v: int(fd, `a_${c.id}`, { label: `${c.name}-এর টাকা`, required: false }) }));
-    const put = rows.filter((r) => r.v != null && r.v > 0).map((r) => ({ headId: h.id, classId: r.c.id, institutionId: inst.id, amount: r.v! }));
+    const kept = (await db.select().from(finHeadAmounts).where(eq(finHeadAmounts.headId, h.id))).filter((a) => off.has(a.classId))
+      .map((a) => ({ headId: a.headId, classId: a.classId, institutionId: a.institutionId, amount: a.amount }));
+    const put = [...rows.filter((r) => r.v != null && r.v > 0).map((r) => ({ headId: h.id, classId: r.c.id, institutionId: inst.id, amount: r.v! })), ...kept];
     await db.delete(finHeadAmounts).where(eq(finHeadAmounts.headId, h.id));
     if (put.length) await db.insert(finHeadAmounts).values(put);
     await finLog({ institutionId: inst.id, userId: session.uid, action: 'head-amounts', detail: { name: h.name, classes: put.length } });

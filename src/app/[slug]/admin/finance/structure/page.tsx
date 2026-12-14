@@ -10,6 +10,7 @@ import { bn, taka } from '@/lib/format';
 import { instBase } from '@/lib/paths';
 import { requireMember } from '@/lib/tenant';
 import { deleteHead, saveHead, saveHeadAmounts, toggleHead } from '../actions';
+import { activeClasses, getConfig } from '@/lib/config';
 
 export const metadata = { title: 'ফি কাঠামো — হিসাব কেন্দ্র' };
 
@@ -40,11 +41,12 @@ export default async function Structure({ params, searchParams }: {
   const { slug } = await params;
   const sp = await searchParams;
   const { inst } = await requireMember(slug, ['admin']);
-  const [heads, cls, amounts] = await Promise.all([
+  const [heads, allCls, amounts] = await Promise.all([
     db.select().from(finHeads).where(eq(finHeads.institutionId, inst.id)).orderBy(asc(finHeads.sortOrder), asc(finHeads.createdAt)),
     db.query.classes.findMany({ where: eq(classes.institutionId, inst.id), orderBy: asc(classes.sortOrder) }),
     db.select().from(finHeadAmounts).where(eq(finHeadAmounts.institutionId, inst.id)),
   ]);
+  const cls = activeClasses(allCls, getConfig(inst.site, inst.type)); // নিষ্ক্রিয় শ্রেণির টাকা থেকে যায়, শুধু এখানে দেখায় না
   const am = new Map(amounts.map((a) => [`${a.headId}|${a.classId}`, a.amount]));
   const sel = heads.find((h) => h.id === sp.h) ?? heads[0];
   const base = `${instBase(slug)}/admin/finance`;

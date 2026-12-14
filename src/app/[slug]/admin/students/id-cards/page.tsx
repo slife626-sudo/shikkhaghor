@@ -7,6 +7,7 @@ import { PrintButton } from '@/components/PrintButton';
 import { bn, todayBD } from '@/lib/format';
 import { instBase } from '@/lib/paths';
 import { requireMember } from '@/lib/tenant';
+import { activeClasses, getConfig } from '@/lib/config';
 
 export const metadata = { title: 'আইডি কার্ড' };
 
@@ -17,8 +18,10 @@ export default async function IdCards({ params, searchParams }: {
   const { slug } = await params;
   const sp = await searchParams;
   const { inst } = await requireMember(slug, ['admin', 'accountant']);
-  const secs = await db.select({ id: sections.id, label: sections.name, cls: classes.name }).from(sections)
-    .innerJoin(classes, eq(classes.id, sections.classId)).where(eq(sections.institutionId, inst.id)).orderBy(asc(classes.sortOrder), asc(sections.name));
+  const off = new Set(getConfig(inst.site, inst.type).inactiveClasses);
+  const secs = (await db.select({ id: sections.id, label: sections.name, cls: classes.name, classId: sections.classId }).from(sections)
+    .innerJoin(classes, eq(classes.id, sections.classId)).where(eq(sections.institutionId, inst.id)).orderBy(asc(classes.sortOrder), asc(sections.name)))
+    .filter((x) => !off.has(x.classId)); // নিষ্ক্রিয় শ্রেণি বাছাইয়ে আসে না
   const secId = sp.st ? undefined : (sp.s ?? secs[0]?.id);
   const list = await db.query.students.findMany({
     where: and(eq(students.institutionId, inst.id), eq(students.status, 'active'), sp.st ? eq(students.id, sp.st) : secId ? eq(students.sectionId, secId) : undefined),

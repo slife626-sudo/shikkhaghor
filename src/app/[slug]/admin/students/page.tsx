@@ -8,6 +8,7 @@ import { bn, normalizePhone, taka } from '@/lib/format';
 import { requireMember } from '@/lib/tenant';
 import { term } from '@/lib/terms';
 import { instBase } from '@/lib/paths';
+import { activeClasses, getConfig } from '@/lib/config';
 
 export default async function StudentsPage({ params, searchParams }: {
   params: Promise<{ slug: string }>; searchParams: Promise<{ q?: string; c?: string; st?: string; deleted?: string; pay?: string }>;
@@ -22,7 +23,7 @@ export default async function StudentsPage({ params, searchParams }: {
   const { inst, role } = await requireMember(slug);
   const P = term(inst.type, inst.site).program;
 
-  const cls = await db.query.classes.findMany({ where: eq(classes.institutionId, inst.id), orderBy: asc(classes.sortOrder) });
+  const cls = activeClasses(await db.query.classes.findMany({ where: eq(classes.institutionId, inst.id), orderBy: asc(classes.sortOrder) }), getConfig(inst.site, inst.type)); // নিষ্ক্রিয় শ্রেণি বাছাইয়ে আসে না
   const phone = normalizePhone(q);
   const due = sql<number>`coalesce((select sum(${invoices.amount} - ${invoices.paid}) from ${invoices} where ${invoices.studentId} = ${students.id}), 0)`.mapWith(Number);
 

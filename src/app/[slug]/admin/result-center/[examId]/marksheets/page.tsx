@@ -1,4 +1,4 @@
-import { getConfig } from '@/lib/config';
+import { activeClasses, getConfig } from '@/lib/config';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -27,7 +27,7 @@ export default async function Marksheets({ params, searchParams }: {
   if (!ex) notFound();
   const settings = await getSettings(inst.id, ex.id);
   if (!settings) notFound();
-  const cls = await db.query.classes.findMany({ where: eq(classes.institutionId, inst.id), orderBy: asc(classes.sortOrder) });
+  const cls = activeClasses(await db.query.classes.findMany({ where: eq(classes.institutionId, inst.id), orderBy: asc(classes.sortOrder) }), getConfig(inst.site, inst.type)); // নিষ্ক্রিয় শ্রেণি বাছাইয়ে আসে না
   if (!cls.length) notFound();
   const c = cls.find((x) => x.id === sp.c) ?? cls[0];
   const secs = await db.query.sections.findMany({ where: eq(sections.classId, c.id), orderBy: asc(sections.name) });

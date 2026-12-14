@@ -12,6 +12,7 @@ import { bn } from '@/lib/format';
 import { instBase } from '@/lib/paths';
 import { getSettings, gpaText, loadSubjects, RECORD_LABEL, STATUS_LABEL } from '@/lib/result-center';
 import { requireMember } from '@/lib/tenant';
+import { activeClasses, getConfig } from '@/lib/config';
 
 export const metadata = { title: 'টেবুলেশন — ফলাফল কেন্দ্র' };
 
@@ -27,7 +28,7 @@ export default async function Tabulation({ params, searchParams }: {
   if (!ex) notFound();
   const settings = await getSettings(inst.id, ex.id);
   if (!settings) notFound();
-  const cls = await db.query.classes.findMany({ where: eq(classes.institutionId, inst.id), orderBy: asc(classes.sortOrder) });
+  const cls = activeClasses(await db.query.classes.findMany({ where: eq(classes.institutionId, inst.id), orderBy: asc(classes.sortOrder) }), getConfig(inst.site, inst.type)); // নিষ্ক্রিয় শ্রেণি বাছাইয়ে আসে না
   if (!cls.length) notFound();
   const c = cls.find((x) => x.id === sp.c) ?? cls[0];
   const secs = await db.query.sections.findMany({ where: eq(sections.classId, c.id), orderBy: asc(sections.name) });
