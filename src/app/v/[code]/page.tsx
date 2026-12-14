@@ -4,6 +4,7 @@ import { db } from '@/db';
 import { classes, exams, institutions, sections, students } from '@/db/schema';
 import { resultRecords, resultSettings } from '@/db/schema-results';
 import { bn } from '@/lib/format';
+import { pastRolls } from '@/lib/years';
 
 export const metadata: Metadata = { title: 'মার্কশিট যাচাই', robots: { index: false, follow: false } };
 export const dynamic = 'force-dynamic';
@@ -17,7 +18,7 @@ export default async function Verify({ params }: { params: Promise<{ code: strin
   const code = decodeURIComponent(raw).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20);
   const [row] = code.length === 10 ? await db
     .select({
-      r: resultRecords, exam: exams.name, published: exams.published, status: resultSettings.status,
+      r: resultRecords, exam: exams.name, yearId: exams.yearId, published: exams.published, status: resultSettings.status,
       inst: institutions.name, instStatus: institutions.status, address: institutions.address,
       name: students.name, roll: students.roll, cls: classes.name, sec: sections.name,
     })
@@ -31,6 +32,8 @@ export default async function Verify({ params }: { params: Promise<{ code: strin
     .where(and(eq(resultRecords.verifyCode, code)))
     .limit(1) : [];
   const ok = row && row.published && row.status === 'published' && row.instStatus !== 'suspended';
+  // উন্নীতকরণের পর পুরোনো বছরের মার্কশিটে সেই বছরের রোল
+  const roll = ok ? (await pastRolls(row.r.institutionId, row.yearId, [row.r.studentId])).get(row.r.studentId) ?? row.roll : 0;
 
   return (
     <main style={{ maxWidth: 560, margin: '0 auto', padding: '48px 20px' }}>
@@ -43,7 +46,7 @@ export default async function Verify({ params }: { params: Promise<{ code: strin
               <tr><td>প্রতিষ্ঠান</td><td><b>{row.inst}</b>{row.address ? <><br /><small className="mute">{row.address}</small></> : null}</td></tr>
               <tr><td>পরীক্ষা</td><td><b>{row.exam}</b></td></tr>
               <tr><td>শিক্ষার্থী</td><td><b>{row.name}</b></td></tr>
-              <tr><td>শ্রেণি</td><td>{row.cls} · {row.sec} · রোল {bn(row.roll)}</td></tr>
+              <tr><td>শ্রেণি</td><td>{row.cls} · {row.sec} · রোল {bn(roll)}</td></tr>
               <tr><td>মোট নম্বর</td><td>{bn(row.r.total)} / {bn(row.r.fullTotal)}</td></tr>
               <tr><td>GPA</td><td><b>{row.r.gpa == null ? '—' : row.r.gpa.toFixed(2)}</b> {row.r.letter ?? ''}</td></tr>
               <tr><td>ফল</td><td><b>{row.r.status === 'passed' ? 'উত্তীর্ণ' : row.r.status === 'failed' ? 'অকৃতকার্য' : 'অসম্পূর্ণ'}</b></td></tr>

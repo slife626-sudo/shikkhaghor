@@ -2,7 +2,7 @@
  * ভর্তির আবেদনের যাচাইয়ের পরীক্ষা — চালান: npx tsx scripts/test-admission.ts
  */
 import assert from 'node:assert/strict';
-import { addressText, ageOn, ageText, csvCell, DIVISIONS, parseApplication, phone11, sections } from '../src/lib/admission';
+import { addressText, admitAddress, ageOn, ageText, csvCell, DIVISIONS, parseApplication, phone11, sections } from '../src/lib/admission';
 
 assert.equal(Object.keys(DIVISIONS).length, 8);
 assert.equal(Object.values(DIVISIONS).flat().length, 64);
@@ -60,4 +60,8 @@ assert.ok(parseApplication({ ...base, branch: 'যা খুশি' }, { ...opt,
 
 assert.equal(csvCell('=HYPERLINK()'), "'=HYPERLINK()");
 assert.equal(csvCell('a,"b"'), '"a,""b"""');
+// আবেদন থেকে ভর্তিতে ঠিকানা: বর্তমান, নইলে স্থায়ী
+assert.equal(admitAddress({ perVillage: 'বহরমপুর', perDistrict: 'রাজশাহী', preSame: 'yes' }), 'বহরমপুর, জেলা: রাজশাহী');
+assert.equal(admitAddress({ perVillage: 'ক', preVillage: 'খ', prePost: 'গ' }), 'খ, ডাকঘর: গ');
+assert.equal(admitAddress({}), '');
 console.log('সব পরীক্ষা পাস করেছে।');

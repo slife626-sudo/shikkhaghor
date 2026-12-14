@@ -66,7 +66,9 @@ export default async function AcademicPage({ params, searchParams }: {
 
   return (
     <>
-      <PageHead title="একাডেমিক সেটআপ" sub={`শিক্ষাবর্ষ ${bn(year?.name ?? '—')} · ${bn(cls.length)}টি ${P} · ${bn(total)} জন শিক্ষার্থী`} />
+      <PageHead title="একাডেমিক সেটআপ" sub={`শিক্ষাবর্ষ ${bn(year?.name ?? '—')} · ${bn(cls.length)}টি ${P} · ${bn(total)} জন শিক্ষার্থী`}>
+        <Link className="btn" href={`${base}/year-end`}>বর্ষ সমাপনী ও উন্নীতকরণ</Link>
+      </PageHead>
       <main className="page">
         {sp.ok && <p className="alert ok">{sp.ok === 'preset' ? `${bn(sp.n ?? 0)}টি নতুন ${P} যোগ হয়েছে (আগে থেকে থাকাগুলো বাদ)।` : MSG[sp.ok]}</p>}
         {sp.e && <p className="alert bad">{sp.e}</p>}

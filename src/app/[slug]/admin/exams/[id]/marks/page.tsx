@@ -11,6 +11,7 @@ import { instBase } from '@/lib/paths';
 import { canMark, markPermissions } from '@/lib/permissions';
 import { requireMember } from '@/lib/tenant';
 import { saveMarks } from '../../actions';
+import { CLOSED_YEAR_TEXT, isClosedYear } from '@/lib/years';
 
 export const metadata = { title: 'নম্বর এন্ট্রি' };
 
@@ -23,6 +24,10 @@ export default async function MarksPage({ params, searchParams }: {
   const ex = await db.query.exams.findFirst({ where: and(eq(exams.id, id), eq(exams.institutionId, ctx.inst.id)) });
   if (!ex) notFound();
   const base = `${instBase(slug)}/admin/exams`;
+  // উন্নীতকরণের পর আগের বছরের পরীক্ষা — এখনকার শিক্ষার্থী দেখালে ভুল হতো
+  if (await isClosedYear(ctx.inst.id, ex.yearId)) {
+    return (<><PageHead title={`নম্বর এন্ট্রি — ${ex.name}`} /><main className="page"><p className="alert">{CLOSED_YEAR_TEXT}</p></main></>);
+  }
 
   const perm = await markPermissions(ctx);
   const secs = await allowedSections(ctx);

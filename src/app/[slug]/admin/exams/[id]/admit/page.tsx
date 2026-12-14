@@ -10,6 +10,7 @@ import { instBase } from '@/lib/paths';
 import { requireMember } from '@/lib/tenant';
 import { term } from '@/lib/terms';
 import { activeClasses, getConfig } from '@/lib/config';
+import { CLOSED_YEAR_TEXT, isClosedYear } from '@/lib/years';
 
 export const metadata = { title: 'অ্যাডমিট কার্ড' };
 
@@ -21,6 +22,10 @@ export default async function AdmitCards({ params, searchParams }: {
   const { inst } = await requireMember(slug, ['admin', 'teacher', 'accountant']);
   const ex = await db.query.exams.findFirst({ where: and(eq(exams.id, id), eq(exams.institutionId, inst.id)) });
   if (!ex) notFound();
+  // উন্নীতকরণের পর আগের বছরের পরীক্ষা — এখনকার শিক্ষার্থী দেখালে ভুল হতো
+  if (await isClosedYear(inst.id, ex.yearId)) {
+    return (<><PageHead title={`অ্যাডমিট কার্ড — ${ex.name}`} /><main className="page"><p className="alert">{CLOSED_YEAR_TEXT}</p></main></>);
+  }
   const cls = activeClasses(await db.query.classes.findMany({ where: eq(classes.institutionId, inst.id), orderBy: asc(classes.sortOrder) }), getConfig(inst.site, inst.type)); // নিষ্ক্রিয় শ্রেণি বাছাইয়ে আসে না
   const c = cls.find((x) => x.id === sp.c) ?? cls[0];
   const due = sql<number>`coalesce((select sum(${invoices.amount} - ${invoices.paid}) from ${invoices} where ${invoices.studentId} = ${students.id}), 0)`.mapWith(Number);

@@ -152,6 +152,8 @@ export type AppConfig = {
   dashboard: DashboardOptions;
   /** নিষ্ক্রিয় শ্রেণি: নতুন ভর্তি ও অনলাইন আবেদনে দেখায় না; আগের শিক্ষার্থী ও সব তথ্য আগের মতো থাকে */
   inactiveClasses: string[];
+  /** বর্ষ সমাপনী: কোন শ্রেণির পর কোন শ্রেণি (classId → classId বা 'graduate') — শেষবার যা বাছাই হয়েছিল */
+  promoteMap: Record<string, string>;
 };
 /** jsonb-তে যেমন থাকে — সব ঐচ্ছিক */
 export type StoredConfig = {
@@ -167,6 +169,7 @@ export type StoredConfig = {
   dashboard?: Partial<DashboardOptions>;
   /** নিষ্ক্রিয় শ্রেণির id — একাডেমিক সেটআপ থেকে সুইচ */
   inactiveClasses?: string[];
+  promoteMap?: Record<string, string>;
 };
 
 export const DEFAULT_RESULT: ResultDefaults = { preset: 'bd5', passPct: 33, componentPass: true, optionalBonus: 2, graceMax: 0, graceSubjects: 0 };
@@ -234,6 +237,8 @@ export function getConfig(site: { config?: StoredConfig } | null | undefined, in
         : [...DEFAULT_DASHBOARD.quick],
     },
     inactiveClasses: Array.isArray(c.inactiveClasses) ? c.inactiveClasses.filter((x): x is string => typeof x === 'string').slice(0, 200) : [],
+    promoteMap: Object.fromEntries(Object.entries(c.promoteMap && typeof c.promoteMap === 'object' && !Array.isArray(c.promoteMap) ? c.promoteMap : {})
+      .filter((e): e is [string, string] => typeof e[1] === 'string').slice(0, 200)),
   };
 }
 

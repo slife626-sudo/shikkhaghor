@@ -3,7 +3,7 @@ import { and, eq, sql } from 'drizzle-orm';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { db } from '@/db';
-import { exams, guardians } from '@/db/schema';
+import { classes, exams, guardians, sections } from '@/db/schema';
 import { resultRecords, resultReviews, resultSettings } from '@/db/schema-results';
 import { Marksheet } from '@/components/Marksheet';
 import { PrintButton } from '@/components/PrintButton';
@@ -13,6 +13,7 @@ import { requireGuardian } from '@/lib/guardian';
 import { instBase } from '@/lib/paths';
 import { verifyUrl } from '@/lib/result-center';
 import { term } from '@/lib/terms';
+import { isClosedYear, pastRolls } from '@/lib/years';
 import { requestReview } from '../actions';
 
 export const metadata = { title: 'মার্কশিট' };
@@ -42,14 +43,20 @@ export default async function PortalMarksheet({ params, searchParams }: {
       </main>
     );
   }
+  // উন্নীত হওয়ার পর পুরোনো বছরের মার্কশিটে সেই বছরের শ্রেণি, শাখা ও রোল; পুনঃনিরীক্ষণও বন্ধ
+  const closed = await isClosedYear(inst.id, ex.yearId);
+  const [was] = closed
+    ? await db.select({ cls: classes.name, sec: sections.name }).from(sections).innerJoin(classes, eq(classes.id, sections.classId)).where(eq(sections.id, rec.sectionId))
+    : [];
+  const roll = closed ? (await pastRolls(inst.id, ex.yearId, [kid.id])).get(kid.id) ?? kid.roll : kid.roll;
   const [g, [{ n: outOf }], reviews, url] = await Promise.all([
     db.query.guardians.findFirst({ where: eq(guardians.id, kid.guardianId) }),
     db.select({ n: sql<number>`count(*) filter (where ${resultRecords.meritClass} is not null)`.mapWith(Number) }).from(resultRecords)
-      .where(and(eq(resultRecords.examId, ex.id), eq(resultRecords.classId, kid.classId))),
+      .where(and(eq(resultRecords.examId, ex.id), eq(resultRecords.classId, rec.classId))),
     db.select().from(resultReviews).where(and(eq(resultReviews.examId, ex.id), eq(resultReviews.studentId, kid.id))),
     verifyUrl(rec.verifyCode),
   ]);
-  const open = Boolean(s.reviewUntil && todayBD() <= s.reviewUntil);
+  const open = !closed && Boolean(s.reviewUntil && todayBD() <= s.reviewUntil);
   const asked = new Set(reviews.map((r) => r.subjectId));
   const subName = new Map(rec.detail.map((d) => [d.subjectId, d.name]));
 
@@ -58,8 +65,8 @@ export default async function PortalMarksheet({ params, searchParams }: {
       <div className="row noprint"><Link className="btn" href={back}>← পোর্টাল</Link><PrintButton /></div>
       {sp.ok && <p className="alert ok noprint">{bn(sp.ok)}টি বিষয়ের পুনঃনিরীক্ষণের আবেদন জমা হয়েছে।</p>}
       {sp.e && <p className="alert bad noprint">{sp.e}</p>}
-      <Marksheet inst={inst} examName={ex.name} className={kid.class.name} section={kid.section.name}
-        student={{ name: kid.name, roll: kid.roll, code: kid.code }} father={g?.name ?? ''} rec={rec} scale={s.scale}
+      <Marksheet inst={inst} examName={ex.name} className={was?.cls ?? kid.class.name} section={was?.sec ?? kid.section.name}
+        student={{ name: kid.name, roll, code: kid.code }} father={g?.name ?? ''} rec={rec} scale={s.scale}
         verifyUrl={url} headTitle={term(inst.type, inst.site).head} outOf={outOf} opt={getConfig(inst.site, inst.type).marksheet} />
 
       {reviews.length > 0 && (

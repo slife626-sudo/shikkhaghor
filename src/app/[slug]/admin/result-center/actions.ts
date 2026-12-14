@@ -12,7 +12,7 @@ import {
 import { instBase } from '@/lib/paths';
 import { canMark, markPermissions } from '@/lib/permissions';
 import {
-  assertEditable, audit, COMPONENT_SLOTS, enableAdvanced, loadSubjects, ownExam, recomputeClass, recomputeExam,
+  assertEditable, assertExamOpen, audit, COMPONENT_SLOTS, enableAdvanced, loadSubjects, ownExam, recomputeClass, recomputeExam,
   requireSettings, STATUS_LABEL,
 } from '@/lib/result-center';
 import { asciiDigits, componentsOf, parsePasted, parseScale, round2, SCALE_PRESETS, type EngineSubject } from '@/lib/result-engine';
@@ -37,6 +37,7 @@ const num = (v: FormDataEntryValue | null) => {
 export async function enableExam(slug: string, examId: string) {
   const { inst, session } = await requireMember(slug, ['admin']);
   await run(slug, `${rc(slug)}/${examId}`, async () => {
+    await assertExamOpen(inst.id, examId);
     const n = await enableAdvanced(inst.id, examId, session.uid);
     return `চালু হয়েছে — আগের ${n}টি নম্বর আনা হয়েছে`;
   });
@@ -45,6 +46,7 @@ export async function enableExam(slug: string, examId: string) {
 export async function saveSettings(slug: string, examId: string, fd: FormData) {
   const { inst, session } = await requireMember(slug, ['admin']);
   await run(slug, `${rc(slug)}/${examId}/settings`, async () => {
+    await assertExamOpen(inst.id, examId);
     const s = await requireSettings(inst.id, examId);
     const reviewUntil = String(fd.get('reviewUntil') ?? '').trim() || null;
     if (reviewUntil && !/^\d{4}-\d{2}-\d{2}$/.test(reviewUntil)) throw new UserError('তারিখ সঠিক নয়');
@@ -81,6 +83,7 @@ export async function saveSettings(slug: string, examId: string, fd: FormData) {
 export async function saveSubjectRules(slug: string, examId: string, classId: string, fd: FormData) {
   const { inst, session } = await requireMember(slug, ['admin']);
   await run(slug, `${rc(slug)}/${examId}/settings?c=${classId}`, async () => {
+    await assertExamOpen(inst.id, examId);
     const s = await requireSettings(inst.id, examId);
     if (s.status === 'approved' || s.status === 'published') throw new UserError('অনুমোদনের পর বিষয়ের নিয়ম বদলানো যায় না');
     const subs = await db.query.subjects.findMany({ where: and(eq(subjects.classId, classId), eq(subjects.institutionId, inst.id)) });
@@ -119,6 +122,7 @@ export async function saveSubjectRules(slug: string, examId: string, classId: st
 export async function saveChoices(slug: string, examId: string, classId: string, fd: FormData) {
   const { inst, session } = await requireMember(slug, ['admin']);
   await run(slug, `${rc(slug)}/${examId}/optional?c=${classId}`, async () => {
+    await assertExamOpen(inst.id, examId);
     await requireSettings(inst.id, examId);
     const subs = await loadSubjects(inst.id, examId, classId);
     const optIds = new Set(subs.filter((s) => s.kind === 'optional').map((s) => s.subjectId));
@@ -332,6 +336,7 @@ export async function importPasted(slug: string, examId: string, sectionId: stri
 export async function resolveReview(slug: string, examId: string, reviewId: string, fd: FormData) {
   const ctx = await requireMember(slug, ['admin']);
   await run(slug, `${rc(slug)}/${examId}/reviews`, async () => {
+    await assertExamOpen(ctx.inst.id, examId);
     await requireSettings(ctx.inst.id, examId);
     const [rv] = await db.select().from(resultReviews)
       .where(and(eq(resultReviews.id, reviewId), eq(resultReviews.examId, examId), eq(resultReviews.institutionId, ctx.inst.id)));

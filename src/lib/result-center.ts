@@ -12,6 +12,7 @@ import { isMissingTable } from './db-ready';
 import { getConfig } from './config';
 import type { Ctx } from './tenant';
 import { UserError } from './users';
+import { assertOpenYear } from './years';
 
 export const STATUS_LABEL: Record<WorkflowStatus, string> = {
   entry: 'নম্বর এন্ট্রি চলছে',
@@ -107,6 +108,8 @@ async function classStudents(institutionId: string, classId: string) {
  * mirrorSubjectId দিলে সেই বিষয়ের মোট নম্বর পুরোনো marks টেবিলেও লেখা হয় (অগ্রগতির হিসাব ঠিক রাখতে)।
  */
 export async function recomputeClass(institutionId: string, examId: string, classId: string, mirrorSubjectId?: string) {
+  // বন্ধ বছরের পরীক্ষা আবার হিসাব হলে এখনকার শ্রেণির শিক্ষার্থী ঢুকে পুরোনো ফল মুছে যেত — তাই আটকানো
+  await assertExamOpen(institutionId, examId);
   const settings = await requireSettings(institutionId, examId);
   const [subs, stu] = await Promise.all([loadSubjects(institutionId, examId, classId), classStudents(institutionId, classId)]);
   const ids = stu.map((s) => s.id);
@@ -216,7 +219,14 @@ export async function enableAdvanced(institutionId: string, examId: string, user
  *  যাচাই চলছে — শুধু অ্যাডমিন (সংশোধন অডিটে থাকে)
  *  অনুমোদিত/প্রকাশিত — কেউ নয় (প্রকাশের পর শুধু পুনঃনিরীক্ষণের মাধ্যমে)
  */
+/** বন্ধ (উন্নীতকরণ হয়ে যাওয়া) শিক্ষাবর্ষের পরীক্ষায় নম্বর, নিয়ম বা হিসাব বদলানো যায় না */
+export async function assertExamOpen(institutionId: string, examId: string) {
+  const ex = await db.query.exams.findFirst({ where: and(eq(exams.id, examId), eq(exams.institutionId, institutionId)), columns: { yearId: true } });
+  if (ex) await assertOpenYear(institutionId, ex.yearId);
+}
+
 export async function assertEditable(ctx: Ctx, examId: string, sectionId: string, subjectId: string) {
+  await assertExamOpen(ctx.inst.id, examId);
   const s = await requireSettings(ctx.inst.id, examId);
   if (s.status === 'approved' || s.status === 'published') {
     throw new UserError(`ফলাফল ${STATUS_LABEL[s.status]} — নম্বর বদলাতে আগে অ্যাডমিন "এন্ট্রিতে ফেরত" দেবেন`);

@@ -12,6 +12,7 @@ import { canMark, markPermissions } from '@/lib/permissions';
 import { enableAdvanced, isAdvanced } from '@/lib/result-center';
 import { need, permsFor } from '@/lib/perms-server';
 import { getCurrentYear, requireMember } from '@/lib/tenant';
+import { assertOpenYear } from '@/lib/years';
 import { errorText, UserError } from '@/lib/users';
 
 const list = (slug: string) => `${instBase(slug)}/admin/exams`;
@@ -106,6 +107,7 @@ export async function saveMarks(slug: string, examId: string, sectionId: string,
   await run(slug, back, async () => {
     const ex = await ownExam(ctx.inst.id, examId);
     if (ex.published) throw new UserError('ফলাফল প্রকাশিত — নম্বর বদলাতে আগে অ্যাডমিন প্রকাশ বাতিল করবেন');
+    await assertOpenYear(ctx.inst.id, ex.yearId);
     if (await isAdvanced(ex.id)) throw new UserError('এই পরীক্ষা ফলাফল কেন্দ্রে চলছে — নম্বর দিন "ফলাফল কেন্দ্র" থেকে');
     const [sec, sub] = await Promise.all([
       db.query.sections.findFirst({ where: and(eq(sections.id, sectionId), eq(sections.institutionId, ctx.inst.id)) }),

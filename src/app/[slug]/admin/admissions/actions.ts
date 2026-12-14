@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { db } from '@/db';
 import { admissionApplications, institutions } from '@/db/schema';
-import { DEFAULT_DOCS_LIST, DOC_KINDS, isIso, REVIEW } from '@/lib/admission';
+import { admitAddress, DEFAULT_DOCS_LIST, DOC_KINDS, isIso, REVIEW } from '@/lib/admission';
 import { todayBD } from '@/lib/format';
 import { instBase } from '@/lib/paths';
 import { createStudent, studentSchema } from '@/lib/students';
@@ -28,7 +28,7 @@ export async function admitApplication(slug: string, id: string, fd: FormData) {
     const s = await createStudent(inst.id, studentSchema.parse({
       name: a.studentName, nameEn: d.nameEn || undefined, gender: d.gender || 'male', sectionId: String(fd.get('sectionId') ?? ''),
       dob: d.dob || undefined, bloodGroup: d.blood || undefined, religion: d.religion || undefined,
-      guardianName: a.guardianName, guardianPhone: a.phone, address: d.address || undefined,
+      guardianName: a.guardianName, guardianPhone: a.phone, address: admitAddress(d) || undefined,
       discountPct: Number(fd.get('discountPct') ?? 0) || 0, photoFileId: d.photoId || '',
     }));
     sid = s.id;

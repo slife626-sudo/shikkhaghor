@@ -16,6 +16,7 @@ import { getSettings, loadSubjects, STATUS_LABEL } from '@/lib/result-center';
 import { componentsOf, passOf } from '@/lib/result-engine';
 import { requireMember } from '@/lib/tenant';
 import { importPasted, saveEntries } from '../../actions';
+import { CLOSED_YEAR_TEXT, isClosedYear } from '@/lib/years';
 
 export const metadata = { title: 'নম্বর এন্ট্রি — ফলাফল কেন্দ্র' };
 
@@ -30,6 +31,10 @@ export default async function EntryPage({ params, searchParams }: {
   const settings = await getSettings(ctx.inst.id, ex.id);
   if (!settings) notFound();
   const base = `${instBase(slug)}/admin/result-center/${ex.id}`;
+  // উন্নীতকরণের পর আগের বছরের পরীক্ষা — এখনকার শিক্ষার্থী দেখালে ভুল হতো
+  if (await isClosedYear(ctx.inst.id, ex.yearId)) {
+    return (<><PageHead title={`নম্বর এন্ট্রি — ${ex.name}`} /><main className="page"><ResultNav base={base} active="/entry" admin={ctx.role === 'admin'} /><p className="alert">{CLOSED_YEAR_TEXT}</p></main></>);
+  }
   const admin = ctx.role === 'admin';
 
   const perm = await markPermissions(ctx);

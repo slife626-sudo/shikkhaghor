@@ -12,6 +12,7 @@ import { ResultNav } from '@/components/ResultNav';
 import { instBase } from '@/lib/paths';
 import { getSettings, verifyUrl } from '@/lib/result-center';
 import { requireMember } from '@/lib/tenant';
+import { rollSql } from '@/lib/years';
 import { term } from '@/lib/terms';
 
 export const metadata = { title: 'মার্কশিট — ফলাফল কেন্দ্র' };
@@ -33,7 +34,8 @@ export default async function Marksheets({ params, searchParams }: {
   const secs = await db.query.sections.findMany({ where: eq(sections.classId, c.id), orderBy: asc(sections.name) });
   const sec = secs.find((x) => x.id === sp.s);
 
-  const rows = await db.select({ r: resultRecords, s: students, father: guardians.name, sec: sections.name })
+  const R = await rollSql(inst.id, ex.yearId); // বন্ধ বছরে সেই বছরের রোল
+  const rows = (await db.select({ r: resultRecords, s: students, father: guardians.name, sec: sections.name, roll: R })
     .from(resultRecords)
     .innerJoin(students, eq(students.id, resultRecords.studentId))
     .innerJoin(guardians, eq(guardians.id, students.guardianId))
@@ -42,7 +44,8 @@ export default async function Marksheets({ params, searchParams }: {
       eq(resultRecords.examId, ex.id), eq(resultRecords.classId, c.id),
       sec ? eq(resultRecords.sectionId, sec.id) : undefined, sp.st ? eq(resultRecords.studentId, sp.st) : undefined,
     ))
-    .orderBy(asc(sections.name), asc(students.roll));
+    .orderBy(asc(sections.name), R))
+    .map((x) => ({ ...x, s: { ...x.s, roll: x.roll } }));
   const [{ n: outOf }] = await db.select({ n: sql<number>`count(*) filter (where ${resultRecords.meritClass} is not null)`.mapWith(Number) })
     .from(resultRecords).where(and(eq(resultRecords.examId, ex.id), eq(resultRecords.classId, c.id)));
   const urls = await Promise.all(rows.map((x) => verifyUrl(x.r.verifyCode)));

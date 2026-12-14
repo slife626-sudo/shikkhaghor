@@ -14,6 +14,7 @@ import { getSettings, loadSubjects } from '@/lib/result-center';
 import { requireMember } from '@/lib/tenant';
 import { saveChoices } from '../../actions';
 import { activeClasses, getConfig } from '@/lib/config';
+import { CLOSED_YEAR_TEXT, isClosedYear } from '@/lib/years';
 
 export const metadata = { title: '৪র্থ বিষয় — ফলাফল কেন্দ্র' };
 
@@ -28,6 +29,10 @@ export default async function OptionalPage({ params, searchParams }: {
   const cls = activeClasses(await db.query.classes.findMany({ where: eq(classes.institutionId, inst.id), orderBy: asc(classes.sortOrder) }), getConfig(inst.site, inst.type)); // নিষ্ক্রিয় শ্রেণি বাছাইয়ে আসে না
   const c = cls.find((x) => x.id === sp.c) ?? cls[0];
   const base = `${instBase(slug)}/admin/result-center/${ex.id}`;
+  // উন্নীতকরণের পর আগের বছরের পরীক্ষা — এখনকার শিক্ষার্থী দেখালে ভুল হতো
+  if (await isClosedYear(inst.id, ex.yearId)) {
+    return (<><PageHead title={`৪র্থ বিষয় — ${ex.name}`} /><main className="page"><ResultNav base={base} active="/optional" admin /><p className="alert">{CLOSED_YEAR_TEXT}</p></main></>);
+  }
   const opts = c ? (await loadSubjects(inst.id, ex.id, c.id)).filter((s) => s.kind === 'optional') : [];
   const list = c ? await db.select({ s: students, sec: sections.name }).from(students).innerJoin(sections, eq(sections.id, students.sectionId))
     .where(and(eq(students.institutionId, inst.id), eq(students.classId, c.id), eq(students.status, 'active')))

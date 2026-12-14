@@ -9,6 +9,7 @@ import { todayBD } from '@/lib/format';
 import { requireGuardian } from '@/lib/guardian';
 import { instBase } from '@/lib/paths';
 import { errorText, UserError } from '@/lib/users';
+import { isClosedYear } from '@/lib/years';
 
 /** অভিভাবকের পুনঃনিরীক্ষণের আবেদন — প্রকাশিত ফলে, শেষ তারিখ পর্যন্ত, নিজের সন্তানের বিষয়ে */
 export async function requestReview(slug: string, examId: string, studentId: string, fd: FormData) {
@@ -21,6 +22,7 @@ export async function requestReview(slug: string, examId: string, studentId: str
     const [s] = ex ? await db.select().from(resultSettings).where(eq(resultSettings.examId, ex.id)) : [];
     if (!ex || !s || s.status !== 'published') throw new UserError('এই পরীক্ষার ফল প্রকাশিত নয়');
     if (!s.reviewUntil || todayBD() > s.reviewUntil) throw new UserError('পুনঃনিরীক্ষণের আবেদনের সময় নেই');
+    if (await isClosedYear(inst.id, ex.yearId)) throw new UserError('পুনঃনিরীক্ষণের আবেদনের সময় নেই');
     const [rec] = await db.select().from(resultRecords).where(and(eq(resultRecords.examId, ex.id), eq(resultRecords.studentId, kid.id)));
     const allowed = new Set(rec?.detail.filter((d) => d.total != null).map((d) => d.subjectId) ?? []);
     const chosen = fd.getAll('sub').map(String).filter((x) => allowed.has(x));

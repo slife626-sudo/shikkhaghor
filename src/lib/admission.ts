@@ -93,6 +93,15 @@ export function addressText(d: Record<string, string | undefined>, p: 'per' | 'p
     .filter(Boolean).join(', ');
 }
 
+/**
+ * আবেদন থেকে ভর্তির সময় শিক্ষার্থীর "ঠিকানা" ঘর: বর্তমান ঠিকানা (স্থায়ীর মতো হলে স্থায়ী)।
+ * আবেদন ফর্মে ঠিকানা গ্রাম/ডাকঘর/থানা/জেলা আলাদা ঘরে থাকে, তাই এক লাইনে জুড়ে দেওয়া হয়।
+ */
+export function admitAddress(d: Record<string, string | undefined>) {
+  const pre = d.preSame === 'yes' ? '' : addressText(d, 'pre');
+  return (pre || addressText(d, 'per') || (d.address ?? '').trim()).slice(0, 300);
+}
+
 /** YYYY-MM-DD কি না — পুরোনো সেটিংসে শেষ তারিখ লেখা হিসেবেও থাকতে পারে ("৩১ জানুয়ারি") */
 export const isIso = (v?: string): v is string => !!v && /^\d{4}-\d{2}-\d{2}$/.test(v);
 

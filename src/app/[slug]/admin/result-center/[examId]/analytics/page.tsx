@@ -13,6 +13,7 @@ import { instBase } from '@/lib/paths';
 import { getSettings, gpaText, loadSubjects } from '@/lib/result-center';
 import { sortScale } from '@/lib/result-engine';
 import { requireMember } from '@/lib/tenant';
+import { rollSql } from '@/lib/years';
 import { activeClasses, getConfig } from '@/lib/config';
 
 export const metadata = { title: 'বিশ্লেষণ — ফলাফল কেন্দ্র' };
@@ -40,10 +41,11 @@ export default async function Analytics({ params, searchParams }: {
   if (!c) notFound();
   const base = `${instBase(slug)}/admin/result-center/${ex.id}`;
 
+  const R = await rollSql(inst.id, ex.yearId); // বন্ধ বছরে সেই বছরের রোল
   const [subs, secs, rows] = await Promise.all([
     loadSubjects(inst.id, ex.id, c.id),
     db.query.sections.findMany({ where: eq(sections.classId, c.id), orderBy: asc(sections.name) }),
-    db.select({ r: resultRecords, name: students.name, roll: students.roll })
+    db.select({ r: resultRecords, name: students.name, roll: R })
       .from(resultRecords).innerJoin(students, eq(students.id, resultRecords.studentId))
       .where(and(eq(resultRecords.examId, ex.id), eq(resultRecords.classId, c.id))),
   ]);

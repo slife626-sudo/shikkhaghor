@@ -4,6 +4,7 @@ import { db } from '@/db';
 import { classes, exams, guardians, marks, sections, students, subjects } from '@/db/schema';
 import { computeResult } from './grading';
 import { recordsFor } from './result-center';
+import { pastPlacements } from './years';
 
 export type StudentResult = {
   student: typeof students.$inferSelect;
@@ -26,15 +27,23 @@ export async function classResults(institutionId: string, examId: string, classI
     db.query.sections.findMany({ where: eq(sections.classId, classId) }),
   ]);
   if (!exam || !cls) return null;
-  const rows = await db
-    .select({ s: students, father: guardians.name })
-    .from(students)
-    .innerJoin(guardians, eq(guardians.id, students.guardianId))
-    .where(and(
-      eq(students.institutionId, institutionId), eq(students.classId, classId), eq(students.status, 'active'),
-      sectionId ? eq(students.sectionId, sectionId) : undefined,
-    ))
-    .orderBy(asc(students.roll));
+  // বছর বন্ধ হয়ে গেলে (উন্নীতকরণের পর) সেই বছরের শ্রেণি-শাখা-রোল ইতিহাস থেকে
+  const past = await pastPlacements(institutionId, exam.yearId, { classId, sectionId });
+  const rows = past
+    ? (past.size ? await db.select({ s: students, father: guardians.name }).from(students)
+      .innerJoin(guardians, eq(guardians.id, students.guardianId))
+      .where(and(eq(students.institutionId, institutionId), inArray(students.id, [...past.keys()]))) : [])
+      .map((r) => ({ ...r, s: { ...r.s, ...past.get(r.s.id)! } }))
+      .sort((a, b) => a.s.roll - b.s.roll)
+    : await db
+      .select({ s: students, father: guardians.name })
+      .from(students)
+      .innerJoin(guardians, eq(guardians.id, students.guardianId))
+      .where(and(
+        eq(students.institutionId, institutionId), eq(students.classId, classId), eq(students.status, 'active'),
+        sectionId ? eq(students.sectionId, sectionId) : undefined,
+      ))
+      .orderBy(asc(students.roll));
   const ids = rows.map((r) => r.s.id);
   const mk = ids.length ? await db.select().from(marks).where(and(eq(marks.examId, examId), inArray(marks.studentId, ids))) : [];
   const m = new Map(mk.map((x) => [`${x.studentId}|${x.subjectId}`, x.marks]));

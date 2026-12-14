@@ -1,8 +1,10 @@
 import { RichView } from '@/components/RichView';
-import { and, desc, eq, gt, gte, ne, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, gte, inArray, ne, sql } from 'drizzle-orm';
 import Link from 'next/link';
 import { db } from '@/db';
 import { attendance, exams, hifzLogs, invoices, notices, paymentReports, payments } from '@/db/schema';
+import { studentYears } from '@/db/schema-years';
+import { orEmpty } from '@/lib/db-ready';
 import { getConfig } from '@/lib/config';
 import { HifzHistory } from '@/components/HifzHistory';
 import { AttendanceCalendar } from '@/components/AttendanceCalendar';
@@ -27,11 +29,13 @@ export default async function Portal({ params, searchParams }: {
 
   const mob = getConfig(inst.site, inst.type).mobile.portalTabs;
   const month0 = todayBD().slice(0, 8) + '01';
+  // উন্নীত হওয়ার পর আগের বছরের পরীক্ষার ফলও দেখায়
+  const years = [...new Set([s.yearId, ...(await orEmpty(db.select({ y: studentYears.yearId }).from(studentYears).where(eq(studentYears.studentId, s.id)))).map((x) => x.y)])];
   const [due, pays, reps, exs, nts, hifz, [am]] = await Promise.all([
     db.query.invoices.findMany({ where: and(eq(invoices.studentId, s.id), gt(sql`${invoices.amount} - ${invoices.paid}`, 0)), orderBy: invoices.dueDate }),
     db.query.payments.findMany({ where: eq(payments.studentId, s.id), orderBy: desc(payments.createdAt), limit: 5 }),
     db.query.paymentReports.findMany({ where: eq(paymentReports.studentId, s.id), orderBy: desc(paymentReports.createdAt), limit: 5 }),
-    db.query.exams.findMany({ where: and(eq(exams.institutionId, inst.id), eq(exams.yearId, s.yearId), eq(exams.published, true)), orderBy: desc(exams.createdAt) }),
+    db.query.exams.findMany({ where: and(eq(exams.institutionId, inst.id), inArray(exams.yearId, years), eq(exams.published, true)), orderBy: desc(exams.createdAt) }),
     db.query.notices.findMany({
       where: and(eq(notices.institutionId, inst.id), ne(notices.audience, 'teacher')),
       orderBy: desc(notices.publishedOn), limit: 8, with: { attachment: true },

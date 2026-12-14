@@ -9,6 +9,7 @@ import { requireGuardian } from '@/lib/guardian';
 import { instBase } from '@/lib/paths';
 import { isAdvanced } from '@/lib/result-center';
 import { classResults } from '@/lib/results';
+import { pastPlacements } from '@/lib/years';
 import { term } from '@/lib/terms';
 
 export const metadata = { title: 'রিপোর্ট কার্ড' };
@@ -22,7 +23,9 @@ export default async function PortalResult({ params, searchParams }: {
   const kid = kids.find((k) => k.id === c) ?? kids[0];
   const ex = await db.query.exams.findFirst({ where: and(eq(exams.id, examId), eq(exams.institutionId, inst.id), eq(exams.published, true)) });
   if (!ex || !kid) notFound();
-  const data = await classResults(inst.id, ex.id, kid.classId);
+  // উন্নীত হওয়ার পর পুরোনো বছরের পরীক্ষায় সেই বছরের শ্রেণি
+  const was = (await pastPlacements(inst.id, ex.yearId, { ids: [kid.id] }))?.get(kid.id);
+  const data = await classResults(inst.id, ex.id, was?.classId ?? kid.classId);
   const r = data?.results.find((x) => x.student.id === kid.id);
   if (!data || !r) notFound();
   const advanced = await isAdvanced(ex.id);

@@ -12,6 +12,7 @@ import { bn } from '@/lib/format';
 import { instBase } from '@/lib/paths';
 import { getSettings, gpaText, loadSubjects, RECORD_LABEL, STATUS_LABEL } from '@/lib/result-center';
 import { requireMember } from '@/lib/tenant';
+import { rollSql } from '@/lib/years';
 import { activeClasses, getConfig } from '@/lib/config';
 
 export const metadata = { title: 'টেবুলেশন — ফলাফল কেন্দ্র' };
@@ -36,7 +37,8 @@ export default async function Tabulation({ params, searchParams }: {
   const view = (sp.v && sp.v in VIEWS ? sp.v : 'all') as keyof typeof VIEWS;
   const subs = await loadSubjects(inst.id, ex.id, c.id);
 
-  const rows = await db.select({ r: resultRecords, name: students.name, roll: students.roll, code: students.code, sec: sections.name })
+  const R = await rollSql(inst.id, ex.yearId); // বন্ধ বছরে সেই বছরের রোল
+  const rows = await db.select({ r: resultRecords, name: students.name, roll: R, code: students.code, sec: sections.name })
     .from(resultRecords)
     .innerJoin(students, eq(students.id, resultRecords.studentId))
     .innerJoin(sections, eq(sections.id, resultRecords.sectionId))

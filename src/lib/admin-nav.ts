@@ -20,6 +20,7 @@ export const ADMIN_NAV: NavGroup[] = [
     ['/v', '— যাচাই পাতা ↗', ['admin', 'teacher']],
     ['/hifz', 'হিফজ বিভাগ', ['admin', 'teacher']],
     ['/academic', 'একাডেমিক সেটআপ', ['admin']],
+    ['/academic/year-end', '— বর্ষ সমাপনী ও উন্নীতকরণ', ['admin']],
   ] },
   { group: 'ফিন্যান্স', tone: 'y', items: [
     ['/finance', 'হিসাব কেন্দ্র', ['admin', 'accountant']],

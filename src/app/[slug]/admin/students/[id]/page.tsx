@@ -1,8 +1,11 @@
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, inArray } from 'drizzle-orm';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { db } from '@/db';
-import { exams, invoices, payments, students } from '@/db/schema';
+import { academicYears, admissionApplications, classes, exams, invoices, payments, sections, students } from '@/db/schema';
+import { studentYears } from '@/db/schema-years';
+import { orEmpty } from '@/lib/db-ready';
+import { ACTION_OUTCOME } from '@/lib/promotion';
 import { AttendanceCalendar } from '@/components/AttendanceCalendar';
 import { SubmitButton } from '@/components/SubmitButton';
 import { PageHead } from '@/components/PageHead';
@@ -24,10 +27,18 @@ export default async function StudentProfile({ params, searchParams }: {
     with: { class: true, section: true, guardian: true, photo: true },
   });
   if (!s) notFound();
-  const [inv, pays, exs] = await Promise.all([
+  // আগের শিক্ষাবর্ষগুলোতে কোন শ্রেণি/রোলে ছিল (বর্ষ সমাপনীর পর); SQL আপডেট না থাকলে ফাঁকা
+  const history = await orEmpty(db.select({ h: studentYears, year: academicYears.name, start: academicYears.startDate, cls: classes.name, sec: sections.name })
+    .from(studentYears).innerJoin(academicYears, eq(academicYears.id, studentYears.yearId))
+    .innerJoin(classes, eq(classes.id, studentYears.classId)).innerJoin(sections, eq(sections.id, studentYears.sectionId))
+    .where(eq(studentYears.studentId, s.id)).orderBy(desc(academicYears.startDate)));
+  const yearClass = new Map(history.map((x) => [x.h.yearId, x.h.classId]));
+  const [inv, pays, exs, [app]] = await Promise.all([
     db.query.invoices.findMany({ where: eq(invoices.studentId, s.id), orderBy: desc(invoices.dueDate) }),
     db.query.payments.findMany({ where: eq(payments.studentId, s.id), orderBy: desc(payments.createdAt), limit: 20 }),
-    db.query.exams.findMany({ where: and(eq(exams.institutionId, inst.id), eq(exams.yearId, s.yearId)), orderBy: desc(exams.createdAt) }),
+    db.query.exams.findMany({ where: and(eq(exams.institutionId, inst.id), inArray(exams.yearId, [...new Set([s.yearId, ...yearClass.keys()])])), orderBy: desc(exams.createdAt) }),
+    db.select({ id: admissionApplications.id, no: admissionApplications.appNo }).from(admissionApplications)
+      .where(and(eq(admissionApplications.institutionId, inst.id), eq(admissionApplications.studentId, s.id))).limit(1),
   ]);
   const base = `${instBase(slug)}/admin`;
   const due = inv.filter((i) => i.amount > i.paid).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
@@ -65,6 +76,11 @@ export default async function StudentProfile({ params, searchParams }: {
                 ['ভর্তির তারিখ', bnDate(s.admittedOn)], ['বেতনে ছাড়', s.discountPct ? `${bn(s.discountPct)}%` : 'নেই'],
               ].map(([k, v]) => <div key={k}><div className="sm mute">{k}</div><b>{v}</b></div>)}
             </div>
+            {app && role === 'admin' && (
+              <p className="sm" style={{ marginTop: 12 }}>
+                <Link href={`${base}/admissions/${app.id}`}>অনলাইন ভর্তির আবেদন দেখুন (নং {bn(app.no)}) — পিতা-মাতা, জন্মনিবন্ধন, আগের প্রতিষ্ঠান ইত্যাদি →</Link>
+              </p>
+            )}
           </div>
 
           <div className="card" id="pay" style={{ scrollMarginTop: 16 }}>
@@ -88,11 +104,19 @@ export default async function StudentProfile({ params, searchParams }: {
               {exs.map((ex) => (
                 <div key={ex.id}>
                   <span>{ex.name} {ex.published ? <span className="chip">প্রকাশিত</span> : <span className="chip">খসড়া</span>}</span>
-                  <Link className="sm" href={`${base}/exams/${ex.id}/cards?c=${s.classId}&st=${s.id}`}>রিপোর্ট কার্ড</Link>
+                  <Link className="sm" href={`${base}/exams/${ex.id}/cards?c=${(ex.yearId === s.yearId ? undefined : yearClass.get(ex.yearId)) ?? s.classId}&st=${s.id}`}>রিপোর্ট কার্ড</Link>
                 </div>
               ))}
               {!exs.length && <p className="mute">এ শিক্ষাবর্ষে এখনো কোনো পরীক্ষা নেই।</p>}
             </div>
+            {history.length > 0 && <>
+              <h2 style={{ marginTop: 18 }}>আগের শিক্ষাবর্ষ</h2>
+              <div className="list">
+                {history.map((x) => (
+                  <div key={x.h.yearId}><span>{bn(x.year)} · {x.cls} · {x.sec} · রোল {bn(x.h.roll)}</span><b className="sm">{ACTION_OUTCOME[x.h.outcome]}</b></div>
+                ))}
+              </div>
+            </>}
           </div>
           {role === 'admin' && (
             <div className="card">

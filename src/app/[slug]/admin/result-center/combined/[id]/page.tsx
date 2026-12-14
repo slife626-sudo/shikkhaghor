@@ -12,6 +12,7 @@ import { instBase } from '@/lib/paths';
 import { engineSettings, gpaText } from '@/lib/result-center';
 import { combineClass, PROMOTION_LABEL, promotionOf, type Promotion } from '@/lib/result-engine';
 import { requireMember } from '@/lib/tenant';
+import { pastPlacements } from '@/lib/years';
 import { activeClasses, getConfig } from '@/lib/config';
 
 export const metadata = { title: 'সম্মিলিত ফল' };
@@ -38,8 +39,13 @@ export default async function ComboResult({ params, searchParams }: {
   const c = cls.find((x) => x.id === sp.c) ?? cls[0];
   const secs = await db.query.sections.findMany({ where: eq(sections.classId, c.id), orderBy: asc(sections.name) });
   const sec = secs.find((x) => x.id === sp.s);
-  const stu = await db.select({ id: students.id, roll: students.roll, sectionId: students.sectionId, name: students.name }).from(students)
-    .where(and(eq(students.institutionId, inst.id), eq(students.classId, c.id), eq(students.status, 'active')));
+  // বছর বন্ধ হয়ে গেলে সেই বছরের শ্রেণি-শাখা-রোল (ইতিহাস থেকে)
+  const past = await pastPlacements(inst.id, combo.yearId, { classId: c.id });
+  const stu = past
+    ? (past.size ? await db.select({ id: students.id, roll: students.roll, sectionId: students.sectionId, name: students.name }).from(students)
+      .where(inArray(students.id, [...past.keys()])) : []).map((x) => ({ ...x, roll: past.get(x.id)!.roll, sectionId: past.get(x.id)!.sectionId }))
+    : await db.select({ id: students.id, roll: students.roll, sectionId: students.sectionId, name: students.name }).from(students)
+      .where(and(eq(students.institutionId, inst.id), eq(students.classId, c.id), eq(students.status, 'active')));
   const recs = stu.length ? await db.select({ e: resultRecords.examId, s: resultRecords.studentId, d: resultRecords.detail }).from(resultRecords)
     .where(and(inArray(resultRecords.examId, partIds), inArray(resultRecords.studentId, stu.map((x) => x.id)))) : [];
   const parts = ordered.map((o) => ({
