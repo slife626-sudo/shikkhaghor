@@ -9,10 +9,10 @@ import { term } from '@/lib/terms';
 import { instBase } from '@/lib/paths';
 
 export default async function StudentsPage({ params, searchParams }: {
-  params: Promise<{ slug: string }>; searchParams: Promise<{ q?: string; c?: string; st?: string }>;
+  params: Promise<{ slug: string }>; searchParams: Promise<{ q?: string; c?: string; st?: string; deleted?: string }>;
 }) {
   const { slug } = await params;
-  const { q = '', c = '', st = 'active' } = await searchParams;
+  const { q = '', c = '', st = 'active', deleted } = await searchParams;
   const status = (['active', 'left', 'graduated'].includes(st) ? st : 'active') as 'active' | 'left' | 'graduated';
   const { inst, role } = await requireMember(slug);
   const P = term(inst.type, inst.site).program;
@@ -43,6 +43,7 @@ export default async function StudentsPage({ params, searchParams }: {
     <>
       <PageHead title="শিক্ষার্থী">{role !== 'teacher' && <Link className="btn" href={`${instBase(slug)}/admin/students/id-cards`}>আইডি কার্ড</Link>}{role === 'admin' && <Link className="btn p" href={`${instBase(slug)}/admin/students/new`}>নতুন ভর্তি</Link>}</PageHead>
       <main className="page">
+        {deleted && <p className="alert ok">শিক্ষার্থী মুছে ফেলা হয়েছে।</p>}
         <form className="card row">
           <label className="lb">খুঁজুন<input name="q" defaultValue={q} placeholder="নাম, আইডি বা অভিভাবকের ফোন" /></label>
           <label className="lb">{P}

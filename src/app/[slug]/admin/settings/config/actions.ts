@@ -4,13 +4,15 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { db } from '@/db';
 import { institutions } from '@/db/schema';
-import { cleanExamTypes, DEFAULT_MARKSHEET, MODULES } from '@/lib/config';
+import { cleanExamTypes, DEFAULT_MARKSHEET, getConfig, MODULES, type PermLevel } from '@/lib/config';
+import { isOwner } from '@/lib/perms';
+import { adminIdsOf } from '@/lib/perms-server';
 import { instBase } from '@/lib/paths';
 import { SCALE_PRESETS } from '@/lib/result-engine';
 import { requireMember } from '@/lib/tenant';
 import { errorText, UserError } from '@/lib/users';
 
-type Part = 'modules' | 'examTypes' | 'result' | 'marksheet' | 'mobile';
+type Part = 'modules' | 'examTypes' | 'result' | 'marksheet' | 'mobile' | 'perms';
 const BN = '০১২৩৪৫৬৭৮৯';
 const ascii = (s: string) => s.replace(/[০-৯]/g, (d) => String(BN.indexOf(d))).trim();
 
@@ -81,6 +83,24 @@ export async function saveMobile(slug: string, fd: FormData) {
     siteTabs: f.get('siteTabs') === 'on', adminTabs: f.get('adminTabs') === 'on', portalTabs: f.get('portalTabs') === 'on',
     shortName: String(f.get('shortName') ?? '').replace(/\s+/g, ' ').trim().slice(0, 20),
   }), fd);
+}
+
+/** অনুমতি — শুধু মূল অ্যাডমিন বদলাতে পারেন (কেউ বাছাই করা না থাকলে যেকোনো অ্যাডমিন) */
+export async function savePerms(slug: string, fd: FormData) {
+  const { inst, session, role } = await requireMember(slug, ['admin']);
+  const admins = await adminIdsOf(inst.id);
+  const cur = getConfig(inst.site, inst.type).perms;
+  if (!isOwner({ role, userId: session.uid, platform: session.platform }, cur.owners, admins)) {
+    redirect(`${instBase(slug)}/admin/settings/config?e=` + encodeURIComponent('অনুমতি শুধু মূল অ্যাডমিন বদলাতে পারেন') + '#perms');
+  }
+  await savePart(slug, 'perms', (f) => {
+    const lv = (k: string, d: PermLevel): PermLevel => { const v = String(f.get(k) ?? ''); return v === 'owners' || v === 'admins' || v === 'staff' ? v : d; };
+    const owners = f.getAll('owners').map(String).filter((x) => admins.includes(x));
+    // নিজেকে বাদ দিয়ে অন্যদের মূল অ্যাডমিন করলে নিজেই আটকে যেতে পারেন — তাই প্ল্যাটফর্ম ছাড়া নিজে থাকতেই হবে
+    if (owners.length && !session.platform && !owners.includes(session.uid)) throw new UserError('মূল অ্যাডমিনের তালিকায় নিজেকেও রাখুন');
+    const od = String(f.get('otherDelete') ?? '');
+    return { owners, finEdit: lv('finEdit', 'owners'), finVoid: lv('finVoid', 'owners'), otherDelete: od === 'owners' ? 'owners' : 'admins' };
+  }, fd);
 }
 
 export async function resetPart(slug: string, part: Part) {

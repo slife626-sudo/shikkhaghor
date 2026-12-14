@@ -1,23 +1,24 @@
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import Link from 'next/link';
 import { db } from '@/db';
-import { exams } from '@/db/schema';
+import { exams, memberships, users } from '@/db/schema';
 import { ExamTypesEditor } from '@/components/ExamTypesEditor';
 import { PageHead } from '@/components/PageHead';
 import { SubmitButton } from '@/components/SubmitButton';
-import { appShortName, getConfig, MODULES } from '@/lib/config';
+import { appShortName, getConfig, MODULES, PERM_LABEL } from '@/lib/config';
+import { effectiveOwners } from '@/lib/perms';
 import { instBase } from '@/lib/paths';
 import { SCALE_PRESETS } from '@/lib/result-engine';
 import { requireMember } from '@/lib/tenant';
 import { term } from '@/lib/terms';
-import { resetPart, saveExamTypes, saveMarksheet, saveMobile, saveModules, saveResultDefaults } from './actions';
+import { resetPart, saveExamTypes, saveMarksheet, saveMobile, saveModules, savePerms, saveResultDefaults } from './actions';
 
 export const metadata = { title: 'কনফিগারেশন' };
 
 const OK: Record<string, string> = {
   modules: 'মডিউল সেভ হয়েছে — মেনু এখনই বদলে গেছে।', examTypes: 'পরীক্ষার ধরন সেভ হয়েছে।',
   result: 'ফলাফলের ডিফল্ট সেভ হয়েছে — নতুন পরীক্ষায় প্রযোজ্য।', marksheet: 'মার্কশিটের সেটিংস সেভ হয়েছে।',
-  mobile: 'মোবাইল অ্যাপের সেটিংস সেভ হয়েছে।',
+  mobile: 'মোবাইল অ্যাপের সেটিংস সেভ হয়েছে।', perms: 'অনুমতি সেভ হয়েছে — এখনই কার্যকর।',
 };
 const CORE = ['ড্যাশবোর্ড', 'শিক্ষার্থী', 'পরীক্ষা ও ফলাফল', 'একাডেমিক সেটআপ', 'ফি ও বকেয়া', 'কর্মচারী ও লগইন', 'সেটিংস'];
 
@@ -28,11 +29,22 @@ export default async function ConfigPage({ params, searchParams }: {
   const sp = await searchParams;
   const { inst } = await requireMember(slug, ['admin']);
   const cfg = getConfig(inst.site, inst.type);
-  const ids = await db.select({ id: exams.id }).from(exams).where(eq(exams.institutionId, inst.id));
+  const [ids, admins] = await Promise.all([
+    db.select({ id: exams.id }).from(exams).where(eq(exams.institutionId, inst.id)),
+    db.select({ id: users.id, name: users.name, phone: users.phone, designation: memberships.designation }).from(memberships)
+      .innerJoin(users, eq(users.id, memberships.userId)).where(and(eq(memberships.institutionId, inst.id), eq(memberships.role, 'admin'))),
+  ]);
   const used: Record<string, number> = {};
   for (const { id } of ids) { const k = inst.site.examTypeOf?.[id]; if (k) used[k] = (used[k] ?? 0) + 1; }
   const m = cfg.marksheet;
   const mo = cfg.mobile;
+  const pm = cfg.perms;
+  const owners = effectiveOwners(pm.owners, admins.map((a) => a.id));
+  const LevelSel = ({ name, value, staff = true }: { name: string; value: string; staff?: boolean }) => (
+    <select name={name} defaultValue={value}>
+      {(staff ? ['owners', 'admins', 'staff'] as const : ['owners', 'admins'] as const).map((k) => <option key={k} value={k}>{PERM_LABEL[k]}</option>)}
+    </select>
+  );
   const r = cfg.result;
   const Reset = ({ part }: { part: 'modules' | 'examTypes' | 'result' | 'marksheet' | 'mobile' }) => (
     <form action={resetPart.bind(null, slug, part)}><button className="cf-reset">ডিফল্টে ফেরান</button></form>
@@ -51,7 +63,7 @@ export default async function ConfigPage({ params, searchParams }: {
         {sp.e && <p className="alert bad">{sp.e}</p>}
         <nav className="row" aria-label="অংশ">
           <a className="btn s" href="#modules">মডিউল</a><a className="btn s" href="#examTypes">পরীক্ষার ধরন</a>
-          <a className="btn s" href="#result">ফলাফলের নিয়ম</a><a className="btn s" href="#marksheet">মার্কশিট</a><a className="btn s" href="#mobile">মোবাইল অ্যাপ</a>
+          <a className="btn s" href="#result">ফলাফলের নিয়ম</a><a className="btn s" href="#marksheet">মার্কশিট</a><a className="btn s" href="#mobile">মোবাইল অ্যাপ</a><a className="btn s" href="#perms">অনুমতি</a>
           <Link className="btn s" href={`${instBase(slug)}/admin/settings/website`}>ওয়েবসাইট ↗</Link>
           <Link className="btn s" href={`${instBase(slug)}/admin/admissions/settings`}>ভর্তি ফর্ম ↗</Link>
         </nav>
@@ -123,6 +135,33 @@ export default async function ConfigPage({ params, searchParams }: {
             <div className="cf-foot"><p>স্বাক্ষর ৩ ফাঁকা থাকলে “{term(inst.type, inst.site).head}” বসে।</p><SubmitButton>মার্কশিট সেভ করুন</SubmitButton></div>
           </form>
         </section>
+        <section className="card cf-card" id="perms">
+          <div className="hd">
+            <div><h2>অনুমতি — কে কী পারবেন</h2><p>টাকার লেনদেন সম্পাদনা ও বাতিল, আর অন্যান্য তথ্য মোছার ক্ষমতা। বাতিল করা লেনদেন মুছে যায় না — "বাতিল তালিকা"-য় কারণসহ থাকে, দরকারে ফেরত আনা যায়। সব কাজ অডিট লগে থাকে।</p></div>
+          </div>
+          <form action={savePerms.bind(null, slug)}>
+            <h3 style={{ margin: '0 0 6px' }}>মূল অ্যাডমিন / প্রতিষ্ঠান-প্রধান</h3>
+            <div className="cf-checks">
+              {admins.map((a) => (
+                <div key={a.id} className="cf-mod">
+                  <label className="rs-switch"><input type="checkbox" name="owners" value={a.id} defaultChecked={pm.owners.includes(a.id)} />
+                    <span><b>{a.name}</b><small>{[a.designation, a.phone].filter(Boolean).join(' · ') || 'অ্যাডমিন'}</small></span></label>
+                </div>
+              ))}
+            </div>
+            <p className="sm mute" style={{ margin: '0 0 12px' }}>
+              {pm.owners.length ? `এখন মূল অ্যাডমিন: ${admins.filter((a) => owners.includes(a.id)).map((a) => a.name).join(', ')}।` : 'কাউকে বাছাই করা নেই — তাই এখন সব অ্যাডমিনই মূল অ্যাডমিন।'}
+              {' '}অনুমতির এই অংশ শুধু মূল অ্যাডমিন বদলাতে পারেন।
+            </p>
+            <div className="fg">
+              <label>টাকার লেনদেন সম্পাদনা<LevelSel name="finEdit" value={pm.finEdit} /></label>
+              <label>টাকার লেনদেন বাতিল ও ফেরত<LevelSel name="finVoid" value={pm.finVoid} /></label>
+              <label>অন্যান্য তথ্য মোছা<LevelSel name="otherDelete" value={pm.otherDelete} staff={false} /></label>
+            </div>
+            <div className="cf-foot"><p>টাকার লেনদেন = ফি-র রসিদ, ভাউচার, আয়-ব্যয়, স্থানান্তর ও দান। অন্যান্য = নোটিশ, পরীক্ষা, শ্রেণি/শাখা/বিষয়, ভর্তি আবেদন ও শিক্ষার্থী।</p><SubmitButton>অনুমতি সেভ করুন</SubmitButton></div>
+          </form>
+        </section>
+
         <section className="card cf-card" id="mobile">
           <div className="hd">
             <div><h2>মোবাইল অ্যাপ</h2><p>মোবাইলের ব্রাউজারে অ্যাপের মতো চেহারা, আর প্লে স্টোর ছাড়াই হোম স্ক্রিনে ইনস্টল। শুধু মোবাইলে বদলায় — কম্পিউটারে সব আগের মতো।</p></div>

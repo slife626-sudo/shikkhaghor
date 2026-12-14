@@ -6,19 +6,19 @@ import { payments } from '@/db/schema';
 import { PrintButton } from '@/components/PrintButton';
 import { Receipt } from '@/components/Receipt';
 import { instBase } from '@/lib/paths';
-import { requireMember } from '@/lib/tenant';
+import { permsFor } from '@/lib/perms-server';
 import { term } from '@/lib/terms';
 
 export const metadata = { title: 'মানি রসিদ' };
 
 export default async function ReceiptPage({ params }: { params: Promise<{ slug: string; id: string }> }) {
   const { slug, id } = await params;
-  const { inst } = await requireMember(slug, ['admin', 'accountant']);
+  const { inst, canEdit, canVoid } = await permsFor(slug, ['admin', 'accountant']);
   const p = await db.query.payments.findFirst({ where: and(eq(payments.id, id), eq(payments.institutionId, inst.id)) });
   if (!p) notFound();
   return (
     <main className="page">
-      <div className="row noprint"><Link className="btn" href={`${instBase(slug)}/admin/students/${p.studentId}`}>← শিক্ষার্থীর প্রোফাইল</Link><PrintButton /></div>
+      <div className="row noprint"><Link className="btn" href={`${instBase(slug)}/admin/students/${p.studentId}`}>← শিক্ষার্থীর প্রোফাইল</Link><PrintButton />{(canEdit || canVoid) && <Link className="btn" href={`${instBase(slug)}/admin/finance/edit/payment/${p.id}`}>সংশোধন / বাতিল</Link>}</div>
       <Receipt paymentId={p.id} inst={inst} program={term(inst.type, inst.site).program} />
     </main>
   );

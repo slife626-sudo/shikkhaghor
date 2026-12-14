@@ -12,6 +12,7 @@ const TABS: [string, string, boolean][] = [
   ['/budget', 'বাজেট', false],
   ['/payroll', 'বেতন-ভাতা', true],
   ['/reports', 'রিপোর্ট', false],
+  ['/trash', 'বাতিল তালিকা', false],
   ['/audit', 'অডিট', true],
 ];
 

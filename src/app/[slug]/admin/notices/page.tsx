@@ -7,16 +7,17 @@ import { notices } from '@/db/schema';
 import { PageHead } from '@/components/PageHead';
 import { PdfUpload } from '@/components/PdfUpload';
 import { bnDate } from '@/lib/format';
-import { requireMember } from '@/lib/tenant';
+import { permsFor } from '@/lib/perms-server';
 import { createNotice, deleteNotice } from './actions';
 import { SubmitButton } from '@/components/SubmitButton';
 import { instBase } from '@/lib/paths';
 
 const AUD = { all: 'সবার জন্য', guardian: 'অভিভাবক', teacher: 'শিক্ষক' } as const;
 
-export default async function NoticesPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function NoticesPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ e?: string }> }) {
   const { slug } = await params;
-  const { inst, role } = await requireMember(slug);
+  const sp = await searchParams;
+  const { inst, role, canDelete } = await permsFor(slug);
   const list = await db.query.notices.findMany({
     where: and(eq(notices.institutionId, inst.id)),
     orderBy: desc(notices.publishedOn),
@@ -28,6 +29,7 @@ export default async function NoticesPage({ params }: { params: Promise<{ slug: 
     <>
       <PageHead title="নোটিশ" />
       <main className="page">
+        {sp.e && <p className="alert bad">{sp.e}</p>}
         {role === 'admin' && (
           <form action={createNotice.bind(null, slug)} className="card">
             <h2>নতুন নোটিশ</h2>
@@ -58,7 +60,7 @@ export default async function NoticesPage({ params }: { params: Promise<{ slug: 
                 {n.body && <RichView style={{ margin: '.3em 0' }} value={n.body} />}
                 <small className="mute">{bnDate(n.publishedOn)}</small>
                 {n.attachment && <> · <Link className="sm" href={`${instBase(slug)}/docs/${n.attachment.id}`} target="_blank">সংযুক্ত PDF দেখুন</Link></>}
-                {role === 'admin' && (
+                {role === 'admin' && canDelete && (
                   <form action={deleteNotice.bind(null, slug, n.id)} style={{ display: 'inline', marginLeft: 10 }}>
                     <button className="btn s d">মুছুন</button>
                   </form>

@@ -10,6 +10,7 @@ import { resultEntries } from '@/db/schema-results';
 import { ALIA_CLASSES } from '@/lib/alia';
 import { isMissingTable } from '@/lib/db-ready';
 import { instBase } from '@/lib/paths';
+import { need, permsFor } from '@/lib/perms-server';
 import { requireMember } from '@/lib/tenant';
 import { errorText, UserError } from '@/lib/users';
 
@@ -121,8 +122,10 @@ export async function moveClass(slug: string, id: string, dir: number) {
 }
 
 export async function deleteClass(slug: string, id: string) {
-  const { inst } = await requireMember(slug, ['admin']);
+  const pm = await permsFor(slug, ['admin']); // কে মুছতে পারবেন: কনফিগারেশন → অনুমতি
+  const { inst } = pm;
   await run(slug, async () => {
+    need(pm, 'otherDelete');
     const c = await ownClass(inst.id, id);
     const [{ n }] = await db.select({ n: sql<number>`count(*)`.mapWith(Number) }).from(students).where(eq(students.classId, c.id));
     if (n) throw new UserError('এই শ্রেণিতে শিক্ষার্থী আছে — আগে তাদের অন্য শ্রেণিতে সরান');
@@ -144,8 +147,10 @@ export async function addSection(slug: string, classId: string, fd: FormData) {
 }
 
 export async function deleteSection(slug: string, id: string) {
-  const { inst } = await requireMember(slug, ['admin']);
+  const pm = await permsFor(slug, ['admin']); // কে মুছতে পারবেন: কনফিগারেশন → অনুমতি
+  const { inst } = pm;
   await run(slug, async () => {
+    need(pm, 'otherDelete');
     const s = await db.query.sections.findFirst({ where: and(eq(sections.id, id), eq(sections.institutionId, inst.id)) });
     if (!s) throw new UserError('পাওয়া যায়নি');
     const [{ n }] = await db.select({ n: sql<number>`count(*)`.mapWith(Number) }).from(students).where(eq(students.sectionId, s.id));
@@ -180,8 +185,10 @@ export async function updateSubject(slug: string, id: string, fd: FormData) {
 }
 
 export async function deleteSubject(slug: string, id: string) {
-  const { inst } = await requireMember(slug, ['admin']);
+  const pm = await permsFor(slug, ['admin']); // কে মুছতে পারবেন: কনফিগারেশন → অনুমতি
+  const { inst } = pm;
   await run(slug, async () => {
+    need(pm, 'otherDelete');
     const [{ n }] = await db.select({ n: sql<number>`count(*)`.mapWith(Number) }).from(marks).where(eq(marks.subjectId, id));
     if (n) throw new UserError('এই বিষয়ে পরীক্ষার নম্বর দেওয়া আছে, তাই মোছা যাবে না');
     await db.delete(subjects).where(and(eq(subjects.id, id), eq(subjects.institutionId, inst.id)));

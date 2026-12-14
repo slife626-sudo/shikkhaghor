@@ -2,10 +2,13 @@
 import { cleanRichInput } from '@/lib/rich-text';
 import { and, eq } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { db } from '@/db';
 import { files, notices } from '@/db/schema';
 import { todayBD } from '@/lib/format';
+import { instBase } from '@/lib/paths';
+import { permsFor } from '@/lib/perms-server';
 import { requireMember } from '@/lib/tenant';
 
 export async function createNotice(slug: string, fd: FormData) {
@@ -35,7 +38,10 @@ export async function createNotice(slug: string, fd: FormData) {
 }
 
 export async function deleteNotice(slug: string, id: string) {
-  const { inst } = await requireMember(slug, ['admin']);
+  const pm = await permsFor(slug, ['admin']);
+  const { inst } = pm;
+  // কে মুছতে পারবেন: কনফিগারেশন → অনুমতি
+  if (!pm.canDelete) redirect(`${instBase(slug)}/admin/notices?e=` + encodeURIComponent('নোটিশ মোছার অনুমতি আপনার নেই'));
   await db.delete(notices).where(and(eq(notices.id, id), eq(notices.institutionId, inst.id)));
   revalidatePath(`/${slug}`, 'layout');
 }

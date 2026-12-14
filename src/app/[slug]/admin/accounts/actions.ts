@@ -1,12 +1,13 @@
 'use server';
-import { and, eq } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { db } from '@/db';
 import { ledgerEntries } from '@/db/schema';
+import { trashLedger } from '@/lib/fin-edit';
 import { todayBD } from '@/lib/format';
 import { instBase } from '@/lib/paths';
+import { need, permsFor } from '@/lib/perms-server';
 import { requireMember } from '@/lib/tenant';
 import { errorText, UserError } from '@/lib/users';
 
@@ -32,9 +33,14 @@ export async function addEntry(slug: string, fd: FormData) {
   redirect(`${instBase(slug)}/admin/accounts?m=${ym}&` + (error ? 'e=' + encodeURIComponent(error) : 'ok=1'));
 }
 
+/** পুরোনো "মুছুন" — এখন চিরতরে মোছে না, কারণসহ বাতিল তালিকায় যায় (অনুমতি: কনফিগারেশন → অনুমতি) */
 export async function deleteEntry(slug: string, id: string, ym: string) {
-  const { inst } = await requireMember(slug, ['admin', 'accountant']);
-  await db.delete(ledgerEntries).where(and(eq(ledgerEntries.id, id), eq(ledgerEntries.institutionId, inst.id)));
+  const p = await permsFor(slug, ['admin', 'accountant']);
+  let error = '';
+  try {
+    need(p, 'finVoid');
+    await trashLedger({ institutionId: p.inst.id, userId: p.session.uid }, id, 'আয়-ব্যয় পাতা থেকে মোছা');
+  } catch (e) { error = errorText(e); }
   revalidatePath(`/${slug}/admin`, 'layout');
-  redirect(`${instBase(slug)}/admin/accounts?m=${encodeURIComponent(ym)}&ok=1`);
+  redirect(`${instBase(slug)}/admin/accounts?m=${encodeURIComponent(ym)}&` + (error ? 'e=' + encodeURIComponent(error) : 'ok=1'));
 }

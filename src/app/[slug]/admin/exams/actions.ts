@@ -10,6 +10,7 @@ import { isMissingTable } from '@/lib/db-ready';
 import { instBase } from '@/lib/paths';
 import { canMark, markPermissions } from '@/lib/permissions';
 import { enableAdvanced, isAdvanced } from '@/lib/result-center';
+import { need, permsFor } from '@/lib/perms-server';
 import { getCurrentYear, requireMember } from '@/lib/tenant';
 import { errorText, UserError } from '@/lib/users';
 
@@ -86,8 +87,10 @@ export async function togglePublish(slug: string, id: string) {
 }
 
 export async function deleteExam(slug: string, id: string) {
-  const { inst } = await requireMember(slug, ['admin']);
+  const pm = await permsFor(slug, ['admin']); // কে মুছতে পারবেন: কনফিগারেশন → অনুমতি
+  const { inst } = pm;
   await run(slug, list(slug), async () => {
+    need(pm, 'otherDelete');
     const ex = await ownExam(inst.id, id);
     const [{ n }] = await db.select({ n: sql<number>`count(*)`.mapWith(Number) }).from(marks).where(eq(marks.examId, ex.id));
     if (n) throw new UserError('এই পরীক্ষায় নম্বর দেওয়া আছে, তাই মোছা যাবে না');

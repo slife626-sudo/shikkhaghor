@@ -9,7 +9,7 @@ import { SubmitButton } from '@/components/SubmitButton';
 import { runningBalance, type Movement } from '@/lib/finance-engine';
 import { bn, bnDate, isoDate, taka, todayBD } from '@/lib/format';
 import { instBase } from '@/lib/paths';
-import { requireMember } from '@/lib/tenant';
+import { permsFor } from '@/lib/perms-server';
 import { term } from '@/lib/terms';
 import { voidReceipt, waive } from '../../actions';
 
@@ -20,7 +20,7 @@ export default async function Statement({ params, searchParams }: {
 }) {
   const { slug, studentId } = await params;
   const sp = await searchParams;
-  const { inst, role } = await requireMember(slug, ['admin', 'accountant']);
+  const { inst, role, canEdit, canVoid } = await permsFor(slug, ['admin', 'accountant']);
   const [row] = await db.select({ s: students, cls: classes.name, sec: sections.name, g: guardians })
     .from(students).innerJoin(classes, eq(classes.id, students.classId)).innerJoin(sections, eq(sections.id, students.sectionId))
     .innerJoin(guardians, eq(guardians.id, students.guardianId))
@@ -130,21 +130,26 @@ export default async function Statement({ params, searchParams }: {
         </div>
       )}
 
-      {admin && pays.some((p) => p.amount > 0) && (
+      {(canVoid || canEdit) && pays.some((p) => p.amount > 0) && (
         <details className="card noprint">
-          <summary><b>রসিদ বাতিল</b> <span className="sm mute">(ভুল আদায় সংশোধন)</span></summary>
+          <summary><b>রসিদ সংশোধন / বাতিল</b> <span className="sm mute">(ভুল আদায় সংশোধন)</span></summary>
           <div className="list" style={{ marginTop: 10 }}>
             {pays.filter((p) => p.amount > 0).sort((a, b) => b.paidOn.localeCompare(a.paidOn)).map((p) => (
               <div key={p.id}>
                 <span>{p.receiptNo} · {bnDate(p.paidOn)}<br /><small className="mute">{p.method} · {taka(p.amount)}</small></span>
-                <form action={voidReceipt.bind(null, slug, s.id, p.id)} className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>
-                  <input name="reason" placeholder="বাতিলের কারণ" required minLength={3} style={{ width: 200 }} aria-label="বাতিলের কারণ" />
-                  <SubmitButton className="btn s d">বাতিল</SubmitButton>
-                </form>
+                <span className="row" style={{ gap: 6, flexWrap: 'nowrap', flex: 'none' }}>
+                  {canEdit && <Link className="btn s" href={`${base}/finance/edit/payment/${p.id}?back=${encodeURIComponent(`${base}/finance/statement/${s.id}`)}`}>সংশোধন</Link>}
+                  {canVoid && (
+                    <form action={voidReceipt.bind(null, slug, s.id, p.id)} className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>
+                      <input name="reason" placeholder="বাতিলের কারণ" required minLength={3} style={{ width: 200 }} aria-label="বাতিলের কারণ" />
+                      <SubmitButton className="btn s d">বাতিল</SubmitButton>
+                    </form>
+                  )}
+                </span>
               </div>
             ))}
           </div>
-          <p className="sm mute">বাতিল করলে টাকা আবার বকেয়ায় ফেরে, রসিদটা "বাতিল" দেখায়, নম্বর থেকে যায়। ফেরত দেওয়া টাকা আলাদা ব্যয় ভাউচারে লিখুন।</p>
+          <p className="sm mute">বাতিল করলে টাকা আবার বকেয়ায় ফেরে, রসিদটা "বাতিল" দেখায়, নম্বর থেকে যায়। ফেরত দেওয়া টাকা আলাদা ব্যয় ভাউচারে লিখুন। ভুল করে বাতিল হলে <Link href={`${base}/finance/trash`}>বাতিল তালিকা</Link> থেকে ফেরত আনা যায়।</p>
         </details>
       )}
     </main>

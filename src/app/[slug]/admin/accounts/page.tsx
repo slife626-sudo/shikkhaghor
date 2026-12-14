@@ -6,8 +6,9 @@ import { SubmitButton } from '@/components/SubmitButton';
 import { daysOfMonth } from '@/lib/attendance';
 import { bn, bnDate, MONTHS, taka, todayBD } from '@/lib/format';
 import { instBase } from '@/lib/paths';
-import { requireMember } from '@/lib/tenant';
-import { addEntry, deleteEntry } from './actions';
+import Link from 'next/link';
+import { permsFor } from '@/lib/perms-server';
+import { addEntry } from './actions';
 
 export const metadata = { title: 'আয়-ব্যয়' };
 
@@ -19,7 +20,7 @@ export default async function AccountsPage({ params, searchParams }: {
 }) {
   const { slug } = await params;
   const sp = await searchParams;
-  const { inst } = await requireMember(slug, ['admin', 'accountant']);
+  const { inst, canEdit, canVoid } = await permsFor(slug, ['admin', 'accountant']);
   const today = todayBD();
   const ym = sp.m && /^\d{4}-\d{2}$/.test(sp.m) ? sp.m : today.slice(0, 7);
   const days = daysOfMonth(ym);
@@ -91,7 +92,7 @@ export default async function AccountsPage({ params, searchParams }: {
                   <span>{e.category}<br /><small className="mute">{bnDate(e.entryDate)} · {e.method}{e.note ? ` · ${e.note}` : ''}</small></span>
                   <span style={{ textAlign: 'end' }}>
                     <b className={e.type === 'income' ? 'ok' : 'bad'}>{e.type === 'income' ? '+' : '−'} {taka(e.amount)}</b><br />
-                    <form action={deleteEntry.bind(null, slug, e.id, ym)} style={{ display: 'inline' }}><button className="btn s d" style={{ minHeight: 28 }}>মুছুন</button></form>
+                    {(canEdit || canVoid) && <Link className="btn s" style={{ minHeight: 28 }} href={`${instBase(slug)}/admin/finance/edit/ledger/${e.id}?back=${encodeURIComponent(`${base}?m=${ym}`)}`}>সংশোধন / বাতিল</Link>}
                   </span>
                 </div>
               ))}

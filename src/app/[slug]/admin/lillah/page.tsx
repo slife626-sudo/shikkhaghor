@@ -7,7 +7,7 @@ import { SubmitButton } from '@/components/SubmitButton';
 import { daysOfMonth } from '@/lib/attendance';
 import { bn, bnDate, MONTHS, taka, todayBD } from '@/lib/format';
 import { instBase } from '@/lib/paths';
-import { requireMember } from '@/lib/tenant';
+import { permsFor } from '@/lib/perms-server';
 import { addDonation, addLillahMember, setLillah } from './actions';
 
 export const metadata = { title: 'লিল্লাহ বোর্ডিং' };
@@ -18,7 +18,7 @@ export default async function LillahPage({ params, searchParams }: {
 }) {
   const { slug } = await params;
   const sp = await searchParams;
-  const { inst } = await requireMember(slug, ['admin', 'accountant']);
+  const { inst, canEdit, canVoid } = await permsFor(slug, ['admin', 'accountant']);
   const today = todayBD();
   const ym = sp.m && /^\d{4}-\d{2}$/.test(sp.m) ? sp.m : today.slice(0, 7);
   const days = daysOfMonth(ym);
@@ -88,7 +88,7 @@ export default async function LillahPage({ params, searchParams }: {
             {monthList.map((d) => (
               <div key={d.id}>
                 <span><b>{d.donorName}</b> <span className="chip">{FUND[d.fund]}</span><br /><small className="mute">{d.receiptNo} · {bnDate(d.receivedOn)} · {d.method}{d.note ? ` · ${d.note}` : ''}</small></span>
-                <span><b>{taka(d.amount)}</b> <Link className="sm" href={`${base}/receipt/${d.id}`}>রসিদ</Link></span>
+                <span><b>{taka(d.amount)}</b> <Link className="sm" href={`${base}/receipt/${d.id}`}>রসিদ</Link>{(canEdit || canVoid) && <> · <Link className="sm" href={`${instBase(slug)}/admin/finance/edit/donation/${d.id}?back=${encodeURIComponent(`${base}?m=${ym}`)}`}>সংশোধন</Link></>}</span>
               </div>
             ))}
             {!monthList.length && <p className="mute">এ মাসে কোনো দান লেখা হয়নি।</p>}

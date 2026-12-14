@@ -59,6 +59,7 @@ export default async function AdmissionsPage({ params, searchParams }: {
       <main className="page">
         {sp.ok === 'admitted' && <p className="alert ok">ভর্তি সম্পন্ন — শিক্ষার্থী তৈরি হয়েছে, ভর্তি ফি ও চলতি মাসের ইনভয়েস বসেছে। {sp.sid && <Link href={`${instBase(slug)}/admin/students/${sp.sid}`}>প্রোফাইল দেখুন</Link>}</p>}
         {sp.ok === 'rejected' && <p className="alert ok">আবেদন বাতিল করা হয়েছে।</p>}
+        {sp.ok === 'deleted' && <p className="alert ok">আবেদন মুছে ফেলা হয়েছে।</p>}
         {sp.ok === 'rolls' && <p className="alert ok">{bn(sp.n ?? '0')}টি আবেদনে ভর্তি পরীক্ষার রোল বসেছে।</p>}
         {sp.e && <p className="alert bad">{sp.e}</p>}
         {inst.site.admissionOpen === false && <p className="alert">ওয়েবসাইটে অনলাইন আবেদন এখন বন্ধ। চালু করতে <Link href={`${base}/settings`}>ফর্মের সেটিংস</Link> দেখুন।</p>}

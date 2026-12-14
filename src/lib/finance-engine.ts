@@ -76,7 +76,7 @@ export function agingBucket(dueDate: string, today: string): AgingBucket {
 }
 
 /* ---------------- ক্যাশ বুক ---------------- */
-export type Movement = { date: string; amount: number; at?: number; kind: string; text: string; ref?: string; href?: string };
+export type Movement = { date: string; amount: number; at?: number; kind: string; text: string; ref?: string; href?: string; /** সম্পাদনা / বাতিলের পাতা */ edit?: string };
 
 /** তারিখ (আর একই দিনে সময়) অনুযায়ী সাজিয়ে চলমান ব্যালান্স */
 export function runningBalance<M extends Movement>(opening: number, moves: M[]): (M & { balance: number })[] {

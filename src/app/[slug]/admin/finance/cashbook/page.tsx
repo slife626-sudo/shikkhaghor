@@ -10,7 +10,7 @@ import { accountMovements, balanceAsOf, loadAccounts } from '@/lib/finance';
 import { addDays, runningBalance } from '@/lib/finance-engine';
 import { bnDate, taka, todayBD } from '@/lib/format';
 import { instBase } from '@/lib/paths';
-import { requireMember } from '@/lib/tenant';
+import { permsFor } from '@/lib/perms-server';
 import { closeDay } from '../actions';
 
 export const metadata = { title: 'ক্যাশ বুক — হিসাব কেন্দ্র' };
@@ -22,7 +22,8 @@ export default async function CashBook({ params, searchParams }: {
 }) {
   const { slug } = await params;
   const sp = await searchParams;
-  const { inst, role } = await requireMember(slug, ['admin', 'accountant']);
+  const { inst, role, canEdit, canVoid } = await permsFor(slug, ['admin', 'accountant']);
+  const fix = canEdit || canVoid;
   const today = todayBD();
   const accs = await loadAccounts(inst.id);
   const base = `${instBase(slug)}/admin/finance`;
@@ -66,9 +67,9 @@ export default async function CashBook({ params, searchParams }: {
         <div className="card scroll">
           {rows.length ? (
             <table style={{ fontSize: 14 }}>
-              <thead><tr><th>তারিখ</th><th>ধরন</th><th>বিবরণ</th><th>রসিদ/ভাউচার</th><th className="r">জমা</th><th className="r">খরচ</th><th className="r">ব্যালান্স</th></tr></thead>
+              <thead><tr><th>তারিখ</th><th>ধরন</th><th>বিবরণ</th><th>রসিদ/ভাউচার</th><th className="r">জমা</th><th className="r">খরচ</th><th className="r">ব্যালান্স</th>{fix && <th className="noprint" />}</tr></thead>
               <tbody>
-                <tr><td colSpan={6}><i>শুরুর ব্যালান্স</i></td><td className="r">{taka(opening)}</td></tr>
+                <tr><td colSpan={6}><i>শুরুর ব্যালান্স</i></td><td className="r">{taka(opening)}</td>{fix && <td className="noprint" />}</tr>
                 {rows.map((r, i) => (
                   <tr key={i}>
                     <td style={{ whiteSpace: 'nowrap' }}>{bnDate(r.date)}</td>
@@ -78,9 +79,10 @@ export default async function CashBook({ params, searchParams }: {
                     <td className="r ok">{r.amount > 0 ? taka(r.amount) : ''}</td>
                     <td className="r bad">{r.amount < 0 ? taka(-r.amount) : ''}</td>
                     <td className="r"><b>{taka(r.balance)}</b></td>
+                    {fix && <td className="noprint">{r.edit && <Link className="sm" href={r.edit}>সংশোধন</Link>}</td>}
                   </tr>
                 ))}
-                <tr><td colSpan={4}><b>মোট</b></td><td className="r"><b>{taka(inflow)}</b></td><td className="r"><b>{taka(outflow)}</b></td><td className="r"><b>{taka(end)}</b></td></tr>
+                <tr><td colSpan={4}><b>মোট</b></td><td className="r"><b>{taka(inflow)}</b></td><td className="r"><b>{taka(outflow)}</b></td><td className="r"><b>{taka(end)}</b></td>{fix && <td className="noprint" />}</tr>
               </tbody>
             </table>
           ) : <p className="empty">এই সময়ে কোনো লেনদেন নেই।</p>}

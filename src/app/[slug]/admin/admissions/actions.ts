@@ -9,6 +9,7 @@ import { DEFAULT_DOCS_LIST, DOC_KINDS, isIso, REVIEW } from '@/lib/admission';
 import { todayBD } from '@/lib/format';
 import { instBase } from '@/lib/paths';
 import { createStudent, studentSchema } from '@/lib/students';
+import { permsFor } from '@/lib/perms-server';
 import { requireMember } from '@/lib/tenant';
 import { errorText, UserError } from '@/lib/users';
 
@@ -49,6 +50,15 @@ export async function rejectApplication(slug: string, id: string, fd?: FormData)
   revalidatePath(`/${slug}`, 'layout');
   if (fd && String(fd.get('from') ?? '') === 'detail') go(back(slug, `/${id}`), 'rejected', '');
   redirect(back(slug, '?ok=rejected'));
+}
+
+/** আবেদন একেবারে মোছা (যেমন ভুল/পরীক্ষামূলক আবেদন) — ভর্তি হয়ে থাকলে শিক্ষার্থী থেকে যায়, শুধু আবেদনটা মোছে */
+export async function deleteApplication(slug: string, id: string) {
+  const pm = await permsFor(slug, ['admin']);
+  if (!pm.canDelete) go(back(slug, `/${id}`), '', 'আবেদন মোছার অনুমতি আপনার নেই');
+  await db.delete(admissionApplications).where(and(eq(admissionApplications.id, id), eq(admissionApplications.institutionId, pm.inst.id)));
+  revalidatePath(`/${slug}`, 'layout');
+  redirect(back(slug, '?ok=deleted'));
 }
 
 /** বাতিল আবেদন আবার "নতুন" করা */

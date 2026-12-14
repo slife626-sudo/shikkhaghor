@@ -95,6 +95,24 @@ export type MobileOptions = {
 };
 export const DEFAULT_MOBILE: MobileOptions = { pwa: true, installPrompt: true, siteTabs: true, adminTabs: true, portalTabs: true, shortName: '' };
 
+/* ---------------- অনুমতি (কে সম্পাদনা / বাতিল / মুছতে পারবেন) ---------------- */
+
+/** owners = শুধু মূল অ্যাডমিন, admins = সব অ্যাডমিন, staff = অ্যাডমিন ও হিসাবরক্ষক */
+export type PermLevel = 'owners' | 'admins' | 'staff';
+export type PermOptions = {
+  /** মূল অ্যাডমিন / প্রতিষ্ঠান-প্রধানের userId — ফাঁকা থাকলে সব অ্যাডমিনই মূল অ্যাডমিন */
+  owners: string[];
+  /** টাকার লেনদেন সম্পাদনা (রসিদ, ভাউচার, আয়-ব্যয়, স্থানান্তর, দান) */
+  finEdit: PermLevel;
+  /** টাকার লেনদেন বাতিল ও বাতিল থেকে ফেরত */
+  finVoid: PermLevel;
+  /** অন্যান্য তথ্য মোছা (নোটিশ, পরীক্ষা, শ্রেণি/শাখা/বিষয়, ভর্তি আবেদন, শিক্ষার্থী) — হিসাবরক্ষক কখনো নয় */
+  otherDelete: Exclude<PermLevel, 'staff'>;
+};
+export const DEFAULT_PERMS: PermOptions = { owners: [], finEdit: 'owners', finVoid: 'owners', otherDelete: 'admins' };
+export const PERM_LABEL: Record<PermLevel, string> = { owners: 'শুধু মূল অ্যাডমিন', admins: 'সব অ্যাডমিন', staff: 'অ্যাডমিন ও হিসাবরক্ষক' };
+const isLevel = (v: unknown): v is PermLevel => v === 'owners' || v === 'admins' || v === 'staff';
+
 export type AppConfig = {
   modules: Record<ModuleKey, boolean>;
   examTypes: ExamType[];
@@ -102,6 +120,7 @@ export type AppConfig = {
   marksheet: MarksheetOptions;
   staffAtt: StaffAttOptions;
   mobile: MobileOptions;
+  perms: PermOptions;
 };
 /** jsonb-তে যেমন থাকে — সব ঐচ্ছিক */
 export type StoredConfig = {
@@ -111,6 +130,7 @@ export type StoredConfig = {
   marksheet?: Partial<MarksheetOptions>;
   staffAtt?: Partial<StaffAttOptions>;
   mobile?: Partial<MobileOptions>;
+  perms?: Partial<PermOptions>;
 };
 
 export const DEFAULT_RESULT: ResultDefaults = { preset: 'bd5', passPct: 33, componentPass: true, optionalBonus: 2, graceMax: 0, graceSubjects: 0 };
@@ -131,6 +151,7 @@ export function getConfig(site: { config?: StoredConfig } | null | undefined, in
   const m = c.marksheet ?? {};
   const sa = c.staffAtt ?? {};
   const mo = c.mobile ?? {};
+  const pe = c.perms ?? {};
   const lts = Array.isArray(sa.leaveTypes) ? cleanLeaveTypes(sa.leaveTypes) : [];
   return {
     modules,
@@ -156,6 +177,12 @@ export function getConfig(site: { config?: StoredConfig } | null | undefined, in
       pwa: bool(mo.pwa, true), installPrompt: bool(mo.installPrompt, true),
       siteTabs: bool(mo.siteTabs, true), adminTabs: bool(mo.adminTabs, true), portalTabs: bool(mo.portalTabs, true),
       shortName: str(mo.shortName, '', 20).trim(),
+    },
+    perms: {
+      owners: Array.isArray(pe.owners) ? [...new Set(pe.owners.filter((x): x is string => typeof x === 'string' && /^[0-9a-f-]{36}$/i.test(x)))].slice(0, 20) : [],
+      finEdit: isLevel(pe.finEdit) ? pe.finEdit : DEFAULT_PERMS.finEdit,
+      finVoid: isLevel(pe.finVoid) ? pe.finVoid : DEFAULT_PERMS.finVoid,
+      otherDelete: pe.otherDelete === 'owners' ? 'owners' : 'admins',
     },
   };
 }

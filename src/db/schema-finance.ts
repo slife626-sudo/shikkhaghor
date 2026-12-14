@@ -192,6 +192,28 @@ export const finSalaries = pgTable('fin_salaries', {
   createdAt: createdAt(),
 }, (t) => [uniqueIndex('fin_salaries_staff_month').on(t.staffId, t.month), index('fin_salaries_inst_month').on(t.institutionId, t.month)]);
 
+/**
+ * বাতিল করা লেনদেন — আয়-ব্যয়/ভাউচার, স্থানান্তর ও দান।
+ * বাতিল করলে মূল সারি এখানে পুরোটা (data) রেখে মূল টেবিল থেকে সরে যায়, তাই সব রিপোর্ট আর ক্যাশ বুক নিজে থেকেই তাকে বাদ দেয়।
+ * "ফেরত আনুন" চাপলে একই id দিয়ে মূল টেবিলে ফিরে যায়। ফি-র রসিদ বাতিল আগের মতো fin_voids-এ।
+ * Neon-এ টেবিল তৈরি: neon-update-7.sql
+ */
+export type TrashKind = 'ledger' | 'transfer' | 'donation';
+export const finTrash = pgTable('fin_trash', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  institutionId: uuid('institution_id').notNull().references(() => institutions.id, { onDelete: 'cascade' }),
+  kind: text('kind').$type<TrashKind>().notNull(),
+  recordId: uuid('record_id').notNull(),
+  /** তালিকায় দেখানোর লেখা, যেমন "DV-2026-00012 · বিদ্যুৎ বিল" */
+  label: text('label').notNull(),
+  amount: integer('amount').notNull(),
+  recordDate: date('record_date'),
+  data: jsonb('data').$type<Record<string, unknown>>().notNull(),
+  reason: text('reason').notNull(),
+  deletedBy: uuid('deleted_by').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: createdAt(),
+}, (t) => [index('fin_trash_inst').on(t.institutionId, t.createdAt), uniqueIndex('fin_trash_record').on(t.kind, t.recordId)]);
+
 /** হিসাব কেন্দ্রের অডিট লগ */
 export const finAudit = pgTable('fin_audit', {
   id: uuid('id').primaryKey().defaultRandom(),

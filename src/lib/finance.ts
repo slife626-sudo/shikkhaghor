@@ -160,7 +160,8 @@ export async function voidPayment(o: { institutionId: string; paymentId: string;
     await tx.update(payments).set({ amount: 0, note: `বাতিল: ${o.reason.trim()}`.slice(0, 200) }).where(eq(payments.id, pay.id));
     return pay;
   });
-  await finLog({ institutionId: o.institutionId, userId: o.userId, action: 'void', note: o.reason, detail: { receiptNo: p.receiptNo, amount: p.amount, studentId: p.studentId } });
+  // paymentId ও আগের নোট রাখা থাকে — "ফেরত আনুন" করলে নোটও ফিরে আসে
+  await finLog({ institutionId: o.institutionId, userId: o.userId, action: 'void', note: o.reason, detail: { receiptNo: p.receiptNo, amount: p.amount, studentId: p.studentId, paymentId: p.id, origNote: p.note } });
   return p;
 }
 
@@ -204,15 +205,17 @@ export async function accountMovements(institutionId: string, acc: Account, from
   ]);
   const an = new Map(accs.map((a) => [a.id, a.name]));
   const moves: Movement[] = [
-    ...pays.map((p) => ({ date: p.date, amount: p.amount, at: p.at.getTime(), kind: 'fee', text: `ফি আদায় — ${p.name}`, ref: p.no, href: `${base}/receipts/${p.id}` })),
+    ...pays.map((p) => ({ date: p.date, amount: p.amount, at: p.at.getTime(), kind: 'fee', text: `ফি আদায় — ${p.name}`, ref: p.no, href: `${base}/receipts/${p.id}`, edit: `${base}/finance/edit/payment/${p.id}` })),
     ...leds.map(({ e, v }) => ({
       date: e.entryDate, amount: e.type === 'income' ? e.amount : -e.amount, at: e.createdAt.getTime(), kind: e.type,
       text: `${e.category}${e.note ? ` — ${e.note}` : ''}`, ref: v ?? undefined, href: v ? `${base}/finance/vouchers/${e.id}` : undefined,
+      edit: `${base}/finance/edit/ledger/${e.id}`,
     })),
-    ...dons.map((d) => ({ date: d.receivedOn, amount: d.amount, at: d.createdAt.getTime(), kind: 'donation', text: `দান — ${d.donorName}`, ref: d.receiptNo, href: `${base}/lillah/receipt/${d.id}` })),
+    ...dons.map((d) => ({ date: d.receivedOn, amount: d.amount, at: d.createdAt.getTime(), kind: 'donation', text: `দান — ${d.donorName}`, ref: d.receiptNo, href: `${base}/lillah/receipt/${d.id}`, edit: `${base}/finance/edit/donation/${d.id}` })),
     ...trs.map((t) => ({
       date: t.date, amount: t.toAccountId === acc.id ? t.amount : -t.amount, at: t.createdAt.getTime(), kind: 'transfer',
       text: t.toAccountId === acc.id ? `স্থানান্তর ← ${an.get(t.fromAccountId)}` : `স্থানান্তর → ${an.get(t.toAccountId)}`, ref: t.note ?? undefined,
+      edit: `${base}/finance/edit/transfer/${t.id}`,
     })),
   ];
   return moves;

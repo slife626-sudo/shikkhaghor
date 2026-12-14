@@ -9,8 +9,8 @@ import { PrintButton } from '@/components/PrintButton';
 import { DOC_KINDS, REVIEW } from '@/lib/admission';
 import { bn, todayBD } from '@/lib/format';
 import { instBase } from '@/lib/paths';
-import { requireMember } from '@/lib/tenant';
-import { admitApplication, rejectApplication, reopenApplication, reviewApplication } from '../actions';
+import { permsFor } from '@/lib/perms-server';
+import { admitApplication, deleteApplication, rejectApplication, reopenApplication, reviewApplication } from '../actions';
 
 export const metadata = { title: 'ভর্তির আবেদন' };
 
@@ -19,7 +19,7 @@ export default async function ApplicationPage({ params, searchParams }: {
 }) {
   const { slug, id } = await params;
   const sp = await searchParams;
-  const { inst } = await requireMember(slug, ['admin']);
+  const { inst, canDelete } = await permsFor(slug, ['admin']);
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const a = await db.query.admissionApplications.findFirst({ where: and(eq(admissionApplications.id, id), eq(admissionApplications.institutionId, inst.id)) });
   if (!a) notFound();
@@ -74,6 +74,15 @@ export default async function ApplicationPage({ params, searchParams }: {
               )}
               {a.status === 'admitted' && a.studentId && <Link className="btn" href={`${instBase(slug)}/admin/students/${a.studentId}`}>শিক্ষার্থীর প্রোফাইল</Link>}
               {a.status === 'rejected' && <form action={reopenApplication.bind(null, slug, a.id)}><button className="btn s">আবার "নতুন" করুন</button></form>}
+              {canDelete && (
+                <details>
+                  <summary className="sm bad" style={{ cursor: 'pointer' }}>আবেদন একেবারে মুছুন</summary>
+                  <form action={deleteApplication.bind(null, slug, a.id)} style={{ marginTop: 6 }}>
+                    <p className="sm mute" style={{ margin: '0 0 6px' }}>আবেদনটি তালিকা থেকে চিরতরে মুছে যাবে, ফেরত আনা যাবে না।{a.studentId ? ' ভর্তি হওয়া শিক্ষার্থী থেকে যাবে।' : ''}</p>
+                    <button className="btn s d">হ্যাঁ, মুছে ফেলুন</button>
+                  </form>
+                </details>
+              )}
             </div>
 
             <form action={reviewApplication.bind(null, slug, a.id)} className="card" style={{ display: 'grid', gap: 10 }}>

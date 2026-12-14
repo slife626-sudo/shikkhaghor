@@ -1,12 +1,13 @@
 'use server';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, gt } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
-import { db } from '@/db';
-import { guardians, memberships, students, users } from '@/db/schema';
+import { db, withTx } from '@/db';
+import { admissionApplications, guardians, invoices, memberships, payments, students, users } from '@/db/schema';
 import { collectPayment } from '@/lib/fees';
 import { createStudent, studentSchema, updateStudent } from '@/lib/students';
+import { need, permsFor } from '@/lib/perms-server';
 import { requireMember } from '@/lib/tenant';
 import { errorText, hashPassword, passwordSchema, setPassword, UserError } from '@/lib/users';
 import { instBase } from '@/lib/paths';
@@ -49,6 +50,33 @@ export async function setStudentStatus(slug: string, id: string, fd: FormData) {
   await db.update(students).set({ status }).where(and(eq(students.id, id), eq(students.institutionId, inst.id)));
   revalidatePath(`/${slug}/admin`, 'layout');
   redirect(`${instBase(slug)}/admin/students/${id}?saved=1`);
+}
+
+/**
+ * শিক্ষার্থী একেবারে মোছা — ভুল করে ভর্তি / দুবার লেখা হলে।
+ * কোনো রসিদ (বাতিল রসিদও) থাকলে মোছা যায় না, কারণ টাকার হিসাব হারিয়ে যাবে — তখন "অবস্থা" বদলান।
+ * হাজিরা, নম্বর, পরিশোধ-না-হওয়া ইনভয়েস সাথে মুছে যায়; ভর্তি আবেদন থাকলে সেটা থেকে যায় (শিক্ষার্থীর সংযোগ কাটে)।
+ */
+export async function deleteStudent(slug: string, id: string, fd: FormData) {
+  const pm = await permsFor(slug, ['admin']);
+  let error = '';
+  try {
+    need(pm, 'otherDelete');
+    const s = await db.query.students.findFirst({ where: and(eq(students.id, id), eq(students.institutionId, pm.inst.id)) });
+    if (!s) throw new UserError('শিক্ষার্থী পাওয়া যায়নি');
+    if (String(fd.get('confirm') ?? '').replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d))).trim() !== String(s.roll)) throw new UserError('নিশ্চিত করতে শিক্ষার্থীর রোল নম্বর লিখুন');
+    const [pay] = await db.select({ id: payments.id }).from(payments).where(eq(payments.studentId, id)).limit(1);
+    if (pay) throw new UserError('এই শিক্ষার্থীর টাকা আদায়ের রসিদ আছে, তাই মোছা যাবে না — প্রতিষ্ঠান ছেড়ে গেলে "অবস্থা" বদলান');
+    const [inv] = await db.select({ id: invoices.id }).from(invoices).where(and(eq(invoices.studentId, id), gt(invoices.paid, 0))).limit(1);
+    if (inv) throw new UserError('এই শিক্ষার্থীর পরিশোধিত ইনভয়েস আছে, তাই মোছা যাবে না');
+    await withTx(async (tx) => {
+      await tx.update(admissionApplications).set({ studentId: null }).where(eq(admissionApplications.studentId, id));
+      await tx.delete(students).where(and(eq(students.id, id), eq(students.institutionId, pm.inst.id)));
+    });
+  } catch (e) { error = errorText(e); }
+  if (error) back(slug, `/${id}`, error);
+  revalidatePath(`/${slug}/admin`, 'layout');
+  redirect(`${instBase(slug)}/admin/students?deleted=1`);
 }
 
 /**

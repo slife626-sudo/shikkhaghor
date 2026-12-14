@@ -9,7 +9,7 @@ import { SubmitButton } from '@/components/SubmitButton';
 import { addDays } from '@/lib/finance-engine';
 import { bn, bnDate, taka, todayBD } from '@/lib/format';
 import { instBase } from '@/lib/paths';
-import { requireMember } from '@/lib/tenant';
+import { permsFor } from '@/lib/perms-server';
 import { PAYMENT_METHODS } from '@/lib/terms';
 import { addVoucher } from '../actions';
 
@@ -22,7 +22,7 @@ export default async function Vouchers({ params, searchParams }: {
 }) {
   const { slug } = await params;
   const sp = await searchParams;
-  const { inst, role } = await requireMember(slug, ['admin', 'accountant']);
+  const { inst, role, canEdit, canVoid } = await permsFor(slug, ['admin', 'accountant']);
   const today = todayBD();
   const rows = await db.select({ e: ledgerEntries, v: finVouchers, who: users.name }).from(ledgerEntries)
     .leftJoin(finVouchers, eq(finVouchers.ledgerEntryId, ledgerEntries.id))
@@ -58,7 +58,7 @@ export default async function Vouchers({ params, searchParams }: {
           <h2>গত ৯০ দিনের আয়-ব্যয়</h2>
           {rows.length ? (
             <table style={{ fontSize: 14 }}>
-              <thead><tr><th>তারিখ</th><th>ভাউচার</th><th>খাত</th><th>প্রাপক / বিবরণ</th><th>মাধ্যম</th><th className="r">টাকা</th><th>লিখেছেন</th></tr></thead>
+              <thead><tr><th>তারিখ</th><th>ভাউচার</th><th>খাত</th><th>প্রাপক / বিবরণ</th><th>মাধ্যম</th><th className="r">টাকা</th><th>লিখেছেন</th>{(canEdit || canVoid) && <th />}</tr></thead>
               <tbody>
                 {rows.map(({ e, v, who }) => (
                   <tr key={e.id} style={sp.v === e.id ? { background: 'var(--hi, #fff8d6)' } : undefined}>
@@ -69,6 +69,7 @@ export default async function Vouchers({ params, searchParams }: {
                     <td>{e.method}</td>
                     <td className="r"><b className={e.type === 'income' ? 'ok' : 'bad'}>{e.type === 'income' ? '+' : '−'} {taka(e.amount)}</b></td>
                     <td className="sm">{who}</td>
+                    {(canEdit || canVoid) && <td><Link className="btn s" href={`${base}/edit/ledger/${e.id}`}>সংশোধন</Link></td>}
                   </tr>
                 ))}
               </tbody>

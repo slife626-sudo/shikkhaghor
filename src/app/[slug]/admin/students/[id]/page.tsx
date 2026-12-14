@@ -8,9 +8,9 @@ import { SubmitButton } from '@/components/SubmitButton';
 import { PageHead } from '@/components/PageHead';
 import { PayForm } from '@/components/PayForm';
 import { bn, bnDate, taka } from '@/lib/format';
-import { requireMember } from '@/lib/tenant';
+import { permsFor } from '@/lib/perms-server';
 import { term } from '@/lib/terms';
-import { enableGuardianLogin, resetGuardianPassword, setStudentStatus, takePayment } from '../actions';
+import { deleteStudent, enableGuardianLogin, resetGuardianPassword, setStudentStatus, takePayment } from '../actions';
 import { instBase } from '@/lib/paths';
 
 export default async function StudentProfile({ params, searchParams }: {
@@ -18,7 +18,7 @@ export default async function StudentProfile({ params, searchParams }: {
 }) {
   const { slug, id } = await params;
   const sp = await searchParams;
-  const { inst, role } = await requireMember(slug);
+  const { inst, role, canDelete } = await permsFor(slug);
   const s = await db.query.students.findFirst({
     where: and(eq(students.id, id), eq(students.institutionId, inst.id)),
     with: { class: true, section: true, guardian: true, photo: true },
@@ -121,6 +121,16 @@ export default async function StudentProfile({ params, searchParams }: {
                 </select>
                 <SubmitButton className="btn s">বদলান</SubmitButton>
               </form>
+              {canDelete && (
+                <details style={{ marginTop: 14 }}>
+                  <summary className="sm bad" style={{ cursor: 'pointer' }}>শিক্ষার্থী একেবারে মুছুন (ভুল ভর্তি হলে)</summary>
+                  <form action={deleteStudent.bind(null, slug, s.id)} className="row" style={{ marginTop: 8 }}>
+                    <p className="sm mute" style={{ flex: '1 1 100%', margin: 0 }}>হাজিরা, নম্বর আর পরিশোধ-না-হওয়া ইনভয়েস সাথে মুছে যাবে, ফেরত আনা যাবে না। কোনো রসিদ থাকলে মোছা যায় না — তখন ওপরে "অবস্থা" বদলান।</p>
+                    <label className="lb">নিশ্চিত করতে রোল নম্বর লিখুন ({bn(s.roll)})<input name="confirm" inputMode="numeric" required autoComplete="off" /></label>
+                    <SubmitButton className="btn s d">মুছে ফেলুন</SubmitButton>
+                  </form>
+                </details>
+              )}
             </div>
           )}
         </div>

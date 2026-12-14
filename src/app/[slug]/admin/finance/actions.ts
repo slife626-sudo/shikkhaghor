@@ -15,6 +15,7 @@ import {
 import { ascii, parseLines, parseTaka, salaryOf } from '@/lib/finance-engine';
 import { normalizePhone, todayBD } from '@/lib/format';
 import { instBase } from '@/lib/paths';
+import { need, permsFor } from '@/lib/perms-server';
 import { requireMember } from '@/lib/tenant';
 import { PAYMENT_METHODS } from '@/lib/terms';
 import { errorText, UserError } from '@/lib/users';
@@ -175,8 +176,11 @@ export async function waive(slug: string, studentId: string, invoiceId: string, 
 }
 
 export async function voidReceipt(slug: string, studentId: string, paymentId: string, fd: FormData) {
-  const { inst, session } = await requireMember(slug, ['admin']);
+  // কে বাতিল করতে পারবেন: কনফিগারেশন → অনুমতি
+  const pm = await permsFor(slug, ['admin', 'accountant']);
+  const { inst, session } = pm;
   await run(slug, `${F(slug)}/statement/${studentId}`, async () => {
+    need(pm, 'finVoid');
     const p = await voidPayment({ institutionId: inst.id, paymentId, reason: str(fd, 'reason'), userId: session.uid });
     return `রসিদ ${p.receiptNo} বাতিল হয়েছে, টাকা আবার বকেয়ায় ফিরেছে`;
   });

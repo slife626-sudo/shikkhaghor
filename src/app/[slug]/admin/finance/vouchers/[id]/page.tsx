@@ -8,14 +8,14 @@ import { PrintButton } from '@/components/PrintButton';
 import { takaInWords } from '@/lib/finance-engine';
 import { bn, bnDate, taka } from '@/lib/format';
 import { instBase } from '@/lib/paths';
-import { requireMember } from '@/lib/tenant';
+import { permsFor } from '@/lib/perms-server';
 import { term } from '@/lib/terms';
 
 export const metadata = { title: 'ভাউচার' };
 
 export default async function VoucherPrint({ params }: { params: Promise<{ slug: string; id: string }> }) {
   const { slug, id } = await params;
-  const { inst } = await requireMember(slug, ['admin', 'accountant']);
+  const { inst, canEdit, canVoid } = await permsFor(slug, ['admin', 'accountant']);
   const [row] = await db.select({ e: ledgerEntries, v: finVouchers, who: users.name }).from(ledgerEntries)
     .innerJoin(finVouchers, eq(finVouchers.ledgerEntryId, ledgerEntries.id))
     .leftJoin(users, eq(users.id, ledgerEntries.createdBy))
@@ -26,7 +26,7 @@ export default async function VoucherPrint({ params }: { params: Promise<{ slug:
 
   return (
     <main className="page">
-      <div className="row noprint"><Link className="btn" href={`${instBase(slug)}/admin/finance/vouchers`}>← ভাউচার</Link><PrintButton /></div>
+      <div className="row noprint"><Link className="btn" href={`${instBase(slug)}/admin/finance/vouchers`}>← ভাউচার</Link><PrintButton />{(canEdit || canVoid) && <Link className="btn" href={`${instBase(slug)}/admin/finance/edit/ledger/${id}`}>সংশোধন / বাতিল</Link>}</div>
       <div className="paper">
         <div className="ph"><b>{inst.name}</b>{inst.address}{inst.eiin ? ` · EIIN ${bn(inst.eiin)}` : ''}<br /><span>{debit ? 'ডেবিট ভাউচার (ব্যয়)' : 'ক্রেডিট ভাউচার (আয়)'}</span></div>
         <table style={{ fontSize: 14, marginBottom: 10 }}><tbody>
