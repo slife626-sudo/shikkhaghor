@@ -7,8 +7,10 @@ type D = {
 };
 
 /** ভর্তি ও সম্পাদনা — দুই ফর্মেই একই ঘর */
-export function StudentFields({ slug, institutionId, program, sections, d = {} }: {
+export function StudentFields({ slug, institutionId, program, sections, d = {}, session }: {
   slug: string; institutionId: string; program: string; sections: Opt[]; d?: D;
+  /** শিক্ষাবর্ষের নাম — শুধু দেখায়; নিজে থেকে বসে (নতুন ভর্তিতে চলতি বছর), বদলায় বর্ষ সমাপনী থেকে */
+  session?: string;
 }) {
   return (
     <>
@@ -19,6 +21,9 @@ export function StudentFields({ slug, institutionId, program, sections, d = {} }
         <label>{program} ও শাখা *
           <select name="sectionId" required defaultValue={d.sectionId}>{sections.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select>
         </label>
+        {session != null && (
+          <label>শিক্ষাবর্ষ / সেশন<input value={session || 'সেট করা নেই'} readOnly disabled title="চলতি শিক্ষাবর্ষ নিজে থেকে বসে — বদলায় একাডেমিক সেটআপ → বর্ষ সমাপনী থেকে" /></label>
+        )}
         <label>জন্ম তারিখ<input name="dob" type="date" defaultValue={d.dob ?? ''} /></label>
         <label>রক্তের গ্রুপ<select name="bloodGroup" defaultValue={d.bloodGroup ?? ''}>{['', 'A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'].map((b) => <option key={b} value={b}>{b || '—'}</option>)}</select></label>
         <label>ধর্ম<select name="religion" defaultValue={d.religion ?? 'ইসলাম'}>{['ইসলাম', 'হিন্দু', 'বৌদ্ধ', 'খ্রিস্টান'].map((r) => <option key={r}>{r}</option>)}</select></label>

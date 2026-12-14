@@ -27,6 +27,7 @@ export default async function StudentProfile({ params, searchParams }: {
     with: { class: true, section: true, guardian: true, photo: true },
   });
   if (!s) notFound();
+  const year = await db.query.academicYears.findFirst({ where: eq(academicYears.id, s.yearId) });
   // আগের শিক্ষাবর্ষগুলোতে কোন শ্রেণি/রোলে ছিল (বর্ষ সমাপনীর পর); SQL আপডেট না থাকলে ফাঁকা
   const history = await orEmpty(db.select({ h: studentYears, year: academicYears.name, start: academicYears.startDate, cls: classes.name, sec: sections.name })
     .from(studentYears).innerJoin(academicYears, eq(academicYears.id, studentYears.yearId))
@@ -73,7 +74,7 @@ export default async function StudentProfile({ params, searchParams }: {
               {[
                 ['পিতা / অভিভাবক', s.guardian.name], ['মোবাইল', bn(s.guardian.phone)], ['জন্ম তারিখ', bnDate(s.dob)],
                 ['রক্তের গ্রুপ', s.bloodGroup ?? '—'], ['ধর্ম', s.religion ?? '—'], ['ঠিকানা', s.address ?? '—'],
-                ['ভর্তির তারিখ', bnDate(s.admittedOn)], ['বেতনে ছাড়', s.discountPct ? `${bn(s.discountPct)}%` : 'নেই'],
+                ['শিক্ষাবর্ষ / সেশন', bn(year?.name ?? '—')], ['ভর্তির তারিখ', bnDate(s.admittedOn)], ['বেতনে ছাড়', s.discountPct ? `${bn(s.discountPct)}%` : 'নেই'],
               ].map(([k, v]) => <div key={k}><div className="sm mute">{k}</div><b>{v}</b></div>)}
             </div>
             {app && role === 'admin' && (
