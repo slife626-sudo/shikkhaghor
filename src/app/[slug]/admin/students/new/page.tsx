@@ -4,6 +4,7 @@ import { classes } from '@/db/schema';
 import { PageHead } from '@/components/PageHead';
 import { StudentFields } from '@/components/StudentFields';
 import { SubmitButton } from '@/components/SubmitButton';
+import { activeClasses, getConfig } from '@/lib/config';
 import { requireMember } from '@/lib/tenant';
 import { term } from '@/lib/terms';
 import { admitStudent } from '../actions';
@@ -14,7 +15,8 @@ export default async function NewStudent({ params, searchParams }: { params: Pro
   const { slug } = await params;
   const { e } = await searchParams;
   const { inst } = await requireMember(slug, ['admin']);
-  const cls = await db.query.classes.findMany({ where: eq(classes.institutionId, inst.id), orderBy: asc(classes.sortOrder), with: { sections: true } });
+  // নিষ্ক্রিয় শ্রেণিতে নতুন ভর্তি নয়
+  const cls = activeClasses(await db.query.classes.findMany({ where: eq(classes.institutionId, inst.id), orderBy: asc(classes.sortOrder), with: { sections: true } }), getConfig(inst.site, inst.type));
   const sections = cls.flatMap((c) => c.sections.map((s) => ({ id: s.id, label: `${c.name} · ${s.name}` })));
 
   return (

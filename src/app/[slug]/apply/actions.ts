@@ -9,6 +9,7 @@ import { copyToken, pickImage, storeImage } from '@/lib/admission-server';
 import { nextNumber } from '@/lib/fees';
 import { normalizePhone, todayBD } from '@/lib/format';
 import { instBase } from '@/lib/paths';
+import { activeClasses, getConfig } from '@/lib/config';
 import { getInstitution } from '@/lib/tenant';
 import { errorText, UserError } from '@/lib/users';
 
@@ -32,7 +33,7 @@ export async function submitApplication(slug: string, fd: FormData) {
       note: z.string().trim().max(500).optional(),
     }).parse(Object.fromEntries(fd));
     const cls = await db.query.classes.findFirst({ where: and(eq(classes.id, p.classId), eq(classes.institutionId, inst.id)) });
-    if (!cls) throw new UserError('শ্রেণি পাওয়া যায়নি');
+    if (!cls || getConfig(inst.site, inst.type).inactiveClasses.includes(cls.id)) throw new UserError('শ্রেণি পাওয়া যায়নি');
     // একই নম্বর থেকে দিনে ৫টার বেশি আবেদন নয় (অপব্যবহার ঠেকাতে)
     const [{ n }] = await db.select({ n: sql<number>`count(*)`.mapWith(Number) }).from(admissionApplications)
       .where(and(eq(admissionApplications.institutionId, inst.id), eq(admissionApplications.phone, p.phone), gte(admissionApplications.createdAt, new Date(Date.now() - 86400000))));
@@ -68,7 +69,8 @@ export async function submitAdmission(slug: string, fd: FormData): Promise<{ err
   if (String(fd.get('website') ?? '')) return { error: 'আবেদন গ্রহণ করা যায়নি' }; // বট
 
   try {
-    const cls = await db.select({ id: classes.id }).from(classes).where(eq(classes.institutionId, inst.id));
+    // নিষ্ক্রিয় শ্রেণিতে আবেদন নেওয়া হয় না
+    const cls = activeClasses(await db.select({ id: classes.id }).from(classes).where(eq(classes.institutionId, inst.id)), getConfig(inst.site, inst.type));
     const raw: Record<string, string> = {};
     for (const [k, v] of fd.entries()) if (typeof v === 'string') raw[k] = v;
     const p = parseApplication(raw, { today, branches: lines(s.admissionBranches), classIds: cls.map((c) => c.id) });

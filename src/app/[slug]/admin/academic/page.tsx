@@ -3,6 +3,7 @@ import { asc, eq, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import { classes, memberships, sections, students, subjects, teacherAssignments, users } from '@/db/schema';
 import { ALIA_CLASSES } from '@/lib/alia';
+import { getConfig } from '@/lib/config';
 import { PageHead } from '@/components/PageHead';
 import { SubmitButton } from '@/components/SubmitButton';
 import { bn, taka } from '@/lib/format';
@@ -11,13 +12,14 @@ import { getCurrentYear, requireMember } from '@/lib/tenant';
 import { term } from '@/lib/terms';
 import {
   addClass, addSection, addSubject, fixPresetSubjects, assignTeacherForm, deleteClass, deleteSection, deleteSubject, loadPreset, moveClass,
-  removeAssignment, updateClass, updateSubject,
+  removeAssignment, toggleClassActive, updateClass, updateSubject,
 } from './actions';
 
 export const metadata = { title: 'একাডেমিক সেটআপ' };
 
 const MSG: Record<string, string> = {
   saved: 'সেভ হয়েছে।', added: 'যোগ হয়েছে।', deleted: 'মুছে ফেলা হয়েছে।',
+  activated: 'সক্রিয় হয়েছে — নতুন ভর্তি ও অনলাইন আবেদনে আবার দেখাবে।', deactivated: 'নিষ্ক্রিয় হয়েছে — নতুন ভর্তি ও অনলাইন আবেদনে আর দেখাবে না। আগের শিক্ষার্থী ও সব তথ্য আগের মতো আছে।',
   fixed: 'সঠিক বিষয় বসেছে।', fixed_kept: 'সঠিক বিষয় বসেছে। যেসব পুরোনো বিষয়ে নম্বর দেওয়া আছে সেগুলো রাখা হয়েছে — দরকার না হলে নিজে মুছুন।',
 };
 
@@ -30,6 +32,7 @@ export default async function AcademicPage({ params, searchParams }: {
   const P = term(inst.type, inst.site).program;
   const year = await getCurrentYear(inst.id);
   const base = `${instBase(slug)}/admin/academic`;
+  const off = new Set(getConfig(inst.site, inst.type).inactiveClasses);
 
   const [cls, secs, subs, counts, teachers, asg] = await Promise.all([
     db.query.classes.findMany({ where: eq(classes.institutionId, inst.id), orderBy: asc(classes.sortOrder) }),
@@ -74,8 +77,9 @@ export default async function AcademicPage({ params, searchParams }: {
             <div className="hd" style={{ marginBottom: 6 }}><h2>{P}সমূহ</h2><span className="chip">{bn(cls.length)}টি</span></div>
             <nav>
               {cls.map((x) => (
-                <Link key={x.id} href={`${base}?c=${x.id}`} className={x.id === c?.id ? 'on' : undefined} aria-current={x.id === c?.id ? 'page' : undefined}>
-                  <b>{x.name}</b>
+                <Link key={x.id} href={`${base}?c=${x.id}`} className={x.id === c?.id ? 'on' : undefined} aria-current={x.id === c?.id ? 'page' : undefined}
+                  style={off.has(x.id) ? { opacity: 0.55 } : undefined}>
+                  <b>{x.name}{off.has(x.id) && <small className="chip" style={{ marginLeft: 6 }}>নিষ্ক্রিয়</small>}</b>
                   <span>{taka(x.monthlyFee)} · {bn(studentsOf(x.id))} জন</span>
                 </Link>
               ))}
@@ -115,7 +119,7 @@ export default async function AcademicPage({ params, searchParams }: {
               <section className="card">
                 <div className="hd">
                   <div>
-                    <h2 className="big">{c.name}</h2>
+                    <h2 className="big">{c.name}{off.has(c.id) && <span className="chip" style={{ marginLeft: 8, fontSize: 14 }}>নিষ্ক্রিয়</span>}</h2>
                     <div className="stats">
                       <span><small>মাসিক বেতন</small><b>{taka(c.monthlyFee)}</b></span>
                       <span><small>ভর্তি ফি</small><b>{taka(c.admissionFee)}</b></span>
@@ -146,6 +150,13 @@ export default async function AcademicPage({ params, searchParams }: {
                   <label className="lb">মাসিক বেতন (৳)<input name="monthlyFee" type="number" min={0} defaultValue={c.monthlyFee} /></label>
                   <label className="lb">ভর্তি ফি (৳)<input name="admissionFee" type="number" min={0} defaultValue={c.admissionFee} /></label>
                   <SubmitButton className="btn p">সেভ করুন</SubmitButton>
+                </form>
+                <form action={toggleClassActive.bind(null, slug, c.id, off.has(c.id))} className="row" style={{ marginTop: 12, alignItems: 'center', padding: '10px 12px', borderRadius: 10, background: off.has(c.id) ? '#fff6e5' : 'var(--bg)' }}>
+                  <span style={{ flex: '1 1 260px' }}>
+                    <b>{off.has(c.id) ? `এই ${P} এখন নিষ্ক্রিয়` : `এই ${P} সক্রিয়`}</b><br />
+                    <small className="mute">নিষ্ক্রিয় {P} নতুন ভর্তি ও অনলাইন ভর্তির আবেদনে দেখায় না। আগের শিক্ষার্থী, হাজিরা, ফি ও ফলাফল আগের মতো থাকে।</small>
+                  </span>
+                  <SubmitButton className={off.has(c.id) ? 'btn p' : 'btn'}>{off.has(c.id) ? 'সক্রিয় করুন' : 'নিষ্ক্রিয় করুন'}</SubmitButton>
                 </form>
                 <div className="hd" style={{ margin: '10px 0 0' }}>
                   <p className="sm mute" style={{ margin: 0 }}>নতুন বেতন পরের মাসের ইনভয়েস থেকে কার্যকর হবে; আগের ইনভয়েস বদলাবে না।</p>

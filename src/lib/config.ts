@@ -150,6 +150,8 @@ export type AppConfig = {
   finance: FinanceOptions;
   share: ShareOptions;
   dashboard: DashboardOptions;
+  /** নিষ্ক্রিয় শ্রেণি: নতুন ভর্তি ও অনলাইন আবেদনে দেখায় না; আগের শিক্ষার্থী ও সব তথ্য আগের মতো থাকে */
+  inactiveClasses: string[];
 };
 /** jsonb-তে যেমন থাকে — সব ঐচ্ছিক */
 export type StoredConfig = {
@@ -163,6 +165,8 @@ export type StoredConfig = {
   finance?: Partial<FinanceOptions>;
   share?: Partial<ShareOptions>;
   dashboard?: Partial<DashboardOptions>;
+  /** নিষ্ক্রিয় শ্রেণির id — একাডেমিক সেটআপ থেকে সুইচ */
+  inactiveClasses?: string[];
 };
 
 export const DEFAULT_RESULT: ResultDefaults = { preset: 'bd5', passPct: 33, componentPass: true, optionalBonus: 2, graceMax: 0, graceSubjects: 0 };
@@ -229,6 +233,7 @@ export function getConfig(site: { config?: StoredConfig } | null | undefined, in
         ? [...new Set(c.dashboard.quick.filter((k): k is string => typeof k === 'string' && QUICK_KEYS.includes(k)))]
         : [...DEFAULT_DASHBOARD.quick],
     },
+    inactiveClasses: Array.isArray(c.inactiveClasses) ? c.inactiveClasses.filter((x): x is string => typeof x === 'string').slice(0, 200) : [],
   };
 }
 
@@ -291,4 +296,10 @@ export function appShortName(name: string, given?: string) {
   let out = w[0] ?? name;
   if (w[1] && (out + ' ' + w[1]).length <= 20) out += ' ' + w[1]; // বাংলার কার-চিহ্নও অক্ষর গোনে, তাই ২০
   return out;
+}
+
+/** সক্রিয় শ্রেণিগুলো — keep দিলে সেই শ্রেণি নিষ্ক্রিয় হলেও থাকে (যেমন শিক্ষার্থীর এখনকার শ্রেণি) */
+export function activeClasses<T extends { id: string }>(list: T[], cfg: AppConfig, keep?: string | null) {
+  const off = new Set(cfg.inactiveClasses);
+  return list.filter((c) => !off.has(c.id) || c.id === keep);
 }

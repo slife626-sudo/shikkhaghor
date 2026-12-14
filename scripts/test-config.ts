@@ -1,6 +1,6 @@
 /** কনফিগারেশনের পরীক্ষা — চালান: npx tsx scripts/test-config.ts */
 import assert from 'node:assert/strict';
-import { appShortName, cleanExamTypes, DEFAULT_EXAM_TYPES, getConfig, moduleOfPath, pathEnabled, suggestExamName } from '../src/lib/config';
+import { activeClasses, appShortName, cleanExamTypes, DEFAULT_EXAM_TYPES, getConfig, moduleOfPath, pathEnabled, suggestExamName } from '../src/lib/config';
 import { adminTabs, shortMark, visibleNav } from '../src/lib/admin-nav';
 
 // কিছু সেভ না থাকলে আগের মতো সব চালু
@@ -58,4 +58,11 @@ assert.deepEqual(adminTabs('accountant', d).map((t) => t[1]), ['হোম', 'শ
 assert.deepEqual(adminTabs('teacher', getConfig({ config: { modules: { attendance: false } } })).map((t) => t[1]), ['হোম', 'শিক্ষার্থী', 'পরীক্ষা', 'নোটিশ']);
 assert.ok(!visibleNav('teacher', d).some((g) => g.items.some((i) => i[0] === '/fees')));
 assert.equal(shortMark('শিক্ষার্থী'), 'শি'); assert.equal(shortMark('— ক্যাশ বুক'), 'ক্যা'); assert.equal(shortMark('ফি ও বকেয়া'), 'ফি');
+// নিষ্ক্রিয় শ্রেণি
+const cl = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+const ic = getConfig({ config: { inactiveClasses: ['b', 7 as never] } });
+assert.deepEqual(ic.inactiveClasses, ['b']);
+assert.deepEqual(activeClasses(cl, ic).map((x) => x.id), ['a', 'c']);
+assert.deepEqual(activeClasses(cl, ic, 'b').map((x) => x.id), ['a', 'b', 'c']); // শিক্ষার্থীর এখনকার শ্রেণি থাকে
+assert.deepEqual(getConfig({}).inactiveClasses, []);
 console.log('সব পরীক্ষা পাস করেছে।');

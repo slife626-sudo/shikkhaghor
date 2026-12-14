@@ -5,9 +5,10 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { db, withTx } from '@/db';
-import { classes, marks, memberships, sections, students, subjects, teacherAssignments } from '@/db/schema';
+import { classes, institutions, marks, memberships, sections, students, subjects, teacherAssignments } from '@/db/schema';
 import { resultEntries } from '@/db/schema-results';
 import { ALIA_CLASSES } from '@/lib/alia';
+import { getConfig } from '@/lib/config';
 import { isMissingTable } from '@/lib/db-ready';
 import { instBase } from '@/lib/paths';
 import { need, permsFor } from '@/lib/perms-server';
@@ -104,6 +105,20 @@ export async function updateClass(slug: string, id: string, fd: FormData) {
     const p = z.object({ name, monthlyFee: money, admissionFee: money }).parse(Object.fromEntries(fd));
     await db.update(classes).set(p).where(eq(classes.id, c.id));
     return 'saved';
+  });
+}
+
+/** শ্রেণি সক্রিয় / নিষ্ক্রিয় — institutions.site.config.inactiveClasses (ডেটাবেস আপডেট লাগে না) */
+export async function toggleClassActive(slug: string, id: string, on: boolean) {
+  const { inst } = await requireMember(slug, ['admin']);
+  await run(slug, async () => {
+    const c = await ownClass(inst.id, id);
+    const cur = new Set(getConfig(inst.site, inst.type).inactiveClasses);
+    if (on) cur.delete(c.id); else cur.add(c.id);
+    await db.update(institutions).set({
+      site: sql`jsonb_set(coalesce(${institutions.site}, '{}'::jsonb), '{config}', coalesce(${institutions.site}->'config', '{}'::jsonb) || ${JSON.stringify({ inactiveClasses: [...cur] })}::jsonb)`,
+    }).where(eq(institutions.id, inst.id));
+    return on ? 'activated' : 'deactivated';
   });
 }
 

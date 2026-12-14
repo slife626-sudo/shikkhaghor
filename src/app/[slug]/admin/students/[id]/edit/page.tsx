@@ -7,6 +7,7 @@ import { PageHead } from '@/components/PageHead';
 import { StudentFields } from '@/components/StudentFields';
 import { SubmitButton } from '@/components/SubmitButton';
 import { instBase } from '@/lib/paths';
+import { activeClasses, getConfig } from '@/lib/config';
 import { requireMember } from '@/lib/tenant';
 import { term } from '@/lib/terms';
 import { editStudent } from '../../actions';
@@ -21,7 +22,8 @@ export default async function EditStudent({ params, searchParams }: {
   const { inst } = await requireMember(slug, ['admin']);
   const s = await db.query.students.findFirst({ where: and(eq(students.id, id), eq(students.institutionId, inst.id)), with: { guardian: true, photo: true } });
   if (!s) notFound();
-  const cls = await db.query.classes.findMany({ where: eq(classes.institutionId, inst.id), orderBy: asc(classes.sortOrder), with: { sections: true } });
+  // নিষ্ক্রিয় শ্রেণি বাদ — শুধু শিক্ষার্থীর এখনকার শ্রেণিটা থাকে
+  const cls = activeClasses(await db.query.classes.findMany({ where: eq(classes.institutionId, inst.id), orderBy: asc(classes.sortOrder), with: { sections: true } }), getConfig(inst.site, inst.type), s.classId);
   const sections = cls.flatMap((c) => c.sections.map((x) => ({ id: x.id, label: `${c.name} · ${x.name}` })));
 
   return (

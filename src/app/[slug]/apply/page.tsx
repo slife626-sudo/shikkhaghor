@@ -11,6 +11,7 @@ import { SiteFrame } from '@/components/SiteFrame';
 import { DOC_KINDS, docsList, isIso, lines } from '@/lib/admission';
 import { bn, bnDate, todayBD } from '@/lib/format';
 import { instBase } from '@/lib/paths';
+import { activeClasses, getConfig } from '@/lib/config';
 import { getInstitution } from '@/lib/tenant';
 import { term } from '@/lib/terms';
 import { submitAdmission } from './actions';
@@ -28,7 +29,8 @@ export default async function ApplyPage({ params, searchParams }: {
   const b = instBase(slug);
   const T = term(inst.type, inst.site);
   const today = todayBD();
-  const cls = await db.query.classes.findMany({ where: eq(classes.institutionId, inst.id), orderBy: asc(classes.sortOrder) });
+  // নিষ্ক্রিয় শ্রেণি (একাডেমিক সেটআপ) আবেদন ফর্মে দেখায় না
+  const cls = activeClasses(await db.query.classes.findMany({ where: eq(classes.institutionId, inst.id), orderBy: asc(classes.sortOrder) }), getConfig(inst.site, inst.type));
   const notYet = isIso(s.admissionStart) && today < s.admissionStart;
   const over = isIso(s.admissionDeadline) && today > s.admissionDeadline;
   const open = s.admissionOpen !== false && !notYet && !over && cls.length > 0;
