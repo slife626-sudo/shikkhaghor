@@ -78,12 +78,30 @@ export const DEFAULT_STAFF_ATT: StaffAttOptions = {
   ],
 };
 
+/** মোবাইলে অ্যাপের মতো চেহারা ও হোম স্ক্রিনে ইনস্টল (PWA) — সব ডিফল্ট চালু */
+export type MobileOptions = {
+  /** হোম স্ক্রিনে যোগ করা যাবে (manifest, আইকন, অফলাইন পাতা) */
+  pwa: boolean;
+  /** "হোম স্ক্রিনে যোগ করুন" বার্তা দেখাবে */
+  installPrompt: boolean;
+  /** পাবলিক ওয়েবসাইট: অ্যাপের মতো হেডার ও নিচের মেনু */
+  siteTabs: boolean;
+  /** অ্যাডমিন / শিক্ষক প্যানেল: নিচের মেনু, মোবাইল ড্যাশবোর্ড, ট্যাপে হাজিরা */
+  adminTabs: boolean;
+  /** অভিভাবক পোর্টাল: নিচের মেনু ও মোবাইল হোম */
+  portalTabs: boolean;
+  /** হোম স্ক্রিনে আইকনের নিচের ছোট নাম — ফাঁকা = প্রতিষ্ঠানের নামের প্রথম অংশ */
+  shortName: string;
+};
+export const DEFAULT_MOBILE: MobileOptions = { pwa: true, installPrompt: true, siteTabs: true, adminTabs: true, portalTabs: true, shortName: '' };
+
 export type AppConfig = {
   modules: Record<ModuleKey, boolean>;
   examTypes: ExamType[];
   result: ResultDefaults;
   marksheet: MarksheetOptions;
   staffAtt: StaffAttOptions;
+  mobile: MobileOptions;
 };
 /** jsonb-তে যেমন থাকে — সব ঐচ্ছিক */
 export type StoredConfig = {
@@ -92,6 +110,7 @@ export type StoredConfig = {
   result?: Partial<ResultDefaults>;
   marksheet?: Partial<MarksheetOptions>;
   staffAtt?: Partial<StaffAttOptions>;
+  mobile?: Partial<MobileOptions>;
 };
 
 export const DEFAULT_RESULT: ResultDefaults = { preset: 'bd5', passPct: 33, componentPass: true, optionalBonus: 2, graceMax: 0, graceSubjects: 0 };
@@ -111,6 +130,7 @@ export function getConfig(site: { config?: StoredConfig } | null | undefined, in
   const r = c.result ?? {};
   const m = c.marksheet ?? {};
   const sa = c.staffAtt ?? {};
+  const mo = c.mobile ?? {};
   const lts = Array.isArray(sa.leaveTypes) ? cleanLeaveTypes(sa.leaveTypes) : [];
   return {
     modules,
@@ -131,6 +151,11 @@ export function getConfig(site: { config?: StoredConfig } | null | undefined, in
       maxAccuracy: num(sa.maxAccuracy, DEFAULT_STAFF_ATT.maxAccuracy, 10, 1000),
       deviceLock: bool(sa.deviceLock, true), selfLeave: bool(sa.selfLeave, true),
       leaveTypes: lts.length ? lts : DEFAULT_STAFF_ATT.leaveTypes.map((t) => ({ ...t })),
+    },
+    mobile: {
+      pwa: bool(mo.pwa, true), installPrompt: bool(mo.installPrompt, true),
+      siteTabs: bool(mo.siteTabs, true), adminTabs: bool(mo.adminTabs, true), portalTabs: bool(mo.portalTabs, true),
+      shortName: str(mo.shortName, '', 20).trim(),
     },
   };
 }
@@ -184,4 +209,14 @@ export function suggestExamName(type: ExamType, given: string, sameTypeCount: nu
   const g = given.replace(/\s+/g, ' ').trim();
   if (g) return g;
   return type.repeat ? `${type.name} ${bn(sameTypeCount + 1)}` : type.name;
+}
+
+/** হোম স্ক্রিনের ছোট নাম: সেটিং থাকলে সেটা, না হলে নামের প্রথম দুই শব্দ (প্রায় ১২টি দেখা-অক্ষরের মধ্যে) */
+export function appShortName(name: string, given?: string) {
+  const g = (given ?? '').trim();
+  if (g) return g.slice(0, 20);
+  const w = name.replace(/\s+/g, ' ').trim().split(' ');
+  let out = w[0] ?? name;
+  if (w[1] && (out + ' ' + w[1]).length <= 20) out += ' ' + w[1]; // বাংলার কার-চিহ্নও অক্ষর গোনে, তাই ২০
+  return out;
 }

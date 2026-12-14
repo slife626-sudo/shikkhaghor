@@ -5,18 +5,19 @@ import { exams } from '@/db/schema';
 import { ExamTypesEditor } from '@/components/ExamTypesEditor';
 import { PageHead } from '@/components/PageHead';
 import { SubmitButton } from '@/components/SubmitButton';
-import { getConfig, MODULES } from '@/lib/config';
+import { appShortName, getConfig, MODULES } from '@/lib/config';
 import { instBase } from '@/lib/paths';
 import { SCALE_PRESETS } from '@/lib/result-engine';
 import { requireMember } from '@/lib/tenant';
 import { term } from '@/lib/terms';
-import { resetPart, saveExamTypes, saveMarksheet, saveModules, saveResultDefaults } from './actions';
+import { resetPart, saveExamTypes, saveMarksheet, saveMobile, saveModules, saveResultDefaults } from './actions';
 
 export const metadata = { title: 'কনফিগারেশন' };
 
 const OK: Record<string, string> = {
   modules: 'মডিউল সেভ হয়েছে — মেনু এখনই বদলে গেছে।', examTypes: 'পরীক্ষার ধরন সেভ হয়েছে।',
   result: 'ফলাফলের ডিফল্ট সেভ হয়েছে — নতুন পরীক্ষায় প্রযোজ্য।', marksheet: 'মার্কশিটের সেটিংস সেভ হয়েছে।',
+  mobile: 'মোবাইল অ্যাপের সেটিংস সেভ হয়েছে।',
 };
 const CORE = ['ড্যাশবোর্ড', 'শিক্ষার্থী', 'পরীক্ষা ও ফলাফল', 'একাডেমিক সেটআপ', 'ফি ও বকেয়া', 'কর্মচারী ও লগইন', 'সেটিংস'];
 
@@ -31,8 +32,9 @@ export default async function ConfigPage({ params, searchParams }: {
   const used: Record<string, number> = {};
   for (const { id } of ids) { const k = inst.site.examTypeOf?.[id]; if (k) used[k] = (used[k] ?? 0) + 1; }
   const m = cfg.marksheet;
+  const mo = cfg.mobile;
   const r = cfg.result;
-  const Reset = ({ part }: { part: 'modules' | 'examTypes' | 'result' | 'marksheet' }) => (
+  const Reset = ({ part }: { part: 'modules' | 'examTypes' | 'result' | 'marksheet' | 'mobile' }) => (
     <form action={resetPart.bind(null, slug, part)}><button className="cf-reset">ডিফল্টে ফেরান</button></form>
   );
   const Sw = ({ name, on, title, desc }: { name: string; on: boolean; title: string; desc?: string }) => (
@@ -49,7 +51,7 @@ export default async function ConfigPage({ params, searchParams }: {
         {sp.e && <p className="alert bad">{sp.e}</p>}
         <nav className="row" aria-label="অংশ">
           <a className="btn s" href="#modules">মডিউল</a><a className="btn s" href="#examTypes">পরীক্ষার ধরন</a>
-          <a className="btn s" href="#result">ফলাফলের নিয়ম</a><a className="btn s" href="#marksheet">মার্কশিট</a>
+          <a className="btn s" href="#result">ফলাফলের নিয়ম</a><a className="btn s" href="#marksheet">মার্কশিট</a><a className="btn s" href="#mobile">মোবাইল অ্যাপ</a>
           <Link className="btn s" href={`${instBase(slug)}/admin/settings/website`}>ওয়েবসাইট ↗</Link>
           <Link className="btn s" href={`${instBase(slug)}/admin/admissions/settings`}>ভর্তি ফর্ম ↗</Link>
         </nav>
@@ -119,6 +121,25 @@ export default async function ConfigPage({ params, searchParams }: {
               <label>স্বাক্ষর ৩<input name="sign3" defaultValue={m.sign3} placeholder={term(inst.type, inst.site).head} /></label>
             </div>
             <div className="cf-foot"><p>স্বাক্ষর ৩ ফাঁকা থাকলে “{term(inst.type, inst.site).head}” বসে।</p><SubmitButton>মার্কশিট সেভ করুন</SubmitButton></div>
+          </form>
+        </section>
+        <section className="card cf-card" id="mobile">
+          <div className="hd">
+            <div><h2>মোবাইল অ্যাপ</h2><p>মোবাইলের ব্রাউজারে অ্যাপের মতো চেহারা, আর প্লে স্টোর ছাড়াই হোম স্ক্রিনে ইনস্টল। শুধু মোবাইলে বদলায় — কম্পিউটারে সব আগের মতো।</p></div>
+            <Reset part="mobile" />
+          </div>
+          <form action={saveMobile.bind(null, slug)}>
+            <div className="cf-checks">
+              <div className="cf-mod"><Sw name="pwa" on={mo.pwa} title="হোম স্ক্রিনে ইনস্টল (PWA)" desc="প্রতিষ্ঠানের রং ও লোগোর আইকন; ইন্টারনেট না থাকলে অফলাইন পাতা" /></div>
+              <div className="cf-mod"><Sw name="installPrompt" on={mo.installPrompt} title="“হোম স্ক্রিনে যোগ করুন” বার্তা" desc="নিচে ভাসমান বার্তা; “এখন না” চাপলে ১৪ দিন দেখায় না" /></div>
+              <div className="cf-mod"><Sw name="siteTabs" on={mo.siteTabs} title="ওয়েবসাইট — অ্যাপের মতো" desc="রঙিন হেডার, ফোন বোতাম, নিচের মেনু, দ্রুত সেবা" /></div>
+              <div className="cf-mod"><Sw name="adminTabs" on={mo.adminTabs} title="অ্যাডমিন / শিক্ষক প্যানেল — অ্যাপের মতো" desc="নিচের মেনু, মোবাইল ড্যাশবোর্ড, ট্যাপে হাজিরা" /></div>
+              <div className="cf-mod"><Sw name="portalTabs" on={mo.portalTabs} title="অভিভাবক পোর্টাল — অ্যাপের মতো" desc="নিচের মেনু, বকেয়া কার্ড, সন্তান বাছাই" /></div>
+            </div>
+            <div className="fg">
+              <label>হোম স্ক্রিনে আইকনের নিচের নাম<input name="shortName" maxLength={20} defaultValue={mo.shortName} placeholder={appShortName(inst.name)} /></label>
+            </div>
+            <div className="cf-foot"><p>নাম ফাঁকা থাকলে “{appShortName(inst.name)}” বসে। আইকন আসে সেটিংসের লোগো থেকে (PNG/JPG), না থাকলে নামের প্রথম অক্ষর।</p><SubmitButton>মোবাইল সেটিংস সেভ করুন</SubmitButton></div>
           </form>
         </section>
       </main>

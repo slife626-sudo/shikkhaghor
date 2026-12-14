@@ -1,12 +1,13 @@
 import { RichView } from '@/components/RichView';
-import { and, desc, eq, gt, ne, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, gte, ne, sql } from 'drizzle-orm';
 import Link from 'next/link';
 import { db } from '@/db';
-import { exams, hifzLogs, invoices, notices, paymentReports, payments } from '@/db/schema';
+import { attendance, exams, hifzLogs, invoices, notices, paymentReports, payments } from '@/db/schema';
+import { getConfig } from '@/lib/config';
 import { HifzHistory } from '@/components/HifzHistory';
 import { AttendanceCalendar } from '@/components/AttendanceCalendar';
 import { SubmitButton } from '@/components/SubmitButton';
-import { bn, bnDate, taka } from '@/lib/format';
+import { bn, bnDate, taka, todayBD } from '@/lib/format';
 import { requireGuardian } from '@/lib/guardian';
 import { instBase } from '@/lib/paths';
 import { reportPayment } from './actions';
@@ -24,7 +25,9 @@ export default async function Portal({ params, searchParams }: {
   if (!kids.length) return <main className="page"><p className="empty">আপনার কোনো সন্তান এখন এই প্রতিষ্ঠানে অধ্যয়নরত নেই।</p></main>;
   const s = kids.find((k) => k.id === sp.c) ?? kids[0];
 
-  const [due, pays, reps, exs, nts, hifz] = await Promise.all([
+  const mob = getConfig(inst.site, inst.type).mobile.portalTabs;
+  const month0 = todayBD().slice(0, 8) + '01';
+  const [due, pays, reps, exs, nts, hifz, [am]] = await Promise.all([
     db.query.invoices.findMany({ where: and(eq(invoices.studentId, s.id), gt(sql`${invoices.amount} - ${invoices.paid}`, 0)), orderBy: invoices.dueDate }),
     db.query.payments.findMany({ where: eq(payments.studentId, s.id), orderBy: desc(payments.createdAt), limit: 5 }),
     db.query.paymentReports.findMany({ where: eq(paymentReports.studentId, s.id), orderBy: desc(paymentReports.createdAt), limit: 5 }),
@@ -34,15 +37,70 @@ export default async function Portal({ params, searchParams }: {
       orderBy: desc(notices.publishedOn), limit: 8, with: { attachment: true },
     }),
     db.query.hifzLogs.findMany({ where: eq(hifzLogs.studentId, s.id), orderBy: desc(hifzLogs.date), limit: 14 }),
+    mob ? db.select({ n: sql<number>`count(*)`.mapWith(Number), a: sql<number>`count(*) filter (where ${attendance.status} = 'A')`.mapWith(Number) })
+      .from(attendance).where(and(eq(attendance.studentId, s.id), gte(attendance.date, month0))) : Promise.resolve([{ n: 0, a: 0 }]),
   ]);
   const total = due.reduce((a, i) => a + i.amount - i.paid, 0);
   const pendingTotal = reps.filter((r) => r.status === 'pending').reduce((a, r) => a + r.amount, 0);
+  const D = mob ? 'ma-d' : '';
+  const dueText = due.length ? due.slice(0, 2).map((i) => i.label).join(', ') + (due.length > 2 ? ` ও আরও ${bn(due.length - 2)}টি` : '') : 'সব পরিশোধিত';
 
   return (
     <main className="page" style={{ margin: '0 auto' }}>
       {sp.ok && <p className="alert ok">পেমেন্টের তথ্য জমা হয়েছে। হিসাবরক্ষক যাচাই করলে রসিদ এখানে দেখতে পাবেন।</p>}
       {sp.e && <p className="alert bad">{sp.e}</p>}
-      <div className="card" style={{ background: 'var(--acc)', color: '#fff', border: 0 }}>
+      {mob && (
+        <div className="ma-m mp-home">
+          <div className="mp-head">
+            <div><span>আসসালামু আলাইকুম, {guardian.name}</span><h1>অভিভাবক পোর্টাল</h1></div>
+            <span className="lg">{inst.logo?.url ? <img src={inst.logo.url} alt="" /> : inst.name.trim()[0]}</span>
+          </div>
+          <nav className="mp-kids" aria-label="সন্তান বাছাই">
+            {kids.map((k) => (
+              <Link key={k.id} href={`${base}?c=${k.id}`} className={k.id === s.id ? 'on' : undefined} aria-current={k.id === s.id ? 'page' : undefined}>
+                <span>{k.photo?.url ? <img src={k.photo.url} alt="" /> : k.name.trim()[0]}</span>
+                <span><b>{k.name}</b><small>{k.class.name} · রোল {bn(k.roll)}</small></span>
+              </Link>
+            ))}
+          </nav>
+          <div className="mp-due">
+            <div className="tp">
+              <div><span>মোট বকেয়া</span><b>{taka(total)}</b></div>
+              <span className="tag">{total ? `${bn(due.length)}টি বিল` : 'পরিশোধিত'}</span>
+            </div>
+            <span className="dt">{dueText}{pendingTotal > 0 ? ` · ${taka(pendingTotal)} যাচাই চলছে` : ''}</span>
+            <div className="bt">
+              {total > pendingTotal ? <a href="#pay">বিকাশ / নগদে পরিশোধ</a> : <a href="#fees">বিস্তারিত</a>}
+              <a href="#receipts">রসিদ</a>
+            </div>
+          </div>
+          <div className="mp-two">
+            <a href="#attendance">
+              <span>এ মাসের হাজিরা</span>
+              <b>{am.n ? bn(Math.round(((am.n - am.a) * 100) / am.n)) + '%' : '—'}</b>
+              <small>{am.n ? `${bn(am.n)} দিনের ${bn(am.a)} দিন অনুপস্থিত` : 'এ মাসে এখনো হাজিরা নেই'}</small>
+            </a>
+            {exs[0] ? (
+              <Link className="lk" href={`${base}/result/${exs[0].id}?c=${s.id}`}>
+                <span>সর্বশেষ ফলাফল</span><b>{exs[0].name}</b><small>রিপোর্ট কার্ড দেখুন</small>
+              </Link>
+            ) : (
+              <a href="#results"><span>সর্বশেষ ফলাফল</span><b>—</b><small>এখনো প্রকাশিত হয়নি</small></a>
+            )}
+          </div>
+          {nts.length > 0 && (
+            <div className="mp-sec">
+              <h2>নোটিশ</h2>
+              <div className="mh-list">
+                {nts.slice(0, 3).map((n) => (
+                  <a key={n.id} href="#notices"><span className="tx"><b>{n.title}</b><span>{bnDate(n.publishedOn)}</span></span></a>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+      <div className={'card ' + D} style={{ background: 'var(--acc)', color: '#fff', border: 0 }}>
         <h1 style={{ fontSize: 26 }}>আসসালামু আলাইকুম, {guardian.name}</h1>
         <p style={{ margin: 0, opacity: 0.9 }}>{bn(kids.length)} সন্তান {inst.name}-এ পড়ে</p>
         {kids.length > 1 && (
@@ -57,19 +115,19 @@ export default async function Portal({ params, searchParams }: {
         )}
       </div>
 
-      <div className="card" style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
+      <div className={'card ' + D} style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
         <div className="av" style={{ width: 64, height: 64 }}>{s.photo?.url ? <img src={s.photo.url} alt="" /> : s.name[0]}</div>
         <div><h2 style={{ margin: 0 }}>{s.name}</h2><span className="mute">{s.class.name} · শাখা {s.section.name} · রোল {bn(s.roll)} · আইডি {bn(s.code)}</span></div>
       </div>
 
       <div className="g2">
-        <div className="card"><h2>হাজিরা</h2><AttendanceCalendar studentId={s.id} /></div>
+        <div className="card" id="attendance"><h2>হাজিরা</h2><AttendanceCalendar studentId={s.id} /></div>
 
-        <div className="card">
+        <div className="card" id="fees">
           <div className="hd"><h2>ফি ও বকেয়া</h2><b className={total ? 'bad' : 'ok'} style={{ fontSize: 22 }}>{total ? taka(total) : 'বকেয়া নেই'}</b></div>
           {due.length > 0 && <div className="list">{due.map((i) => <div key={i.id}><span>{i.label}</span><b>{taka(i.amount - i.paid)}</b></div>)}</div>}
           {total > pendingTotal && (
-            <form action={reportPayment.bind(null, slug, s.id)} className="card" style={{ background: 'var(--pale)', border: 0, marginTop: 12 }}>
+            <form id="pay" action={reportPayment.bind(null, slug, s.id)} className="card" style={{ background: 'var(--pale)', border: 0, marginTop: 12 }}>
               <b>মোবাইলে টাকা পাঠিয়েছেন?</b>
               {inst.site.paymentNote ? <RichView className="sm" style={{ margin: '.3em 0 10px' }} value={inst.site.paymentNote} /> : <p className="sm" style={{ margin: '.3em 0 10px' }}>প্রতিষ্ঠানের নম্বরে বিকাশ/নগদে টাকা পাঠিয়ে নিচে TrxID দিন। হিসাবরক্ষক মিলিয়ে নিলে রসিদ পাবেন।</p>}
               <div className="fg">
@@ -87,7 +145,7 @@ export default async function Portal({ params, searchParams }: {
               <div className="list">{reps.map((r) => <div key={r.id}><span>{r.method} · {r.trxId} · {taka(r.amount)}</span><span className="chip">{STATUS[r.status]}</span></div>)}</div>
             </>
           )}
-          <h3 style={{ marginTop: 14 }}>রসিদ</h3>
+          <h3 id="receipts" style={{ marginTop: 14 }}>রসিদ</h3>
           <div className="list">
             {pays.map((p) => <div key={p.id}><span>{bnDate(p.paidOn)} · {p.method}</span><span><b>{taka(p.amount)}</b> <Link className="sm" href={`${base}/receipts/${p.id}`}>দেখুন</Link></span></div>)}
             {!pays.length && <p className="mute">এখনো কোনো রসিদ নেই।</p>}
@@ -98,14 +156,14 @@ export default async function Portal({ params, searchParams }: {
       {hifz.length > 0 && <div className="card"><HifzHistory logs={hifz} /></div>}
 
       <div className="g2">
-        <div className="card">
+        <div className="card" id="results">
           <h2>পরীক্ষার ফল</h2>
           <div className="list">
             {exs.map((ex) => <div key={ex.id}><span>{ex.name}</span><Link className="btn s" href={`${base}/result/${ex.id}?c=${s.id}`}>রিপোর্ট কার্ড</Link></div>)}
             {!exs.length && <p className="mute">এখনো কোনো ফল প্রকাশিত হয়নি।</p>}
           </div>
         </div>
-        <div className="card">
+        <div className="card" id="notices">
           <h2>নোটিশ</h2>
           <div className="list">
             {nts.map((n) => (

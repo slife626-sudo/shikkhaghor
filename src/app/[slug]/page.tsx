@@ -115,13 +115,32 @@ export default async function PublicHome({ params }: { params: Promise<{ slug: s
           </div>
         </section>
 
+        {/* শুধু মোবাইলের অ্যাপ-চেহারায় (app-shell.css): বড় ভর্তি বোতাম + চারটি দ্রুত সেবা */}
+        <div className="ws-mq">
+          {admissionOpen && (
+            <Link href={`${b}/apply`} className="adm">
+              <span><Icon d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M9 14h6M12 11v6" /></span>
+              <span><b>অনলাইনে ভর্তি আবেদন</b><small>ফরম পূরণ করে প্রবেশপত্র ডাউনলোড</small></span>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+            </Link>
+          )}
+          <div className="q">
+            {services.filter((x) => x.href !== `${b}/apply` && x.href !== `${b}/notices`).slice(0, 4).map((x, i) => (
+              <Link key={x.t} href={x.href}>
+                <span style={{ background: ['#e3efe9', '#e6ecfb', '#f3e8f7', '#fdf1d8'][i], color: ['#0f5b45', '#2346b8', '#7a2e8f', '#7a4f00'][i] }}><Icon d={x.i} /></span>
+                {x.t.replace(' দেখুন', '')}
+              </Link>
+            ))}
+          </div>
+        </div>
+
         {stats.length > 0 && (
           <section className="ws-in ws-stats" aria-label="সংখ্যায় প্রতিষ্ঠান">
             <div className="box">{stats.map((x) => <div key={x.l}><b>{x.v}</b><span>{x.l}</span></div>)}</div>
           </section>
         )}
 
-        <section className="ws-in ws-sec" style={{ paddingBottom: 24 }}>
+        <section className="ws-in ws-sec ws-svcs" style={{ paddingBottom: 24 }}>
           <h2 className="ws-h2">এক ক্লিকে অনলাইন সেবা</h2>
           <p className="ws-lead">অফিসে না এসেই — যেকোনো সময়, মোবাইল থেকে</p>
           <div className="ws-grid" style={{ ['--min' as string]: '170px' }}>

@@ -10,7 +10,7 @@ import { SCALE_PRESETS } from '@/lib/result-engine';
 import { requireMember } from '@/lib/tenant';
 import { errorText, UserError } from '@/lib/users';
 
-type Part = 'modules' | 'examTypes' | 'result' | 'marksheet';
+type Part = 'modules' | 'examTypes' | 'result' | 'marksheet' | 'mobile';
 const BN = '০১২৩৪৫৬৭৮৯';
 const ascii = (s: string) => s.replace(/[০-৯]/g, (d) => String(BN.indexOf(d))).trim();
 
@@ -75,7 +75,15 @@ export async function saveMarksheet(slug: string, fd: FormData) {
   }), fd);
 }
 
+export async function saveMobile(slug: string, fd: FormData) {
+  await savePart(slug, 'mobile', (f) => ({
+    pwa: f.get('pwa') === 'on', installPrompt: f.get('installPrompt') === 'on',
+    siteTabs: f.get('siteTabs') === 'on', adminTabs: f.get('adminTabs') === 'on', portalTabs: f.get('portalTabs') === 'on',
+    shortName: String(f.get('shortName') ?? '').replace(/\s+/g, ' ').trim().slice(0, 20),
+  }), fd);
+}
+
 export async function resetPart(slug: string, part: Part) {
-  if (!['modules', 'examTypes', 'result', 'marksheet'].includes(part)) return;
+  if (!['modules', 'examTypes', 'result', 'marksheet', 'mobile'].includes(part)) return;
   await savePart(slug, part, () => null, null);
 }

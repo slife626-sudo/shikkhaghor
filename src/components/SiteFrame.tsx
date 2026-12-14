@@ -1,5 +1,7 @@
 import { Noto_Serif_Bengali } from 'next/font/google';
 import Link from 'next/link';
+import { MIcon, MobileTabBar, type MSheetItem } from '@/components/MobileTabBar';
+import { getConfig } from '@/lib/config';
 import { bn } from '@/lib/format';
 import { instBase } from '@/lib/paths';
 import { httpsUrl, officialLinks, palette } from '@/lib/site';
@@ -29,9 +31,34 @@ export function SiteFrame({ inst, children, active }: { inst: Inst; children: Re
   const office = (s.officeHours || '').split(/\r?\n/)[0];
   const fb = httpsUrl(s.facebook ?? ''), yt = httpsUrl(s.youtube ?? '');
   const links = officialLinks(inst.type);
+  const mobile = getConfig(inst.site, inst.type).mobile.siteTabs;
+  const showRes = s.showResults !== false, admOpen = s.admissionOpen !== false;
+  // মোবাইলের নিচের মেনু: হোম · নোটিশ · ফলাফল · ভর্তি (বন্ধ থাকলে যোগাযোগ) · আরও
+  const tabs = [
+    { href: home, label: 'হোম', icon: 'home', exact: true },
+    { href: `${b}/notices`, label: 'নোটিশ', icon: 'doc' },
+    ...(showRes ? [{ href: `${b}/results`, label: 'ফলাফল', icon: 'chart' }] : []),
+    admOpen ? { href: `${b}/apply`, label: 'ভর্তি', icon: 'apply' } : { href: `${b}/contact`, label: 'যোগাযোগ', icon: 'phone' },
+  ];
+  const it = (href: string, label: string, tone: MSheetItem['tone'], external = false): MSheetItem => ({ href, label, mark: label.trim()[0], tone, external });
+  const sheet = [
+    { title: 'প্রতিষ্ঠান', items: [
+      it(`${b}/#about`, 'আমাদের সম্পর্কে', 'g'),
+      ...(s.gallery?.length ? [it(`${b}/#gallery`, 'গ্যালারি', 'p')] : []),
+      ...(admOpen ? [it(`${b}/contact`, 'যোগাযোগ', 'b')] : []),
+      it(`${b}/notices`, 'নোটিশ ও ডাউনলোড', 'y'),
+    ] },
+    { title: 'শিক্ষার্থী ও অভিভাবক', items: [
+      ...(showRes ? [it(`${b}/results`, 'ফলাফল', 'g')] : []),
+      it('/v', 'মার্কশিট যাচাই', 'b'),
+      it('/login', 'অভিভাবক পোর্টাল', 'p'),
+      it('/login', 'শিক্ষক লগইন', 'y'),
+    ] },
+    ...(links.length ? [{ title: 'দরকারি লিংক', items: links.slice(0, 4).map(([l, u]) => it(u, l, 'g', true)) }] : []),
+  ];
 
   return (
-    <div className={`ws ${serif.variable}`} style={{ ['--acc' as string]: p.acc, ['--acc-d' as string]: p.dark, ['--acc-s' as string]: p.soft }}>
+    <div className={`ws ${serif.variable}${mobile ? ' ma-site' : ''}`} style={{ ['--acc' as string]: p.acc, ['--acc-d' as string]: p.dark, ['--acc-s' as string]: p.soft }}>
       <div className="ws-top">
         <div className="ws-in">
           {inst.phone && <a href={`tel:${inst.phone}`}>☎ {bn(inst.phone)}</a>}
@@ -54,6 +81,7 @@ export function SiteFrame({ inst, children, active }: { inst: Inst; children: Re
               <small>{[inst.address, inst.established ? `প্রতিষ্ঠিত ${bn(inst.established)}` : ''].filter(Boolean).join(' · ') || T.label}</small>
             </span>
           </Link>
+          {mobile && inst.phone && <a className="ws-call" href={`tel:${inst.phone}`} aria-label={`ফোন করুন ${bn(inst.phone)}`}><MIcon name="phone" size={20} /></a>}
           <details className="ws-menu"><summary>☰ মেনু</summary></details>
           <nav className="ws-nav" aria-label="প্রধান মেনু">
             {nav.map(([k, label, href]) => <Link key={k} href={href} className={active === k ? 'on' : undefined} aria-current={active === k ? 'page' : undefined}>{label}</Link>)}
@@ -99,6 +127,22 @@ export function SiteFrame({ inst, children, active }: { inst: Inst; children: Re
           <span>পরিচালিত — শিক্ষাঘর</span>
         </div>
       </footer>
+      {mobile && (
+        <MobileTabBar
+          kind="site"
+          tabs={tabs}
+          more={{
+            label: 'আরও', icon: 'menu', title: 'আরও', groups: sheet,
+            footer: (
+              <>
+                {inst.phone && <a href={`tel:${inst.phone}`}>☎ {bn(inst.phone)}</a>}
+                {fb && <a href={fb} target="_blank" rel="noopener noreferrer">ফেসবুক ↗</a>}
+                {yt && <a href={yt} target="_blank" rel="noopener noreferrer">ইউটিউব ↗</a>}
+              </>
+            ),
+          }}
+        />
+      )}
     </div>
   );
 }

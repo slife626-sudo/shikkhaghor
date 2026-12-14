@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f6b4f">
+<title>ইন্টারনেট সংযোগ নেই</title>
+<style>
+  html, body { height: 100%; margin: 0; }
+  body { display: flex; align-items: center; justify-content: center; background: #f4f6f3; color: #14201b;
+    font: 16px/1.6 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif; padding: 24px; box-sizing: border-box; text-align: center; }
+  .box { max-width: 340px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .ic { width: 84px; height: 84px; border-radius: 26px; background: #e3efe9; color: #0f6b4f; display: flex; align-items: center; justify-content: center; }
+  h1 { margin: 0; font-size: 22px; }
+  p { margin: 0; color: #56635d; }
+  button { margin-top: 8px; height: 50px; padding: 0 28px; border-radius: 16px; border: 0; background: #0f6b4f; color: #fff; font: inherit; font-weight: 700; font-size: 16px; cursor: pointer; }
+</style>
+</head>
+<body>
+  <div class="box">
+    <div class="ic">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+        <path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0M12 19h.01M3 3l18 18"/>
+      </svg>
+    </div>
+    <h1>ইন্টারনেট সংযোগ নেই</h1>
+    <p>মোবাইল ডেটা বা ওয়াই-ফাই চালু আছে কি না দেখুন। সংযোগ ফিরলে আবার চেষ্টা করুন।</p>
+    <button type="button" onclick="location.reload()">আবার চেষ্টা করুন</button>
+  </div>
+</body>
+</html>

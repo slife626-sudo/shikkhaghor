@@ -7,6 +7,7 @@ import { PageHead } from '@/components/PageHead';
 import { allowedSections, isFriday } from '@/lib/attendance';
 import { bn, bnDate, todayBD } from '@/lib/format';
 import { instBase } from '@/lib/paths';
+import { getConfig } from '@/lib/config';
 import { requireMember } from '@/lib/tenant';
 import { term } from '@/lib/terms';
 import { saveAttendance } from './actions';
@@ -81,6 +82,7 @@ export default async function AttendancePage({ params, searchParams }: {
               key={sec.id + date}
               action={saveAttendance.bind(null, slug, sec.id, date)}
               readOnly={readOnly}
+              mobile={getConfig(ctx.inst.site, ctx.inst.type).mobile.adminTabs}
               rows={list.map((s) => ({ id: s.id, roll: s.roll, name: s.name, status: todays.get(s.id) ?? null, monthPct: pct(s.id) }))}
             />
           ) : <p className="empty">এই শাখায় কোনো শিক্ষার্থী নেই।</p>}

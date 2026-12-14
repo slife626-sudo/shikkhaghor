@@ -1,6 +1,7 @@
 /** কনফিগারেশনের পরীক্ষা — চালান: npx tsx scripts/test-config.ts */
 import assert from 'node:assert/strict';
-import { cleanExamTypes, DEFAULT_EXAM_TYPES, getConfig, moduleOfPath, pathEnabled, suggestExamName } from '../src/lib/config';
+import { appShortName, cleanExamTypes, DEFAULT_EXAM_TYPES, getConfig, moduleOfPath, pathEnabled, suggestExamName } from '../src/lib/config';
+import { adminTabs, shortMark, visibleNav } from '../src/lib/admin-nav';
 
 // কিছু সেভ না থাকলে আগের মতো সব চালু
 const d = getConfig({}, 'alia');
@@ -44,4 +45,17 @@ assert.equal(sa.staffAtt.maxAccuracy, 100); // সীমার বাইরে �
 assert.equal(sa.staffAtt.deviceLock, false);
 assert.deepEqual(sa.staffAtt.leaveTypes, [{ name: 'বার্ষিক', days: 20, paid: true }, { name: 'বিনা বেতনে', days: null, paid: false }]);
 assert.equal(moduleOfPath('/staff-attendance/register'), 'staffAttendance');
+// মোবাইল অ্যাপ — ডিফল্ট সব চালু, ভুল মান উপেক্ষা
+assert.deepEqual(d.mobile, { pwa: true, installPrompt: true, siteTabs: true, adminTabs: true, portalTabs: true, shortName: '' });
+const mo = getConfig({ config: { mobile: { pwa: false, adminTabs: 'no' as never, shortName: '  তুয়ূরুল জান্নাহ  ' } } }).mobile;
+assert.equal(mo.pwa, false); assert.equal(mo.adminTabs, true); assert.equal(mo.shortName, 'তুয়ূরুল জান্নাহ');
+assert.equal(appShortName('তুয়ূরুল জান্নাহ একাডেমি, রাজশাহী'), 'তুয়ূরুল জান্নাহ');
+assert.equal(appShortName('অনেক বড় নামের প্রতিষ্ঠানের নাম'), 'অনেক বড়');
+assert.equal(appShortName('যেকোনো', 'নিজের নাম'), 'নিজের নাম');
+// মোবাইল মেনু: ভূমিকা ও মডিউল অনুযায়ী
+assert.deepEqual(adminTabs('admin', d).map((t) => t[1]), ['হোম', 'হাজিরা', 'শিক্ষার্থী', 'ফি']);
+assert.deepEqual(adminTabs('accountant', d).map((t) => t[1]), ['হোম', 'শিক্ষার্থী', 'ফি', 'যাচাই']);
+assert.deepEqual(adminTabs('teacher', getConfig({ config: { modules: { attendance: false } } })).map((t) => t[1]), ['হোম', 'শিক্ষার্থী', 'পরীক্ষা', 'নোটিশ']);
+assert.ok(!visibleNav('teacher', d).some((g) => g.items.some((i) => i[0] === '/fees')));
+assert.equal(shortMark('শিক্ষার্থী'), 'শি'); assert.equal(shortMark('— ক্যাশ বুক'), 'ক্যা'); assert.equal(shortMark('ফি ও বকেয়া'), 'ফি');
 console.log('সব পরীক্ষা পাস করেছে।');
