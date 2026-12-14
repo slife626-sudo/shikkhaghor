@@ -5,7 +5,9 @@ import { useEffect, useState } from 'react';
 
 /**
  * অ্যাডমিনের বাঁ পাশের মেনু — উপ-মেনু (— নম্বর এন্ট্রি, — ক্যাশ বুক…) মূল মেনুর নিচে খোলা/বন্ধ হয়।
- * যে পাতায় আছেন তার মূল মেনু নিজে থেকে খোলা থাকে; বাকিগুলো ▸ চাপলে খোলে। খোলা-বন্ধ মনে রাখে (এই ব্রাউজারে)।
+ * দলের শিরোনাম (একাডেমিক্স, ফিন্যান্স, প্রশাসন…) চাপলে পুরো দল খোলা/বন্ধ হয়।
+ * যে পাতায় আছেন তার দল আর মূল মেনু নিজে থেকে খোলা থাকে; বাকিগুলো চাপলে খোলে। খোলা-বন্ধ মনে রাখে (এই ব্রাউজারে)।
+ * সরু পর্দায় (মেনু ওপরে আড়াআড়ি) দলের শিরোনাম দেখায় না, তাই সেখানে সব দল খোলা থাকে (globals.css)।
  */
 export type SideItem = { href: string; label: string; external?: boolean; subs: { href: string; label: string; external?: boolean }[] };
 export type SideGroup = { group: string; items: SideItem[] };
@@ -28,9 +30,20 @@ export function SideNav({ groups, home }: { groups: SideGroup[]; home: string })
 
   return (
     <>
-      {groups.map((g) => (
-        <div key={g.group} style={{ display: 'contents' }}>
-          <div className="ng">{g.group}</div>
+      {groups.map((g) => {
+        // এক ঘরের দল (ওভারভিউ) খোলা-বন্ধের দরকার নেই
+        const one = g.items.length === 1 && !g.items[0].subs.length;
+        const gActive = g.items.some(inside);
+        const gOpen = one || (open['g:' + g.group] ?? gActive);
+        return (
+        <div key={g.group} className={'sn-g' + (gOpen ? '' : ' closed')}>
+          {one ? <div className="ng">{g.group}</div> : (
+            <button type="button" className="ng sn-gh" aria-expanded={gOpen} onClick={() => toggle('g:' + g.group, !gOpen)}>
+              <span>{g.group}</span>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" aria-hidden="true" style={{ transform: gOpen ? 'rotate(90deg)' : undefined, transition: 'transform .15s' }}><path d="M9 6l6 6-6 6" /></svg>
+            </button>
+          )}
+          <div className="sn-body">
           {g.items.map((it) => {
             const active = inside(it);
             const isOpen = it.subs.length > 0 && (open[it.href] ?? active);
@@ -56,8 +69,10 @@ export function SideNav({ groups, home }: { groups: SideGroup[]; home: string })
               </div>
             );
           })}
+          </div>
         </div>
-      ))}
+        );
+      })}
     </>
   );
 }

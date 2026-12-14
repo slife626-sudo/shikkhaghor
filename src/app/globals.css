@@ -25,6 +25,10 @@ textarea { min-height: 100px; }
 .ng { font-size: 13px; color: #8796d6; padding: 12px 10px 4px; }
 .side a { color: #dfe5ff; text-decoration: none; padding: 9px 10px; border-radius: 8px; min-height: 40px; display: flex; align-items: center; }
 .side a:hover { background: #ffffff14; }
+.side .sn-g, .side .sn-body { display: flex; flex-direction: column; gap: 2px; }
+.side .sn-gh { display: flex; align-items: center; justify-content: space-between; width: 100%; border: 0; background: none; font: inherit; font-size: 14px; color: #a9b6ee; cursor: pointer; border-radius: 8px; min-height: 36px; padding-right: 12px; text-align: start; }
+.side .sn-gh:hover { color: #dfe5ff; background: #ffffff0d; }
+@media (min-width: 861px) { .side .sn-g.closed .sn-body { display: none; } }
 .side .sn-item { display: flex; flex-direction: column; gap: 2px; }
 .side .sn-row { display: flex; align-items: center; gap: 2px; }
 .side .sn-row > a { flex: 1; }
@@ -43,7 +47,7 @@ textarea { min-height: 100px; }
   .side { position: static; height: auto; flex-direction: row; overflow-x: auto; padding: 10px 12px; align-items: center; }
   .ng { display: none; } .brand span { display: none; } .brand { padding: 0 10px 0 4px; flex: none; }
   .side a { flex: none; white-space: nowrap; } .side form { margin: 0; flex: none; }
-  .side .sn-item, .side .sn-row, .side .sn-subs { display: contents; } .side .sn-tg { width: 30px; }
+  .side .sn-g, .side .sn-body, .side .sn-item, .side .sn-row, .side .sn-subs { display: contents; } .side .sn-tg { width: 30px; }
 }
 
 /* উপাদান */
