@@ -47,7 +47,9 @@ export default async function StudentsPage({ params, searchParams }: {
   const status = sp.st && STATUS[sp.st] ? sp.st : 'active';
   const gender = sp.g === 'male' || sp.g === 'female' ? sp.g : '';
   const view = sp.view === 'grid' ? 'grid' : 'list';
-  const chosen = new Set<Col>((sp.go ? [sp.col ?? []].flat() : COLS.filter((x) => x[2]).map((x) => x[0])) as Col[]);
+  // বন্ধ মডিউলের কলাম বাছাইয়েও আসে না
+  const cols = COLS.filter(([k]) => k !== 'lillah' || cfg.modules.lillah);
+  const chosen = new Set<Col>(((sp.go ? [sp.col ?? []].flat() : cols.filter((x) => x[2]).map((x) => x[0])) as Col[]).filter((k) => cols.some((x) => x[0] === k)));
   const on = (k: Col) => chosen.has(k);
 
   // খোঁজ: নাম, আইডি, রোল বা অভিভাবকের ফোন
@@ -103,8 +105,8 @@ export default async function StudentsPage({ params, searchParams }: {
         <form className="card noprint" action={here}>
           <input type="hidden" name="go" value="1" />
           {payMode && <input type="hidden" name="pay" value="1" />}
-          <div className="fg">
-            <label style={{ gridColumn: 'span 2' }}>খুঁজুন<input name="q" defaultValue={q} placeholder="নাম, রোল, আইডি বা অভিভাবকের ফোন" autoFocus={payMode} /></label>
+          <div className="fg st-filter">
+            <label>খুঁজুন<input name="q" defaultValue={q} placeholder="নাম, রোল, আইডি বা অভিভাবকের ফোন" autoFocus={payMode} /></label>
             <label>{P}<select name="c" defaultValue={c?.id ?? ''}>
               <option value="">সব {P}</option>
               {cls.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
@@ -126,7 +128,7 @@ export default async function StudentsPage({ params, searchParams }: {
           <details style={{ marginTop: 10 }} open={Boolean(sp.go && sp.col)}>
             <summary className="sm" style={{ cursor: 'pointer', color: 'var(--acc)' }}>তালিকায় কী কী দেখাবে (কলাম)</summary>
             <div className="row" style={{ flexWrap: 'wrap', gap: '4px 16px', marginTop: 8 }}>
-              {COLS.map(([k, label]) => <label key={k} className="sm"><input type="checkbox" name="col" value={k} defaultChecked={on(k)} /> {label}</label>)}
+              {cols.map(([k, label]) => <label key={k} className="sm"><input type="checkbox" name="col" value={k} defaultChecked={on(k)} /> {label}</label>)}
             </div>
           </details>
           <div className="row" style={{ marginTop: 12 }}>

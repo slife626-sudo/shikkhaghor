@@ -11,6 +11,7 @@ import { daysInMonth, pct } from '@/lib/finance-engine';
 import { bn, bnDate, MONTHS, taka, todayBD } from '@/lib/format';
 import { instBase } from '@/lib/paths';
 import { requireMember } from '@/lib/tenant';
+import { getConfig } from '@/lib/config';
 
 export const metadata = { title: 'সামগ্রিক সারাংশ রিপোর্ট' };
 
@@ -103,13 +104,18 @@ export default async function Summary({ params, searchParams }: {
       return { name, m, billed: get(bm, m), fee, inc, don, exp, net: fee + inc + don - exp };
     });
   })();
+  // বন্ধ মডিউলের ঘর দেখায় না — তবে সেই সময়ে আসল টাকা থাকলে দেখায় (নইলে মোটের সাথে মিলত না)
+  const mods = getConfig(inst.site, inst.type).modules;
+  const showLillah = mods.lillah || sum('lillah') > 0;
+  const showHostel = mods.hostel || hostel.n > 0;
+  const showDon = mods.lillah || t.donations > 0;
   const here = `${instBase(slug)}/admin/reports`;
   const y = +today.slice(0, 4);
 
   return (
     <>
       <PageHead title="সামগ্রিক সারাংশ রিপোর্ট" sub={P.label}>
-        <Link className="btn" href={`${instBase(slug)}/admin/finance/reports?from=${from}&to=${to}`}>বিস্তারিত আর্থিক রিপোর্ট</Link>
+        {mods.financeCenter && <Link className="btn" href={`${instBase(slug)}/admin/finance/reports?from=${from}&to=${to}`}>বিস্তারিত আর্থিক রিপোর্ট</Link>}
         <PrintButton fileName={`summary-${from}-${to}`} />
       </PageHead>
       <main className="page">
@@ -148,8 +154,8 @@ export default async function Summary({ params, searchParams }: {
           <div className="rp-kv">
             <div><span>মোট অধ্যয়নরত</span><b>{bn(sum('total'))} জন</b></div>
             <div><span>ছাত্র / ছাত্রী</span><b>{bn(sum('male'))} / {bn(sum('female'))}</b></div>
-            <div><span>লিল্লাহ বোর্ডিং</span><b>{bn(sum('lillah'))} জন</b></div>
-            <div><span>আবাসিক (হোস্টেল)</span><b>{bn(hostel.n)} জন</b></div>
+            {showLillah && <div><span>লিল্লাহ বোর্ডিং</span><b>{bn(sum('lillah'))} জন</b></div>}
+            {showHostel && <div><span>আবাসিক (হোস্টেল)</span><b>{bn(hostel.n)} জন</b></div>}
             <div><span>এই সময়ে নতুন ভর্তি</span><b>{bn(newAdm.n)} জন</b></div>
           </div>
 
@@ -215,19 +221,19 @@ export default async function Summary({ params, searchParams }: {
             <h2 className="rp-sec rp-break">৪. মাসভিত্তিক — {bn(P.kind === 'year' ? P.y : '')}</h2>
             <div className="scroll">
               <table className="rp-tbl">
-                <thead><tr><th>মাস</th><th className="r">ধার্য ফি</th><th className="r">ফি আদায়</th><th className="r">অন্যান্য আয়</th><th className="r">দান</th><th className="r">ব্যয়</th><th className="r">উদ্বৃত্ত / ঘাটতি</th></tr></thead>
+                <thead><tr><th>মাস</th><th className="r">ধার্য ফি</th><th className="r">ফি আদায়</th><th className="r">অন্যান্য আয়</th>{showDon && <th className="r">দান</th>}<th className="r">ব্যয়</th><th className="r">উদ্বৃত্ত / ঘাটতি</th></tr></thead>
                 <tbody>
                   {mon.map((r) => (
                     <tr key={r.m}>
                       <td><Link href={`${here}?p=month&m=${P.kind === 'year' ? P.y : ''}-${String(r.m).padStart(2, '0')}`}>{r.name}</Link></td>
-                      <td className="r">{taka(r.billed)}</td><td className="r">{taka(r.fee)}</td><td className="r">{taka(r.inc)}</td><td className="r">{taka(r.don)}</td>
+                      <td className="r">{taka(r.billed)}</td><td className="r">{taka(r.fee)}</td><td className="r">{taka(r.inc)}</td>{showDon && <td className="r">{taka(r.don)}</td>}
                       <td className="r">{taka(r.exp)}</td><td className={'r ' + (r.net < 0 ? 'bad' : '')}>{r.net < 0 ? '−' : ''}{taka(Math.abs(r.net))}</td>
                     </tr>
                   ))}
                 </tbody>
                 <tfoot><tr>
                   <td>মোট</td>
-                  {(['billed', 'fee', 'inc', 'don', 'exp'] as const).map((k) => <td key={k} className="r">{taka(mon.reduce((a, r) => a + r[k], 0))}</td>)}
+                  {(['billed', 'fee', 'inc', 'don', 'exp'] as const).filter((k) => k !== 'don' || showDon).map((k) => <td key={k} className="r">{taka(mon.reduce((a, r) => a + r[k], 0))}</td>)}
                   <td className="r">{mon.reduce((a, r) => a + r.net, 0) < 0 ? '−' : ''}{taka(Math.abs(mon.reduce((a, r) => a + r.net, 0)))}</td>
                 </tr></tfoot>
               </table>

@@ -42,3 +42,7 @@
 .rp-name { color: inherit; text-decoration: none; } .rp-name:hover b { color: var(--acc); text-decoration: underline; }
 .rp-card .rp-name b { display: block; }
 @media (max-width: 600px) { .rp-tbl.stack .rp-ph { width: 44px; height: 52px; } }
+/* শিক্ষার্থী তালিকার খোঁজ: বড় পর্দায় এক সারিতে (খোঁজ চওড়া, বাকি ৫টা সমান), ছোট পর্দায় ভেঙে যায় */
+.fg.st-filter { grid-template-columns: minmax(200px, 2fr) repeat(5, minmax(110px, 1fr)); }
+@media (max-width: 1100px) { .fg.st-filter { grid-template-columns: repeat(3, minmax(0, 1fr)); } .fg.st-filter > label:first-child { grid-column: 1 / -1; } }
+@media (max-width: 600px) { .fg.st-filter { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
