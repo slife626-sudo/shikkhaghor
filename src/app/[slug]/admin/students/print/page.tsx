@@ -1,12 +1,12 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, ilike, inArray, or } from 'drizzle-orm';
 import Link from 'next/link';
 import { db } from '@/db';
-import { classes, sections, students } from '@/db/schema';
+import { classes, guardians, sections, students } from '@/db/schema';
 import { PageHead } from '@/components/PageHead';
 import { PrintButton } from '@/components/PrintButton';
 import '@/components/report-print.css';
 import { activeClasses, getConfig } from '@/lib/config';
-import { bn, bnDate, todayBD } from '@/lib/format';
+import { bn, bnDate, normalizePhone, todayBD } from '@/lib/format';
 import { instBase } from '@/lib/paths';
 import { requireMember, getCurrentYear } from '@/lib/tenant';
 
@@ -23,7 +23,7 @@ const STATUS: Record<string, string> = { active: 'অধ্যয়নরত', 
 
 export default async function StudentPrint({ params, searchParams }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ c?: string; s?: string; st?: string; view?: string; col?: string | string[]; go?: string; g?: string }>;
+  searchParams: Promise<{ q?: string; c?: string; s?: string; st?: string; view?: string; col?: string | string[]; go?: string; g?: string }>;
 }) {
   const { slug } = await params;
   const sp = await searchParams;
@@ -43,6 +43,13 @@ export default async function StudentPrint({ params, searchParams }: {
   const chosen = new Set<Col>((sp.go ? [sp.col ?? []].flat() : COLS.filter((x) => x[2]).map((x) => x[0])) as Col[]);
   const on = (k: Col) => chosen.has(k);
 
+  // শিক্ষার্থী তালিকার খোঁজ (নাম, আইডি, রোল, অভিভাবকের ফোন) — একই নিয়মে
+  const q = (sp.q ?? '').trim();
+  const rollQ = /^[0-9০-৯]{1,5}$/.test(q) ? Number(q.replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d)))) : null;
+  const phone = normalizePhone(q);
+  const phoneIds = q && phone.length >= 5
+    ? (await db.select({ id: guardians.id }).from(guardians).where(and(eq(guardians.institutionId, inst.id), ilike(guardians.phone, `%${phone}%`)))).map((g) => g.id)
+    : [];
   const order = new Map(allCls.map((x) => [x.id, x.sortOrder]));
   const list = (await db.query.students.findMany({
     where: and(
@@ -51,11 +58,12 @@ export default async function StudentPrint({ params, searchParams }: {
       c ? eq(students.classId, c.id) : undefined,
       sec ? eq(students.sectionId, sec.id) : undefined,
       gender ? eq(students.gender, gender) : undefined,
+      q ? or(ilike(students.name, `%${q}%`), eq(students.code, q), rollQ !== null ? eq(students.roll, rollQ) : undefined, phoneIds.length ? inArray(students.guardianId, phoneIds) : undefined) : undefined,
     ),
     with: { class: true, section: true, guardian: true, photo: true },
   })).sort((a, b) => (order.get(a.classId) ?? 0) - (order.get(b.classId) ?? 0) || a.section.name.localeCompare(b.section.name) || a.roll - b.roll);
 
-  const title = [c ? c.name : 'সব শ্রেণি', sec ? `শাখা ${sec.name}` : '', gender === 'male' ? 'ছাত্র' : gender === 'female' ? 'ছাত্রী' : '', STATUS[status]].filter(Boolean).join(' · ');
+  const title = [q ? `খোঁজ: ${q}` : '', c ? c.name : 'সব শ্রেণি', sec ? `শাখা ${sec.name}` : '', gender === 'male' ? 'ছাত্র' : gender === 'female' ? 'ছাত্রী' : '', STATUS[status]].filter(Boolean).join(' · ');
   const here = `${instBase(slug)}/admin/students/print`;
   const Photo = ({ url, name }: { url?: string | null; name: string }) =>
     url ? <img className="rp-ph" src={url} alt={name} /> : <span className="rp-ph none">ছবি নেই</span>;
@@ -63,12 +71,14 @@ export default async function StudentPrint({ params, searchParams }: {
   return (
     <>
       <PageHead title="শিক্ষার্থী তালিকা" sub={`${title} · ${bn(list.length)} জন`}>
-        <Link className="btn" href={`${instBase(slug)}/admin/students`}>← শিক্ষার্থী</Link>
+        <Link className="btn" href={`${instBase(slug)}/admin/students?${new URLSearchParams({ ...(q ? { q } : {}), ...(c ? { c: c.id } : {}), ...(status !== 'all' ? { st: status } : {}) })}`}>← শিক্ষার্থী তালিকা</Link>
         <PrintButton fileName={`students-${todayBD()}`} />
       </PageHead>
       <main className="page">
         <form className="card noprint" action={here}>
           <input type="hidden" name="go" value="1" />
+          <h2 style={{ marginTop: 0 }}>প্রিন্টের অপশন</h2>
+          <div className="fg" style={{ marginBottom: 8 }}><label>খোঁজ (নাম, রোল, আইডি বা ফোন)<input name="q" defaultValue={q} placeholder="ফাঁকা = সবাই" /></label></div>
           <div className="fg">
             <label>শ্রেণি<select name="c" defaultValue={c?.id ?? ''}>
               <option value="">সব শ্রেণি</option>

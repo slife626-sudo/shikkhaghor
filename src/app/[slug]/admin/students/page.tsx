@@ -51,7 +51,7 @@ export default async function StudentsPage({ params, searchParams }: {
 
   return (
     <>
-      <PageHead title="শিক্ষার্থী"><Link className="btn" href={`${instBase(slug)}/admin/students/print`}>তালিকা প্রিন্ট</Link>{role !== 'teacher' && <Link className="btn" href={`${instBase(slug)}/admin/students/id-cards`}>আইডি কার্ড</Link>}{role === 'admin' && <Link className="btn p" href={`${instBase(slug)}/admin/students/new`}>নতুন ভর্তি</Link>}</PageHead>
+      <PageHead title="শিক্ষার্থী"><Link className="btn" href={`${instBase(slug)}/admin/students/print?${new URLSearchParams({ ...(q ? { q } : {}), ...(c ? { c } : {}), st: status })}`}>এই তালিকা প্রিন্ট / ছবিসহ</Link>{role !== 'teacher' && <Link className="btn" href={`${instBase(slug)}/admin/students/id-cards`}>আইডি কার্ড</Link>}{role === 'admin' && <Link className="btn p" href={`${instBase(slug)}/admin/students/new`}>নতুন ভর্তি</Link>}</PageHead>
       <main className="page">
         {deleted && <p className="alert ok">শিক্ষার্থী মুছে ফেলা হয়েছে।</p>}
         {payMode && <p className="alert">ফি আদায়: শিক্ষার্থী খুঁজে নামে চাপুন — সরাসরি ফি আদায়ের অংশ খুলবে।{q && !rows.length ? ' কাউকে পাওয়া যায়নি।' : ''}</p>}
