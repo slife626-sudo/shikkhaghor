@@ -109,7 +109,7 @@ export default async function YearEnd({ params, searchParams }: {
                   <option value="old">আগের রোলের ক্রমে</option>
                 </select></label>
               </div>
-              <label className="sm" style={{ display: 'block', marginTop: 12 }}>
+              <label className="sm" style={{ marginTop: 12 }}>
                 <input type="checkbox" name="sessionFee" /> নতুন শ্রেণি অনুযায়ী <b>ভর্তি / সেশন ফি</b>র ইনভয়েস সবার জন্য একসাথে বসাও (শ্রেণির "ভর্তি ফি" যত, একাডেমিক সেটআপে যা লেখা)
               </label>
               <p className="sm mute">"মেধাক্রম অনুযায়ী" বাছাই করলে নিচের তালিকার "মেধাক্রম" ঘরের সংখ্যা ধরে রোল বসে। ফলাফল বাছাই করলে সংখ্যাগুলো ফল থেকে আগেই বসে থাকে; খাতায় ফল হলে হাতে ১, ২, ৩… লিখুন (বাংলা বা ইংরেজি অঙ্ক)। ঘর ফাঁকা থাকলে সে উন্নীতদের শেষে, একই সংখ্যা হলে আগের রোলের ক্রমে।</p>

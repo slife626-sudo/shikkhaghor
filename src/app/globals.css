@@ -141,3 +141,19 @@ h2.big { font-size: 24px; margin: 0 0 10px; }
   .clist { position: static; max-height: none; } .clist nav { max-height: 300px; }
   .editrow, .assign { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* চেকবক্স ও রেডিও: সাধারণ ইনপুটের মতো পুরো চওড়া/৪৪px উঁচু নয় — লেখার পাশে ছোট বাক্স।
+   কম গুরুত্বে (:where) লেখা, যাতে নিজস্ব ডিজাইনের সুইচ (.rs-switch, .cf-chk, .ad-check) যেমন আছে তেমন থাকে। */
+input:where([type=checkbox], [type=radio]) {
+  width: 18px; height: 18px; min-height: 0; padding: 0; margin: 0 8px 0 0; flex: none;
+  vertical-align: -3px; accent-color: var(--acc); cursor: pointer;
+}
+.tbl input:where([type=checkbox], [type=radio]), .clist input:where([type=checkbox], [type=radio]) { min-height: 0; padding: 0; }
+label:where(:has(> input[type=checkbox]), :has(> input[type=radio])) { display: block; cursor: pointer; color: var(--ink); line-height: 1.6; }
+label:where([style*="flex"]) > input:where([type=checkbox], [type=radio]) { margin: 0; }
+/* ফর্মের ঘরের সারিতে থাকলে পাশের ঘরগুলোর সাথে নিচে মিলিয়ে */
+.fg label:where(:has(> input[type=checkbox]), :has(> input[type=radio])):not(.rs-switch, .cf-chk, .ad-check) {
+  align-self: end; display: flex; align-items: center; min-height: 44px; color: var(--ink);
+}
+.row > label:where(:has(> input[type=checkbox])):not(.rs-switch, .cf-chk, .ad-check) { display: inline-flex; align-items: center; }
+:is(.rs-switch, .cf-chk, .ad-check) > input:where([type=checkbox], [type=radio]) { margin-right: 0; }
