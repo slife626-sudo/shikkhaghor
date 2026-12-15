@@ -85,7 +85,7 @@ export default async function YearEnd({ params, searchParams }: {
         {!cur ? <p className="alert bad">চলতি শিক্ষাবর্ষ সেট করা নেই।</p> : !stu.length ? <p className="empty">এই শিক্ষাবর্ষে কোনো সক্রিয় শিক্ষার্থী নেই।</p> : <>
           <div className="card">
             <h2>১. ফলাফলের ভিত্তি (ঐচ্ছিক)</h2>
-            <p className="sm mute">বাছাই করলে উত্তীর্ণরা "উন্নীত" আর অনুত্তীর্ণরা "একই শ্রেণিতে" হিসেবে আগে থেকে বসে যাবে, আর চাইলে নতুন রোল মেধাক্রমে হবে। পরে প্রত্যেকেরটা হাতে বদলানো যায়।</p>
+            <p className="sm mute">বাছাই করলে উত্তীর্ণরা "উন্নীত" আর অনুত্তীর্ণরা "একই শ্রেণিতে" হিসেবে, আর শ্রেণির মেধাক্রম আগে থেকে বসে যাবে। পরে প্রত্যেকেরটা হাতে বদলানো যায়। ফল খাতায় হলে এটা বাদ দিয়ে নিচের তালিকায় মেধাক্রম হাতে লিখুন।</p>
             <form className="row" action={here}>
               <label className="lb">ফলাফল<select name="src" defaultValue={src}>
                 <option value="">কোনো ফল নয় — সবাই উন্নীত হিসেবে আসবে</option>
@@ -105,13 +105,14 @@ export default async function YearEnd({ params, searchParams }: {
                 <label>শুরু *<input name="start" type="date" required defaultValue={start} /></label>
                 <label>শেষ *<input name="end" type="date" required defaultValue={start ? addYear(start) : ''} /></label>
                 <label>নতুন রোল<select name="rollMode" defaultValue={src ? 'merit' : 'old'}>
-                  <option value="merit" disabled={!src}>মেধাক্রম অনুযায়ী{src ? '' : ' (আগে ফলাফল বাছাই করুন)'}</option>
+                  <option value="merit">মেধাক্রম অনুযায়ী (নিচের "মেধাক্রম" ঘর)</option>
                   <option value="old">আগের রোলের ক্রমে</option>
                 </select></label>
               </div>
               <label className="sm" style={{ display: 'block', marginTop: 12 }}>
                 <input type="checkbox" name="sessionFee" /> নতুন শ্রেণি অনুযায়ী <b>ভর্তি / সেশন ফি</b>র ইনভয়েস সবার জন্য একসাথে বসাও (শ্রেণির "ভর্তি ফি" যত, একাডেমিক সেটআপে যা লেখা)
               </label>
+              <p className="sm mute">"মেধাক্রম অনুযায়ী" বাছাই করলে নিচের তালিকার "মেধাক্রম" ঘরের সংখ্যা ধরে রোল বসে। ফলাফল বাছাই করলে সংখ্যাগুলো ফল থেকে আগেই বসে থাকে; খাতায় ফল হলে হাতে ১, ২, ৩… লিখুন (বাংলা বা ইংরেজি অঙ্ক)। ঘর ফাঁকা থাকলে সে উন্নীতদের শেষে, একই সংখ্যা হলে আগের রোলের ক্রমে।</p>
               <p className="sm mute">প্রতিটি নতুন শাখায় রোল ১ থেকে: আগে উন্নীতরা, তারপর যারা একই শ্রেণিতে থেকে গেল। শাখা একই নামের হয় (ক → ক); নতুন শ্রেণিতে সেই নামের শাখা না থাকলে প্রথম শাখায়।</p>
             </div>
 
@@ -132,7 +133,7 @@ export default async function YearEnd({ params, searchParams }: {
                       </select>
                     </label>
                     <div className="scroll"><table className="tbl">
-                      <thead><tr><th>শাখা</th><th>রোল</th><th>নাম</th><th>ফল</th><th>মেধা</th><th>সিদ্ধান্ত</th></tr></thead>
+                      <thead><tr><th>শাখা</th><th>রোল</th><th>নাম</th><th>ফল</th><th>মেধাক্রম</th><th>সিদ্ধান্ত</th></tr></thead>
                       <tbody>
                         {list.map((s) => {
                           const g = sug.get(s.id);
@@ -140,7 +141,7 @@ export default async function YearEnd({ params, searchParams }: {
                             <tr key={s.id}>
                               <td>{secName.get(s.sectionId) ?? ''}</td><td>{bn(s.roll)}</td><td>{s.name}</td>
                               <td className={g?.p === 'detained' ? 'bad' : ''}>{g ? PROMOTION_LABEL[g.p as keyof typeof PROMOTION_LABEL] : '—'}</td>
-                              <td>{g?.merit ? bn(g.merit) : '—'}</td>
+                              <td><input name={`m_${s.id}`} defaultValue={g?.merit ? String(g.merit) : ''} inputMode="numeric" placeholder="—" aria-label={`${s.name}-এর মেধাক্রম`} style={{ width: 70 }} /></td>
                               <td><select name={`a_${s.id}`} defaultValue={defaultAction(s.id)}>
                                 {(Object.keys(ACTION_LABEL) as PAction[]).map((a) => <option key={a} value={a}>{ACTION_LABEL[a]}</option>)}
                               </select></td>

@@ -28,6 +28,17 @@ export async function closeYear(slug: string, fd: FormData) {
       const t = String(fd.get(`t_${c.id}`) ?? '');
       if (t === GRADUATE || ids.has(t)) targets.set(c.id, t);
     }
+    // মেধাক্রম: ফাঁকা = নেই; ১–৯৯৯৯ পূর্ণসংখ্যা
+    const merit = new Map<string, number | null>();
+    for (const s of stu) {
+      const raw = fd.get(`m_${s.id}`);
+      if (raw == null) continue;
+      const v = String(raw).trim().replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d)));
+      if (!v) { merit.set(s.id, null); continue; }
+      const n = Number(v);
+      if (!Number.isInteger(n) || n < 1 || n > 9999) throw new UserError(`${s.name}: মেধাক্রম ১ থেকে ৯৯৯৯-এর মধ্যে পূর্ণসংখ্যা দিন`);
+      merit.set(s.id, n);
+    }
     const actions = new Map<string, PAction>();
     for (const s of stu) {
       const a = String(fd.get(`a_${s.id}`) ?? '') as PAction;
@@ -39,7 +50,7 @@ export async function closeYear(slug: string, fd: FormData) {
     const r = await runClosing({
       institutionId: p.inst.id, userId: p.session.uid,
       yearName: String(fd.get('yearName') ?? ''), start: String(fd.get('start') ?? ''), end: String(fd.get('end') ?? ''),
-      actions, targets, rollMode: fd.get('rollMode') === 'merit' && source ? 'merit' : 'old', source, sessionFee: fd.get('sessionFee') === 'on',
+      actions, targets, rollMode: fd.get('rollMode') === 'merit' ? 'merit' : 'old', source, merit, sessionFee: fd.get('sessionFee') === 'on',
     });
     url = `${page(slug)}?ok=done&n=${encodeURIComponent(r.name)}`;
   } catch (e) {

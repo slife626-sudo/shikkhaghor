@@ -101,6 +101,8 @@ export type RunInput = {
   institutionId: string; userId: string;
   yearName: string; start: string; end: string;
   actions: Map<string, PAction>; targets: Map<string, string>; rollMode: 'merit' | 'old'; source: string; sessionFee: boolean;
+  /** ফর্মের "মেধাক্রম" ঘর (ফল থেকে আগে বসানো বা হাতে লেখা); ফর্মে যার ঘর ছিল না তার জন্য ফল থেকে */
+  merit: Map<string, number | null>;
 };
 
 /**
@@ -119,8 +121,11 @@ export async function runClosing(o: RunInput) {
 
   const [cls, stu] = await Promise.all([classesWithSections(o.institutionId), yearStudents(o.institutionId, cur.id)]);
   if (!stu.length) throw new UserError('এই শিক্ষাবর্ষে কোনো সক্রিয় শিক্ষার্থী নেই');
-  const sug = o.rollMode === 'merit' ? await suggestions(o.institutionId, cur.id, o.source, stu) : new Map<string, Suggest>();
-  const ps: PStudent[] = stu.map((s) => ({ id: s.id, classId: s.classId, sectionId: s.sectionId, roll: s.roll, merit: sug.get(s.id)?.merit ?? null }));
+  const sug = o.rollMode === 'merit' && o.source ? await suggestions(o.institutionId, cur.id, o.source, stu) : new Map<string, Suggest>();
+  const ps: PStudent[] = stu.map((s) => ({
+    id: s.id, classId: s.classId, sectionId: s.sectionId, roll: s.roll,
+    merit: o.merit.has(s.id) ? o.merit.get(s.id)! : sug.get(s.id)?.merit ?? null,
+  }));
   const p = plan(cls, ps, o.actions, o.targets, o.rollMode);
   if (p.errors.length) throw new UserError(p.errors.join(' · '));
 

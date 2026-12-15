@@ -52,6 +52,11 @@ for (const p of [old, merit]) {
 const bad = plan([...cls, C('z', 'নতুন', 5, [])], [S('q', 'c4', 'ক', 1)], new Map(), new Map([['c4', 'z']]), 'old');
 assert.equal(bad.errors.length, 1);
 
+// হাতে লেখা মেধাক্রম: একই সংখ্যা → আগের রোলের ক্রম; ফাঁকা → শেষে
+const man = [S('m1', 'c1', 'ক', 1, 2), S('m2', 'c1', 'ক', 2, 1), S('m3', 'c1', 'ক', 3, 1), S('m4', 'c1', 'ক', 4, null)];
+const mp = plan(cls, man, new Map(), targets, 'merit');
+assert.deepEqual(['m2', 'm3', 'm1', 'm4'].map((id) => mp.moves.find((m) => m.id === id)!.roll), [1, 2, 3, 4]);
+
 assert.equal(nextYearName('২০২৬'), '২০২৭');
 assert.equal(nextYearName('2026'), '2027');
 assert.equal(nextYearName('2026-27'), '2027-28');
