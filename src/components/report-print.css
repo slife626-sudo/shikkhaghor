@@ -39,3 +39,6 @@
   .card { border: 0 !important; box-shadow: none !important; padding: 0 !important; }
   .rp-break { break-before: page; }
 }
+.rp-name { color: inherit; text-decoration: none; } .rp-name:hover b { color: var(--acc); text-decoration: underline; }
+.rp-card .rp-name b { display: block; }
+@media (max-width: 600px) { .rp-tbl.stack .rp-ph { width: 44px; height: 52px; } }
