@@ -34,7 +34,7 @@
 .idc-rows td { padding: .15mm 0; border: 0; vertical-align: top; background: none; }
 .idc-rows td:first-child { width: 15mm; font-weight: 700; white-space: nowrap; }
 .idc-rows td:nth-child(2) { width: 2mm; font-weight: 700; }
-.idc-rows td:last-child { font-weight: 600; overflow-wrap: anywhere; }
+.idc-rows td:last-child { font-weight: 700; overflow-wrap: anywhere; font-variant-numeric: lining-nums; }
 .idc.en .idc-rows td:first-child { width: 17mm; }
 /* স্বাক্ষর */
 .idc-sign { position: absolute; right: 3.2mm; bottom: 7.4mm; width: 20mm; text-align: center; z-index: 2; }
