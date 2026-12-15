@@ -8,9 +8,13 @@ export type NavRole = 'admin' | 'teacher' | 'accountant';
 export type NavGroup = { group: string; tone: 'g' | 'b' | 'y' | 'p'; items: [string, string, NavRole[]][] };
 
 export const ADMIN_NAV: NavGroup[] = [
-  { group: 'ওভারভিউ', tone: 'g', items: [['', 'ড্যাশবোর্ড', ['admin', 'teacher', 'accountant']]] },
+  { group: 'ওভারভিউ', tone: 'g', items: [
+    ['', 'ড্যাশবোর্ড', ['admin', 'teacher', 'accountant']],
+    ['/reports', 'সামগ্রিক রিপোর্ট', ['admin', 'accountant']],
+  ] },
   { group: 'একাডেমিক্স', tone: 'g', items: [
     ['/students', 'শিক্ষার্থী', ['admin', 'teacher', 'accountant']],
+    ['/students/print', '— তালিকা ও প্রিন্ট (ছবিসহ)', ['admin', 'teacher', 'accountant']],
     ['/students/start', '— সিস্টেম শুরুর প্রস্তুতি', ['admin']],
     ['/attendance', 'হাজিরা', ['admin', 'teacher']],
     ['/exams', 'পরীক্ষা ও ফলাফল', ['admin', 'teacher']],
