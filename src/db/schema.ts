@@ -60,6 +60,8 @@ export type SiteSettings = {
   headPhotoUrl?: string;
   /** Google Maps-এর embed লিংক */
   mapEmbed?: string;
+  /** আইডি কার্ড (অ্যাডমিন → শিক্ষার্থী → আইডি কার্ড) — স্বাক্ষর, পদবি, মেয়াদ, ভাষা */
+  idCard?: { signFileId?: string; signUrl?: string; signTitle?: string; validTill?: string; lang?: 'bn' | 'en'; blood?: boolean };
   facebook?: string;
   youtube?: string;
   admissionSession?: string;
