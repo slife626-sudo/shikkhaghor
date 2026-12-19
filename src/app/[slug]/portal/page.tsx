@@ -135,6 +135,16 @@ export default async function Portal({ params, searchParams }: {
         <div><h2 style={{ margin: 0 }}>{s.name}</h2><span className="mute">{s.class.name} · শাখা {s.section.name} · রোল {bn(s.roll)} · আইডি {bn(s.code)}</span></div>
       </div>
 
+      {/* দ্রুত যান — সবচেয়ে দরকারি কাজগুলো এক চোখে */}
+      <nav className="pq" aria-label="দ্রুত যান">
+        <a href="#fees"><b>{total ? taka(total) : '✓'}</b><span>{total ? 'ফি দিন' : 'বকেয়া নেই'}</span></a>
+        <a href="#results"><b>📊</b><span>ফলাফল</span></a>
+        <a href="#attendance"><b>🗓</b><span>হাজিরা</span></a>
+        {rt.length > 0 && <a href="#routine"><b>⏰</b><span>ক্লাস রুটিন</span></a>}
+        <a href="#receipts"><b>🧾</b><span>রসিদ</span></a>
+        {pathEnabled(pcfg, '/feedback') && <Link href={`${base}/feedback`} className="pq-fb"><b>💬</b><span>মতামত / অভিযোগ</span></Link>}
+      </nav>
+
       {rt.length > 0 && (
         <div className="card" id="routine">
           <h2>ক্লাস রুটিন</h2>

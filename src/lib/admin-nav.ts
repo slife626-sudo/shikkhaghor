@@ -14,6 +14,7 @@ export const ADMIN_NAV: NavGroup[] = [
   ] },
   { group: 'একাডেমিক্স', tone: 'g', items: [
     ['/students', 'শিক্ষার্থী', ['admin', 'teacher', 'accountant']],
+    ['/students/guardian-logins', '— অভিভাবকের লগইন', ['admin']],
     ['/students/start', '— সিস্টেম শুরুর প্রস্তুতি', ['admin']],
     ['/certificates', '— সনদপত্র', ['admin']],
     ['/attendance', 'হাজিরা', ['admin', 'teacher']],

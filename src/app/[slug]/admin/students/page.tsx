@@ -95,6 +95,7 @@ export default async function StudentsPage({ params, searchParams }: {
     <>
       <PageHead title="শিক্ষার্থী" sub={`${title} · ${bn(list.length)} জন`}>
         <PrintButton fileName={`students-${todayBD()}`} />
+        {role === 'admin' && <Link className="btn" href={`${here}/guardian-logins`}>অভিভাবকের লগইন</Link>}
         {role !== 'teacher' && <Link className="btn" href={`${here}/id-cards`}>আইডি কার্ড</Link>}
         {role === 'admin' && <Link className="btn p" href={`${here}/new`}>নতুন ভর্তি</Link>}
       </PageHead>

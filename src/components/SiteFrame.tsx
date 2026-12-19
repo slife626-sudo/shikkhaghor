@@ -31,7 +31,10 @@ export function SiteFrame({ inst, children, active }: { inst: Inst; children: Re
   const office = (s.officeHours || '').split(/\r?\n/)[0];
   const fb = httpsUrl(s.facebook ?? ''), yt = httpsUrl(s.youtube ?? '');
   const links = officialLinks(inst.type);
-  const mobile = getConfig(inst.site, inst.type).mobile.siteTabs;
+  const scfg = getConfig(inst.site, inst.type);
+  const mobile = scfg.mobile.siteTabs;
+  // যোগাযোগ পাতার "আমাদের লিখুন" ফর্ম চালু থাকলে
+  const msg = scfg.modules.feedback && scfg.feedback.publicForm;
   const showRes = s.showResults !== false, admOpen = s.admissionOpen !== false;
   // মোবাইলের নিচের মেনু: হোম · নোটিশ · ফলাফল · ভর্তি (বন্ধ থাকলে যোগাযোগ) · আরও
   const tabs = [
@@ -51,7 +54,8 @@ export function SiteFrame({ inst, children, active }: { inst: Inst; children: Re
     { title: 'শিক্ষার্থী ও অভিভাবক', items: [
       ...(showRes ? [it(`${b}/results`, 'ফলাফল', 'g')] : []),
       it('/v', 'মার্কশিট যাচাই', 'b'),
-      it('/login', 'অভিভাবক পোর্টাল', 'p'),
+      it(`${b}/portal`, 'অভিভাবক পোর্টাল', 'p'),
+      ...(msg ? [it(`${b}/contact#message`, 'মতামত / অভিযোগ', 'b')] : []),
       it('/login', 'শিক্ষক লগইন', 'y'),
     ] },
     ...(links.length ? [{ title: 'দরকারি লিংক', items: links.slice(0, 4).map(([l, u]) => it(u, l, 'g', true)) }] : []),
@@ -85,6 +89,7 @@ export function SiteFrame({ inst, children, active }: { inst: Inst; children: Re
           <details className="ws-menu"><summary>☰ মেনু</summary></details>
           <nav className="ws-nav" aria-label="প্রধান মেনু">
             {nav.map(([k, label, href]) => <Link key={k} href={href} className={active === k ? 'on' : undefined} aria-current={active === k ? 'page' : undefined}>{label}</Link>)}
+            <Link href={`${b}/portal`} className="pt">অভিভাবক পোর্টাল</Link>
             {s.admissionOpen !== false && <Link href={`${b}/apply`} className="cta">ভর্তির আবেদন</Link>}
           </nav>
         </div>
@@ -110,7 +115,8 @@ export function SiteFrame({ inst, children, active }: { inst: Inst; children: Re
             <b>শিক্ষার্থী ও অভিভাবক</b>
             {s.showResults !== false && <Link href={`${b}/results`}>ফলাফল</Link>}
             <Link href="/v">মার্কশিট যাচাই</Link>
-            <Link href="/login">অভিভাবক পোর্টাল</Link>
+            <Link href={`${b}/portal`}>অভিভাবক পোর্টাল</Link>
+            {msg && <Link href={`${b}/contact#message`}>মতামত / অভিযোগ জানান</Link>}
             {s.admissionOpen !== false && <Link href={`${b}/apply`}>ভর্তির আবেদন</Link>}
           </div>
           {(links.length > 0 || fb || yt) && (

@@ -1,7 +1,7 @@
-import { and, asc, desc, eq, gte, lte, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, isNull, lte, sql } from 'drizzle-orm';
 import Link from 'next/link';
 import { db } from '@/db';
-import { admissionApplications, attendance, classes, exams, invoices, notices, paymentReports, payments, students } from '@/db/schema';
+import { admissionApplications, attendance, classes, exams, guardians, invoices, notices, paymentReports, payments, students } from '@/db/schema';
 import { MIcon } from '@/components/MobileTabBar';
 import { PageHead } from '@/components/PageHead';
 import { QuickBar } from '@/components/QuickBar';
@@ -68,6 +68,12 @@ export default async function Dashboard({ params, searchParams }: { params: Prom
     year ? db.query.exams.findFirst({ where: and(eq(exams.institutionId, id), eq(exams.yearId, year.id), eq(exams.published, false)), orderBy: desc(exams.createdAt) }) : Promise.resolve(undefined),
   ]);
   const prog = openExam ? await examProgress(id, openExam.id) : 0;
+  // পোর্টাল লগইন ছাড়া অভিভাবক (অধ্যয়নরত সন্তান আছে)
+  const [noLogin] = role === 'admin'
+    ? await db.select({ n: sql<number>`count(distinct ${guardians.id})`.mapWith(Number) }).from(guardians)
+      .innerJoin(students, and(eq(students.guardianId, guardians.id), eq(students.status, 'active')))
+      .where(and(eq(guardians.institutionId, id), isNull(guardians.userId)))
+    : [];
   // নতুন মতামত (টেবিল না থাকলে ০)
   const [fbNew] = role === 'admin' && pathEnabled(cfg, '/feedback')
     ? await orEmpty(db.select({ n: sql<number>`count(*)`.mapWith(Number) }).from(feedback).where(and(eq(feedback.institutionId, id), eq(feedback.status, 'new'))))
@@ -208,6 +214,7 @@ export default async function Dashboard({ params, searchParams }: { params: Prom
             <h2>আজকের কাজ</h2>
             <div className="list">
               {money && <div><span>অভিভাবকের মোবাইল পেমেন্ট যাচাই বাকি</span><Link className="btn s" href={`${base}/verify`}>{bn(pend.n)}টি দেখুন</Link></div>}
+              {noLogin && noLogin.n > 0 && <div><span>{bn(noLogin.n)} জন অভিভাবকের পোর্টাল লগইন চালু হয়নি</span><Link className="btn s" href={`${base}/students/guardian-logins`}>চালু করুন</Link></div>}
               {fbNew && fbNew.n > 0 && <div><span>অভিভাবকের নতুন মতামত ও অভিযোগ</span><Link className="btn s" href={`${base}/feedback`}>{bn(fbNew.n)}টি দেখুন</Link></div>}
               {role === 'admin' && <div><span>নতুন অনলাইন ভর্তি আবেদন</span><Link className="btn s" href={`${base}/admissions`}>{bn(apps.n)}টি দেখুন</Link></div>}
               {openExam && role !== 'accountant' && <div><span>{openExam.name} — নম্বর এন্ট্রি {bn(prog)}% সম্পন্ন</span><Link className="btn s" href={`${base}/exams`}>দেখুন</Link></div>}

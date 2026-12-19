@@ -170,3 +170,12 @@ label:where([style*="flex"]) > input:where([type=checkbox], [type=radio]) { marg
 @media print { .help-w { display: none !important; } }
 .top > div:first-child:has(.help-w) { display: flex; align-items: center; }
 @media (max-width: 640px) { .help-pop { position: fixed; left: 7vw; right: 7vw; width: auto; top: 64px; } }
+
+/* অভিভাবক পোর্টাল: দ্রুত যান */
+.pq { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 10px; margin: 0 0 14px; }
+.pq a { display: grid; gap: 4px; justify-items: center; text-align: center; padding: 14px 8px; background: var(--card, #fff); border: 1px solid var(--line); border-radius: 12px; color: inherit; text-decoration: none; font-weight: 600; }
+.pq a b { font-size: 20px; line-height: 1.2; }
+.pq a span { font-size: 14px; }
+.pq a:hover { border-color: var(--acc); }
+.pq .pq-fb { background: var(--acc); color: #fff; border-color: transparent; }
+@media print { .pq { display: none; } }
