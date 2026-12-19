@@ -12,6 +12,8 @@ import { bn, bnDate, MONTHS, taka, todayBD } from '@/lib/format';
 import { instBase } from '@/lib/paths';
 import { examProgress } from '@/lib/results';
 import { getCurrentYear, requireMember } from '@/lib/tenant';
+import { feedback } from '@/db/schema-extra';
+import { orEmpty } from '@/lib/db-ready';
 
 const WEEK = ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার'];
 const TONES = [['#e3efe9', '#0f5b45'], ['#fdf1d8', '#7a4f00'], ['#e6ecfb', '#2346b8'], ['#f3e8f7', '#7a2e8f']];
@@ -66,6 +68,10 @@ export default async function Dashboard({ params, searchParams }: { params: Prom
     year ? db.query.exams.findFirst({ where: and(eq(exams.institutionId, id), eq(exams.yearId, year.id), eq(exams.published, false)), orderBy: desc(exams.createdAt) }) : Promise.resolve(undefined),
   ]);
   const prog = openExam ? await examProgress(id, openExam.id) : 0;
+  // নতুন মতামত (টেবিল না থাকলে ০)
+  const [fbNew] = role === 'admin' && pathEnabled(cfg, '/feedback')
+    ? await orEmpty(db.select({ n: sql<number>`count(*)`.mapWith(Number) }).from(feedback).where(and(eq(feedback.institutionId, id), eq(feedback.status, 'new'))))
+    : [];
   const [todayPay, staff] = mob ? await Promise.all([
     money ? db.select({ sum: sql<number>`coalesce(sum(${payments.amount}),0)`.mapWith(Number), n: sql<number>`count(*)`.mapWith(Number) })
       .from(payments).where(and(eq(payments.institutionId, id), eq(payments.paidOn, today))).then((r) => r[0]) : Promise.resolve(null),
@@ -202,6 +208,7 @@ export default async function Dashboard({ params, searchParams }: { params: Prom
             <h2>আজকের কাজ</h2>
             <div className="list">
               {money && <div><span>অভিভাবকের মোবাইল পেমেন্ট যাচাই বাকি</span><Link className="btn s" href={`${base}/verify`}>{bn(pend.n)}টি দেখুন</Link></div>}
+              {fbNew && fbNew.n > 0 && <div><span>অভিভাবকের নতুন মতামত ও অভিযোগ</span><Link className="btn s" href={`${base}/feedback`}>{bn(fbNew.n)}টি দেখুন</Link></div>}
               {role === 'admin' && <div><span>নতুন অনলাইন ভর্তি আবেদন</span><Link className="btn s" href={`${base}/admissions`}>{bn(apps.n)}টি দেখুন</Link></div>}
               {openExam && role !== 'accountant' && <div><span>{openExam.name} — নম্বর এন্ট্রি {bn(prog)}% সম্পন্ন</span><Link className="btn s" href={`${base}/exams`}>দেখুন</Link></div>}
               {role !== 'accountant' && <div><span>আজকের হাজিরা</span><Link className="btn s" href={`${base}/attendance`}>হাজিরা খাতা</Link></div>}

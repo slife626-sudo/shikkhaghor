@@ -5,7 +5,8 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { db } from '@/db';
 import { invoices, paymentReports } from '@/db/schema';
-import { gatewayPayments } from '@/db/schema-extra';
+import { feedback, gatewayPayments } from '@/db/schema-extra';
+import { cleanCat, cleanMessage } from '@/lib/feedback';
 import { getConfig, pathEnabled } from '@/lib/config';
 import { normalizePhone } from '@/lib/format';
 import { gatewayCreds, initSession } from '@/lib/gateway';
@@ -70,5 +71,32 @@ export async function startOnlinePay(slug: string, studentId: string, fd: FormDa
   } catch (e) {
     url = `${back}&e=${encodeURIComponent(errorText(e))}#fees`;
   }
+  redirect(url);
+}
+
+/** অভিভাবকের মতামত ও অভিযোগ */
+export async function submitFeedback(slug: string, fd: FormData) {
+  const { inst, guardian, kids } = await requireGuardian(slug);
+  const back = `${instBase(slug)}/portal/feedback`;
+  let url = back;
+  try {
+    if (!pathEnabled(getConfig(inst.site, inst.type), '/feedback')) throw new UserError('এই সুবিধা এখন চালু নেই');
+    const m = cleanMessage(fd.get('message'));
+    if (!m.ok) throw new UserError(m.error);
+    const sid = String(fd.get('studentId') ?? '');
+    const kid = kids.find((k) => k.id === sid);
+    // একই অভিভাবক এক ঘণ্টায় ১০টার বেশি নয়
+    const [{ n }] = await db.select({ n: sql<number>`count(*)`.mapWith(Number) }).from(feedback)
+      .where(and(eq(feedback.guardianId, guardian.id), sql`${feedback.createdAt} > now() - interval '1 hour'`));
+    if (n >= 10) throw new UserError('অল্প সময়ে অনেকগুলো পাঠিয়েছেন — একটু পরে চেষ্টা করুন');
+    await db.insert(feedback).values({
+      institutionId: inst.id, guardianId: guardian.id, studentId: kid?.id ?? null, source: 'portal',
+      category: cleanCat(fd.get('category')), message: m.text, anonymous: fd.get('anonymous') === 'on',
+    });
+    url = `${back}?ok=1`;
+  } catch (e) {
+    url = `${back}?e=${encodeURIComponent(errorText(e))}`;
+  }
+  revalidatePath(back);
   redirect(url);
 }

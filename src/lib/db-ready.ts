@@ -27,6 +27,7 @@ export const CERT_TABLES = ['certificates'];
 export const ROUTINE_TABLES = ['class_routine'];
 export const EXAM_PLAN_TABLES = ['exam_schedule', 'exam_seatplans'];
 export const GATEWAY_TABLES = ['gateway_payments'];
+export const FEEDBACK_TABLES = ['feedback'];
 export const QUESTION_TABLES = ['qb_questions', 'qp_papers', 'qp_items'];
 export const YEAR_TABLES = ['student_years', 'year_closings'];
 export const FIN8_TABLES = ['fin_voucher_items', 'fin_voucher_requests', 'fin_parties', 'fin_bills', 'fin_bill_payments'];

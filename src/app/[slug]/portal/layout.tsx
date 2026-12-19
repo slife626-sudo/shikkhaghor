@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { logout } from '@/app/login/actions';
 import { MobileTabBar } from '@/components/MobileTabBar';
-import { getConfig } from '@/lib/config';
+import { getConfig, pathEnabled } from '@/lib/config';
 import { requireGuardian } from '@/lib/guardian';
 import { instBase } from '@/lib/paths';
 
@@ -12,7 +12,9 @@ export default async function PortalLayout({ children, params }: { children: Rea
   const { slug } = await params;
   const { inst, guardian, kids } = await requireGuardian(slug);
   const color = inst.site.color ?? '#1240e0';
-  const mobile = getConfig(inst.site, inst.type).mobile.portalTabs;
+  const pcfg = getConfig(inst.site, inst.type);
+  const mobile = pcfg.mobile.portalTabs;
+  const fb = pathEnabled(pcfg, '/feedback');
   const base = `${instBase(slug)}/portal`;
   return (
     <div className={mobile ? 'ma-por' : undefined} style={{ ['--acc' as string]: color, minHeight: '100%' }}>
@@ -21,6 +23,7 @@ export default async function PortalLayout({ children, params }: { children: Rea
           <b style={{ fontSize: 20 }}>{inst.name}</b><br /><small style={{ color: '#9fb0ff' }}>অভিভাবক পোর্টাল · {guardian.name}</small>
         </Link>
         <span className="row" style={{ flex: 'none' }}>
+          {fb && <Link className="btn s" href={`${base}/feedback`}>মতামত ও অভিযোগ</Link>}
           <Link className="btn s" href="/account">আমার অ্যাকাউন্ট</Link>
           <form action={logout}><button className="btn s">লগআউট</button></form>
         </span>
@@ -41,6 +44,7 @@ export default async function PortalLayout({ children, params }: { children: Rea
               { title: 'দ্রুত যান', items: [
                 { href: `${base}#attendance`, label: 'হাজিরা', mark: 'হা', tone: 'b' as const },
                 { href: `${base}#receipts`, label: 'রসিদ', mark: 'র', tone: 'y' as const },
+                ...(fb ? [{ href: `${base}/feedback`, label: 'মতামত ও অভিযোগ', mark: 'ম', tone: 'b' as const }] : []),
                 { href: `${base}#notices`, label: 'নোটিশ', mark: 'নো', tone: 'p' as const },
                 { href: instBase(slug) || '/', label: 'ওয়েবসাইট', mark: 'ও', tone: 'g' as const },
               ] },

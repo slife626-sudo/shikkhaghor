@@ -23,6 +23,7 @@ export const MODULES = [
   { key: 'hostel', label: 'হোস্টেল', desc: 'আবাসিক শিক্ষার্থী, সিট ও খাবারের হিসাব', paths: ['/hostel'] },
   { key: 'lillah', label: 'লিল্লাহ বোর্ডিং ও দান', desc: 'দান গ্রহণ ও লিল্লাহ বোর্ডিংয়ের হিসাব', paths: ['/lillah'] },
   { key: 'notices', label: 'নোটিশ', desc: 'নোটিশ প্রকাশ (ওয়েবসাইট ও পোর্টালে)', paths: ['/notices'] },
+  { key: 'feedback', label: 'মতামত ও অভিযোগ', desc: 'অভিভাবক পোর্টাল (ও চাইলে ওয়েবসাইটের যোগাযোগ পাতা) থেকে মতামত, পরামর্শ, অভিযোগ — উত্তর পোর্টালে দেখায়', paths: ['/feedback'] },
   { key: 'admissions', label: 'অনলাইন ভর্তি', desc: 'ওয়েবসাইটে ভর্তির আবেদন ফর্ম ও আবেদন যাচাই', paths: ['/admissions'] },
   { key: 'staffAttendance', label: 'কর্মচারী হাজিরা', desc: 'নির্দিষ্ট লোকেশনে গিয়ে নিজের মোবাইলে চেক-ইন / চেক-আউট, ছুটির আবেদন', paths: ['/staff-attendance', '/my-attendance'] },
   { key: 'help', label: 'সাহায্য বোতাম', desc: 'প্রতিটি পাতার উপরে "?" — এই পাতায় কী করা যায়, ধাপে ধাপে', paths: [] },
@@ -177,6 +178,8 @@ export type AppConfig = {
   routine: { days: number[]; periods: { label: string; start: string; end: string }[] };
   /** অনলাইন পেমেন্ট — গোপন পাসওয়ার্ড এখানে নেই (site.gatewaySecret, শুধু সার্ভারে) */
   gateway: { enabled: boolean; sandbox: boolean; storeId: string };
+  /** মতামত: ওয়েবসাইটের যোগাযোগ পাতায় বার্তার ফর্ম */
+  feedback: { publicForm: boolean };
 };
 /** jsonb-তে যেমন থাকে — সব ঐচ্ছিক */
 export type StoredConfig = {
@@ -197,6 +200,7 @@ export type StoredConfig = {
   certTemplates?: Partial<Record<string, string>>;
   routine?: { days?: number[]; periods?: { label?: string; start?: string; end?: string }[] };
   gateway?: { enabled?: boolean; sandbox?: boolean; storeId?: string };
+  feedback?: { publicForm?: boolean };
 };
 
 export const DEFAULT_RESULT: ResultDefaults = { preset: 'bd5', passPct: 33, componentPass: true, optionalBonus: 2, graceMax: 0, graceSubjects: 0 };
@@ -278,6 +282,7 @@ export function getConfig(site: { config?: StoredConfig } | null | undefined, in
         : DEFAULT_PERIODS,
     },
     gateway: { enabled: c.gateway?.enabled === true, sandbox: c.gateway?.sandbox !== false, storeId: String(c.gateway?.storeId ?? '').slice(0, 80) },
+    feedback: { publicForm: c.feedback?.publicForm !== false },
   };
 }
 

@@ -128,3 +128,13 @@ a.sp-info:hover { transform: translateY(-2px); box-shadow: 0 20px 40px -28px #14
   .sp-card { box-shadow: none; }
 }
 @media (max-width: 900px) { .sp-res.has-result > form { order: 2; } }
+
+/* যোগাযোগ পাতার বার্তা ফর্ম */
+.sp-form { position: relative; margin-top: 20px; padding: clamp(18px, 3vw, 28px); display: grid; gap: 12px; }
+.sp-form h3 { margin: 0; }
+.sp-form .sp-hours { margin: 0; }
+.sp-fg { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.sp-form label { display: grid; gap: 5px; font-size: 14px; font-weight: 600; }
+.sp-form input, .sp-form select, .sp-form textarea { font: inherit; font-weight: 400; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; width: 100%; }
+.sp-form textarea { resize: vertical; }
+.sp-form .ws-btn { justify-self: start; border: 0; cursor: pointer; }

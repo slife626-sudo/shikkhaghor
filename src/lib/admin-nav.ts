@@ -51,6 +51,7 @@ export const ADMIN_NAV: NavGroup[] = [
   { group: 'যোগাযোগ', tone: 'b', items: [
     ['/notices', 'নোটিশ', ['admin', 'teacher', 'accountant']],
     ['/admissions', 'অনলাইন ভর্তি', ['admin']],
+    ['/feedback', 'মতামত ও অভিযোগ', ['admin']],
   ] },
   { group: 'কর্মচারী', tone: 'p', items: [
     ['/staff-attendance', 'কর্মচারী হাজিরা', ['admin']],

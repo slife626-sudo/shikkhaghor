@@ -10,6 +10,8 @@ import { instBase } from '@/lib/paths';
 import { httpsUrl, mapSrc } from '@/lib/site';
 import { getInstitution } from '@/lib/tenant';
 import { term } from '@/lib/terms';
+import { FEEDBACK_CATS } from '@/lib/feedback';
+import { submitWebFeedback } from './actions';
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
@@ -114,6 +116,21 @@ export default async function Contact({ params }: { params: Promise<{ slug: stri
             )}
           </aside>
         </div>
+
+        {cfg.modules.feedback && cfg.feedback.publicForm && (
+          <form id="message" className="sp-card sp-form" action={submitWebFeedback.bind(null, inst.slug)}>
+            <h3>আমাদের লিখুন</h3>
+            <p className="sp-hours">প্রশ্ন, পরামর্শ বা অভিযোগ — সরাসরি কর্তৃপক্ষের কাছে যাবে। অভিভাবক হলে <Link href={`${b}/portal/feedback`}>পোর্টাল থেকে</Link> লিখলে উত্তরও সেখানে দেখতে পাবেন।</p>
+            <div className="sp-fg">
+              <label>আপনার নাম<input name="name" required maxLength={80} autoComplete="name" /></label>
+              <label>মোবাইল নম্বর<input name="phone" required inputMode="tel" autoComplete="tel" placeholder="01XXXXXXXXX" /></label>
+              <label>বিষয়<select name="category" defaultValue="other">{FEEDBACK_CATS.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}</select></label>
+            </div>
+            <label>বার্তা<textarea name="message" rows={5} required minLength={10} maxLength={2000} /></label>
+            <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: 'absolute', left: -9999, width: 1, height: 1 }} />
+            <button className="ws-btn acc">পাঠান</button>
+          </form>
+        )}
       </div>
     </SiteFrame>
   );

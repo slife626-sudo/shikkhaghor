@@ -2,8 +2,8 @@
  * সনদপত্র, ক্লাস রুটিন, পরীক্ষার রুটিন ও আসন বিন্যাস, অনলাইন পেমেন্ট গেটওয়ে।
  * Neon-এ টেবিল তৈরি: neon-update-11.sql (অথবা npm run db:push)।
  */
-import { date, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
-import { classes, exams, institutions, memberships, payments, sections, students, subjects, users } from './schema';
+import { boolean, date, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { classes, exams, guardians, institutions, memberships, payments, sections, students, subjects, users } from './schema';
 
 export const certificates = pgTable('certificates', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -71,3 +71,24 @@ export const gatewayPayments = pgTable('gateway_payments', {
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 }, (t) => [index('gateway_payments_student').on(t.institutionId, t.studentId)]);
+
+/* ---------- অভিভাবকের মতামত ও অভিযোগ (neon-update-12.sql) ---------- */
+export type FeedbackStatus = 'new' | 'seen' | 'resolved';
+export const feedback = pgTable('feedback', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  institutionId: uuid('institution_id').notNull().references(() => institutions.id, { onDelete: 'cascade' }),
+  guardianId: uuid('guardian_id').references(() => guardians.id, { onDelete: 'set null' }),
+  studentId: uuid('student_id').references(() => students.id, { onDelete: 'set null' }),
+  source: text('source').$type<'portal' | 'web'>().notNull().default('portal'),
+  category: text('category').notNull().default('other'),
+  message: text('message').notNull(),
+  anonymous: boolean('anonymous').notNull().default(false),
+  name: text('name'),
+  phone: text('phone'),
+  status: text('status').$type<FeedbackStatus>().notNull().default('new'),
+  reply: text('reply'),
+  repliedAt: timestamp('replied_at', { withTimezone: true }),
+  repliedBy: uuid('replied_by').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [index('feedback_inst_status').on(t.institutionId, t.status, t.createdAt), index('feedback_guardian').on(t.guardianId)]);
