@@ -1,3 +1,4 @@
+import { publicMeta } from '@/lib/seo';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -10,7 +11,12 @@ import { httpsUrl, mapSrc } from '@/lib/site';
 import { getInstitution } from '@/lib/tenant';
 import { term } from '@/lib/terms';
 
-export const metadata: Metadata = { title: 'যোগাযোগ' };
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const inst = await getInstitution(slug);
+  if (!inst) return { title: 'যোগাযোগ' };
+  return publicMeta(inst, slug, { path: '/contact', title: 'যোগাযোগ', description: 'ঠিকানা, ফোন ও যোগাযোগের তথ্য — ' + inst.name });
+}
 export const revalidate = 3600;
 
 export default async function Contact({ params }: { params: Promise<{ slug: string }> }) {

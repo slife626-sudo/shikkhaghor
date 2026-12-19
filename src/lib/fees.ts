@@ -20,7 +20,7 @@ export async function nextNumber(tx: TxDb, institutionId: string, key: string) {
  */
 export async function collectPayment(o: {
   institutionId: string; studentId: string; invoiceIds: string[]; amount: number;
-  method: string; trxId?: string | null; note?: string | null; userId: string;
+  method: string; trxId?: string | null; note?: string | null; userId: string | null;
 }) {
   if (!o.invoiceIds.length) throw new Error('কমপক্ষে একটা ইনভয়েস বাছাই করুন');
   if (!(o.amount > 0)) throw new Error('টাকার পরিমাণ সঠিক নয়');

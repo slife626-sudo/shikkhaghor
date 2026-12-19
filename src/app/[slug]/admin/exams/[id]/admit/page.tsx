@@ -2,7 +2,10 @@ import { and, asc, eq, sql } from 'drizzle-orm';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { db } from '@/db';
-import { classes, exams, invoices, sections, students } from '@/db/schema';
+import { classes, exams, invoices, sections, students, subjects } from '@/db/schema';
+import { examSchedule } from '@/db/schema-extra';
+import { orEmpty } from '@/lib/db-ready';
+import { bnTime } from '@/lib/routine';
 import { PageHead } from '@/components/PageHead';
 import { PrintButton } from '@/components/PrintButton';
 import { bn, bnDate } from '@/lib/format';
@@ -33,6 +36,10 @@ export default async function AdmitCards({ params, searchParams }: {
     .innerJoin(sections, eq(sections.id, students.sectionId))
     .where(and(eq(students.classId, c.id), eq(students.status, 'active')))
     .orderBy(asc(sections.name), asc(students.roll)) : [];
+  // পরীক্ষার রুটিন বসানো থাকলে কার্ডের নিচে ছোট করে
+  const sched = c ? await orEmpty(db.select({ d: examSchedule.examDate, t: examSchedule.startTime, sub: subjects.name }).from(examSchedule)
+    .innerJoin(subjects, eq(subjects.id, examSchedule.subjectId))
+    .where(and(eq(examSchedule.examId, ex.id), eq(examSchedule.classId, c.id))).orderBy(asc(examSchedule.examDate), asc(examSchedule.startTime))) : [];
 
   return (
     <>
@@ -57,7 +64,14 @@ export default async function AdmitCards({ params, searchParams }: {
                 {c?.name} · শাখা {sec} · রোল <b>{bn(s.roll)}</b> · আইডি {bn(s.code)}
                 {d > 0 && <><br /><span style={{ color: '#c8322f' }}>বকেয়া পরিশোধ সাপেক্ষে</span></>}
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 26, fontSize: 12 }}>
+              {sched.length > 0 && (
+                <table style={{ width: '100%', marginTop: 8, fontSize: 11, borderCollapse: 'collapse' }}>
+                  <tbody>{sched.map((x, i) => (
+                    <tr key={i} style={{ borderTop: '1px solid #ddd' }}><td>{bnDate(x.d)}</td><td>{x.sub}</td><td style={{ textAlign: 'right' }}>{x.t ? bnTime(x.t) : ''}</td></tr>
+                  ))}</tbody>
+                </table>
+              )}
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: sched.length ? 18 : 26, fontSize: 12 }}>
                 <span style={{ borderTop: '1px solid #111' }}>শ্রেণি শিক্ষক</span>
                 <span style={{ borderTop: '1px solid #111' }}>{term(inst.type, inst.site).head}</span>
               </div>

@@ -5,6 +5,9 @@ import { getConfig } from '@/lib/config';
 import { requireGuardian } from '@/lib/guardian';
 import { instBase } from '@/lib/paths';
 
+/** গুগলে আসবে না */
+export const metadata = { robots: { index: false, follow: false } };
+
 export default async function PortalLayout({ children, params }: { children: React.ReactNode; params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const { inst, guardian, kids } = await requireGuardian(slug);

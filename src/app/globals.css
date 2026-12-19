@@ -157,3 +157,16 @@ label:where([style*="flex"]) > input:where([type=checkbox], [type=radio]) { marg
 }
 .row > label:where(:has(> input[type=checkbox])):not(.rs-switch, .cf-chk, .ad-check) { display: inline-flex; align-items: center; }
 :is(.rs-switch, .cf-chk, .ad-check) > input:where([type=checkbox], [type=radio]) { margin-right: 0; }
+
+/* ---------- সাহায্য বোতাম (?) ---------- */
+.help-w { position: relative; align-self: center; margin-left: 8px; flex: none; }
+.help-btn { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--line, #d0d5e0); background: var(--pale, #f3f5fa); color: var(--acc, #1240e0); font-weight: 700; font-size: 15px; line-height: 1; cursor: pointer; padding: 0; display: grid; place-items: center; }
+.help-btn:hover, .help-btn[aria-expanded="true"] { background: var(--acc, #1240e0); color: #fff; border-color: transparent; }
+.help-pop { position: absolute; top: 34px; left: 0; z-index: 60; width: min(360px, 86vw); background: #fff; color: #1b2033; border: 1px solid var(--line, #d0d5e0); border-radius: 10px; box-shadow: 0 10px 30px rgba(15, 25, 60, .18); padding: 12px 14px; font-size: 14px; line-height: 1.6; }
+.help-pop ol { margin: 6px 0 0; padding-left: 20px; }
+.help-pop li { margin: 3px 0; }
+.help-tip { margin: 8px 0 0; padding: 6px 8px; background: #fff8e1; border-radius: 6px; font-size: 13px; }
+[data-help="off"] .help-w { display: none; }
+@media print { .help-w { display: none !important; } }
+.top > div:first-child:has(.help-w) { display: flex; align-items: center; }
+@media (max-width: 640px) { .help-pop { position: fixed; left: 7vw; right: 7vw; width: auto; top: 64px; } }

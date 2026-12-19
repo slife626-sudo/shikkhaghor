@@ -1,3 +1,4 @@
+import { publicMeta } from '@/lib/seo';
 import { plainOf } from '@/lib/rich-text';
 import { RichView } from '@/components/RichView';
 import { and, desc, eq, ilike, or, sql, type SQL } from 'drizzle-orm';
@@ -13,7 +14,12 @@ import { instBase } from '@/lib/paths';
 import { SHORT_MONTHS } from '@/lib/site';
 import { getInstitution } from '@/lib/tenant';
 
-export const metadata: Metadata = { title: 'নোটিশ বোর্ড' };
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const inst = await getInstitution(slug);
+  if (!inst) return { title: 'নোটিশ বোর্ড' };
+  return publicMeta(inst, slug, { path: '/notices', title: 'নোটিশ বোর্ড', description: 'সর্বশেষ নোটিশ ও ঘোষণা — ' + inst.name });
+}
 export const revalidate = 300;
 
 const SHORT = 240;

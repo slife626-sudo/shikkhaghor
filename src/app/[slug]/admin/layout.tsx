@@ -8,6 +8,9 @@ import { requireMember } from '@/lib/tenant';
 import { term } from '@/lib/terms';
 import { instBase } from '@/lib/paths';
 
+/** গুগলে আসবে না */
+export const metadata = { robots: { index: false, follow: false } };
+
 export default async function AdminLayout({ children, params }: { children: React.ReactNode; params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const { inst, role, session } = await requireMember(slug);
@@ -36,7 +39,7 @@ export default async function AdminLayout({ children, params }: { children: Reac
     return { group: g.group, items };
   }).filter((g) => g.items.length);
   return (
-    <div className={mobile ? 'app ma-adm' : 'app'}>
+    <div className={mobile ? 'app ma-adm' : 'app'} data-help={cfg.modules.help ? undefined : 'off'}>
       <nav className="side" aria-label="প্রধান মেনু">
         <div className="brand"><b>{inst.name}</b><span>{term(inst.type, inst.site).label} · {session.name}</span></div>
         <SideNav groups={side} home={base} />

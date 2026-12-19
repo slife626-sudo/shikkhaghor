@@ -83,6 +83,8 @@ export default async function ExamsPage({ params, searchParams }: {
                 {!ex.published && <Link className="btn p s" href={`${base}/${ex.id}/marks`}>নম্বর দিন</Link>}
                 <Link className="btn s" href={`${base}/${ex.id}/results`}>ফলাফল ও টেবুলেশন</Link>
                 <Link className="btn s" href={`${base}/${ex.id}/admit`}>অ্যাডমিট কার্ড</Link>
+                <Link className="btn s" href={`${base}/${ex.id}/schedule`}>রুটিন</Link>
+                <Link className="btn s" href={`${base}/${ex.id}/seats`}>আসন</Link>
               </div>
               {role === 'admin' && (
                 <div className="row" style={{ marginTop: 10 }}>

@@ -2,23 +2,26 @@ import { RichView } from '@/components/RichView';
 import { and, desc, eq, gt, gte, inArray, ne, sql } from 'drizzle-orm';
 import Link from 'next/link';
 import { db } from '@/db';
-import { attendance, exams, hifzLogs, invoices, notices, paymentReports, payments } from '@/db/schema';
+import { attendance, exams, hifzLogs, invoices, notices, paymentReports, payments, subjects } from '@/db/schema';
 import { studentYears } from '@/db/schema-years';
+import { classRoutine } from '@/db/schema-extra';
+import { DAY_NAMES, getConfig, pathEnabled } from '@/lib/config';
+import { bnTime } from '@/lib/routine';
 import { orEmpty } from '@/lib/db-ready';
-import { getConfig } from '@/lib/config';
 import { HifzHistory } from '@/components/HifzHistory';
 import { AttendanceCalendar } from '@/components/AttendanceCalendar';
 import { SubmitButton } from '@/components/SubmitButton';
 import { bn, bnDate, taka, todayBD } from '@/lib/format';
 import { requireGuardian } from '@/lib/guardian';
 import { instBase } from '@/lib/paths';
-import { reportPayment } from './actions';
+import { gatewayCreds } from '@/lib/gateway';
+import { reportPayment, startOnlinePay } from './actions';
 
 export const metadata = { title: 'অভিভাবক পোর্টাল' };
 const STATUS = { pending: 'যাচাই চলছে', accepted: 'গৃহীত', rejected: 'বাতিল' } as const;
 
 export default async function Portal({ params, searchParams }: {
-  params: Promise<{ slug: string }>; searchParams: Promise<{ c?: string; ok?: string; e?: string }>;
+  params: Promise<{ slug: string }>; searchParams: Promise<{ gw?: string; c?: string; ok?: string; e?: string }>;
 }) {
   const { slug } = await params;
   const sp = await searchParams;
@@ -27,7 +30,15 @@ export default async function Portal({ params, searchParams }: {
   if (!kids.length) return <main className="page"><p className="empty">আপনার কোনো সন্তান এখন এই প্রতিষ্ঠানে অধ্যয়নরত নেই।</p></main>;
   const s = kids.find((k) => k.id === sp.c) ?? kids[0];
 
-  const mob = getConfig(inst.site, inst.type).mobile.portalTabs;
+  const pcfg = getConfig(inst.site, inst.type);
+  const mob = pcfg.mobile.portalTabs;
+  // ক্লাস রুটিন (মডিউল চালু থাকলে; টেবিল না থাকলে খালি)
+  const rt = pathEnabled(pcfg, '/routine')
+    ? await orEmpty(db.select({ day: classRoutine.day, period: classRoutine.period, sub: subjects.name }).from(classRoutine)
+      .leftJoin(subjects, eq(subjects.id, classRoutine.subjectId)).where(eq(classRoutine.sectionId, s.sectionId)))
+    : [];
+  const rtCell = new Map(rt.map((x) => [`${x.day}_${x.period}`, x.sub ?? '']));
+  const online = Boolean(gatewayCreds(inst)) && pathEnabled(pcfg, '/online-pay');
   const month0 = todayBD().slice(0, 8) + '01';
   // উন্নীত হওয়ার পর আগের বছরের পরীক্ষার ফলও দেখায়
   const years = [...new Set([s.yearId, ...(await orEmpty(db.select({ y: studentYears.yearId }).from(studentYears).where(eq(studentYears.studentId, s.id)))).map((x) => x.y)])];
@@ -124,12 +135,33 @@ export default async function Portal({ params, searchParams }: {
         <div><h2 style={{ margin: 0 }}>{s.name}</h2><span className="mute">{s.class.name} · শাখা {s.section.name} · রোল {bn(s.roll)} · আইডি {bn(s.code)}</span></div>
       </div>
 
+      {rt.length > 0 && (
+        <div className="card" id="routine">
+          <h2>ক্লাস রুটিন</h2>
+          <div className="scroll"><table className="tbl sm">
+            <thead><tr><th>বার</th>{pcfg.routine.periods.map((p, i) => <th key={i}>{p.label}<div className="mute">{bnTime(p.start)}</div></th>)}</tr></thead>
+            <tbody>{pcfg.routine.days.map((d) => (
+              <tr key={d}><td><b>{DAY_NAMES[d]}</b></td>{pcfg.routine.periods.map((_, i) => <td key={i}>{rtCell.get(`${d}_${i + 1}`) ?? ''}</td>)}</tr>
+            ))}</tbody>
+          </table></div>
+        </div>
+      )}
+
       <div className="g2">
         <div className="card" id="attendance"><h2>হাজিরা</h2><AttendanceCalendar studentId={s.id} /></div>
 
         <div className="card" id="fees">
           <div className="hd"><h2>ফি ও বকেয়া</h2><b className={total ? 'bad' : 'ok'} style={{ fontSize: 22 }}>{total ? taka(total) : 'বকেয়া নেই'}</b></div>
-          {due.length > 0 && <div className="list">{due.map((i) => <div key={i.id}><span>{i.label}</span><b>{taka(i.amount - i.paid)}</b></div>)}</div>}
+          {sp.gw === 'ok' && <p className="alert ok">অনলাইনে পরিশোধ সফল হয়েছে — রসিদ নিচে দেখুন।</p>}
+          {sp.gw === 'check' && <p className="alert">পেমেন্ট এখনো নিশ্চিত হয়নি। কয়েক মিনিট পর পাতাটি আবার খুলুন; টাকা কেটে থাকলে প্রতিষ্ঠানের হিসাবরক্ষক মিলিয়ে দেবেন।</p>}
+          {sp.gw === 'fail' && <p className="alert bad">পেমেন্ট সফল হয়নি। আবার চেষ্টা করুন।</p>}
+          {sp.gw === 'cancel' && <p className="alert">পেমেন্ট বাতিল করেছেন।</p>}
+          {due.length > 0 && online ? (
+            <form action={startOnlinePay.bind(null, slug, s.id)}>
+              <div className="list">{due.map((i) => <label key={i.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}><span><input type="checkbox" name="inv" value={i.id} defaultChecked /> {i.label}</span><b>{taka(i.amount - i.paid)}</b></label>)}</div>
+              <div className="actions"><SubmitButton>অনলাইনে পরিশোধ — বিকাশ / নগদ / কার্ড</SubmitButton></div>
+            </form>
+          ) : due.length > 0 && <div className="list">{due.map((i) => <div key={i.id}><span>{i.label}</span><b>{taka(i.amount - i.paid)}</b></div>)}</div>}
           {total > pendingTotal && (
             <form id="pay" action={reportPayment.bind(null, slug, s.id)} className="card" style={{ background: 'var(--pale)', border: 0, marginTop: 12 }}>
               <b>মোবাইলে টাকা পাঠিয়েছেন?</b>

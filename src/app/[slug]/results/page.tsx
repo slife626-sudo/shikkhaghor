@@ -1,3 +1,4 @@
+import { publicMeta } from '@/lib/seo';
 import { and, asc, desc, eq } from 'drizzle-orm';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -14,7 +15,12 @@ import { classResults, type StudentResult } from '@/lib/results';
 import { getInstitution } from '@/lib/tenant';
 import { term } from '@/lib/terms';
 
-export const metadata: Metadata = { title: 'ফলাফল' };
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const inst = await getInstitution(slug);
+  if (!inst) return { title: 'ফলাফল' };
+  return publicMeta(inst, slug, { path: '/results', title: 'ফলাফল', description: 'পরীক্ষা, শ্রেণি ও রোল দিয়ে প্রকাশিত ফলাফল দেখুন — ' + inst.name });
+}
 
 /** ওয়েবসাইটে ফলাফল খোঁজা — প্রকাশিত পরীক্ষা, শ্রেণি, শাখা আর রোল দিয়ে */
 export default async function PublicResults({ params, searchParams }: {

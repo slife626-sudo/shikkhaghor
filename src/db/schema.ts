@@ -61,6 +61,8 @@ export type SiteSettings = {
   /** Google Maps-এর embed লিংক */
   mapEmbed?: string;
   /** আইডি কার্ড (অ্যাডমিন → শিক্ষার্থী → আইডি কার্ড) — স্বাক্ষর, পদবি, মেয়াদ, ভাষা */
+  /** অনলাইন পেমেন্ট গেটওয়ের গোপন পাসওয়ার্ড — শুধু সার্ভারে পড়া হয়, কোনো পাতায় দেখানো হয় না */
+  gatewaySecret?: string;
   idCard?: { signFileId?: string; signUrl?: string; signTitle?: string; validTill?: string; lang?: 'bn' | 'en'; blood?: boolean };
   facebook?: string;
   youtube?: string;

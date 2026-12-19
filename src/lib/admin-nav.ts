@@ -15,8 +15,10 @@ export const ADMIN_NAV: NavGroup[] = [
   { group: 'একাডেমিক্স', tone: 'g', items: [
     ['/students', 'শিক্ষার্থী', ['admin', 'teacher', 'accountant']],
     ['/students/start', '— সিস্টেম শুরুর প্রস্তুতি', ['admin']],
+    ['/certificates', '— সনদপত্র', ['admin']],
     ['/attendance', 'হাজিরা', ['admin', 'teacher']],
     ['/exams', 'পরীক্ষা ও ফলাফল', ['admin', 'teacher']],
+    ['/routine', 'ক্লাস রুটিন', ['admin', 'teacher']],
     ['/questions', 'প্রশ্নপত্র', ['admin', 'teacher']],
     ['/questions/bank', '— প্রশ্নব্যাংক', ['admin', 'teacher']],
     ['/result-center', 'ফলাফল কেন্দ্র', ['admin', 'teacher']],
@@ -37,6 +39,7 @@ export const ADMIN_NAV: NavGroup[] = [
     ['/finance/reports', '— আর্থিক রিপোর্ট', ['admin', 'accountant']],
     ['/finance/transactions', '— সব লেনদেন', ['admin', 'accountant']],
     ['/finance/bills', '— অন্যদের বিল', ['admin', 'accountant']],
+    ['/online-pay', '— অনলাইন পেমেন্ট', ['admin', 'accountant']],
     ['/fees', 'ফি ও বকেয়া', ['admin', 'accountant']],
     ['/verify', 'পেমেন্ট যাচাই', ['admin', 'accountant']],
     ['/accounts', 'আয়-ব্যয়', ['admin', 'accountant']],

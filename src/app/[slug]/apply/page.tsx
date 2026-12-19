@@ -1,3 +1,4 @@
+import { publicMeta } from '@/lib/seo';
 import { RichView } from '@/components/RichView';
 import { asc, eq } from 'drizzle-orm';
 import type { Metadata } from 'next';
@@ -16,7 +17,12 @@ import { getInstitution } from '@/lib/tenant';
 import { term } from '@/lib/terms';
 import { submitAdmission } from './actions';
 
-export const metadata: Metadata = { title: 'ভর্তির আবেদন' };
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const inst = await getInstitution(slug);
+  if (!inst) return { title: 'ভর্তির আবেদন' };
+  return publicMeta(inst, slug, { path: '/apply', title: 'ভর্তির আবেদন', description: 'অনলাইনে ভর্তির আবেদন করুন — ' + inst.name });
+}
 
 export default async function ApplyPage({ params, searchParams }: {
   params: Promise<{ slug: string }>; searchParams: Promise<{ no?: string; e?: string }>;

@@ -13,18 +13,16 @@ import { instBase } from '@/lib/paths';
 import { SHORT_MONTHS, mapSrc, palette, tickerItems, tickerSeconds } from '@/lib/site';
 import { getInstitution } from '@/lib/tenant';
 import { term } from '@/lib/terms';
+import { orgJsonLd, publicMeta } from '@/lib/seo';
 import { activeClasses, getConfig } from '@/lib/config';
 
 export const revalidate = 300; // ৫ মিনিট ক্যাশ — নোটিশ বা সেটিংস বদলালে সাথে সাথে revalidatePath হয়
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const inst = await getInstitution((await params).slug);
+  const { slug } = await params;
+  const inst = await getInstitution(slug);
   if (!inst) return {};
-  const description = inst.site.heroSubtitle ?? inst.address ?? undefined;
-  return {
-    title: { absolute: inst.name }, description,
-    openGraph: { title: inst.name, description, images: inst.logo?.url ? [inst.logo.url] : undefined, locale: 'bn_BD', type: 'website' },
-  };
+  return publicMeta(inst, slug);
 }
 
 const Icon = ({ d }: { d: string }) => (
@@ -87,6 +85,7 @@ export default async function PublicHome({ params }: { params: Promise<{ slug: s
   const ticker = tickerItems(s, list, `${b}/notices`);
   return (
     <SiteFrame inst={inst} active="home">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: orgJsonLd(inst, slug) }} />
       <div className="ws-home">
         {ticker.length > 0 && (
           <div className="ws-ticker" role="region" aria-label={s.tickerLabel || 'সর্বশেষ'}>

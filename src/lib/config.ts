@@ -11,6 +11,9 @@
 export const MODULES = [
   { key: 'attendance', label: 'হাজিরা', desc: 'দৈনিক উপস্থিতি নেওয়া ও রিপোর্ট', paths: ['/attendance'] },
   { key: 'resultCenter', label: 'ফলাফল কেন্দ্র', desc: 'CQ/MCQ অংশ, অনুমোদনের ধাপ, টেবুলেশন, QR মার্কশিট, পুনঃনিরীক্ষণ', paths: ['/result-center', '/v'] },
+  { key: 'certificates', label: 'সনদপত্র', desc: 'প্রশংসাপত্র, ছাড়পত্র, প্রত্যয়নপত্র, চারিত্রিক সনদ — রেজিস্টার ও QR যাচাই', paths: ['/certificates'] },
+  { key: 'routine', label: 'ক্লাস রুটিন', desc: 'শাখাভিত্তিক সাপ্তাহিক রুটিন, শিক্ষকের রুটিন, অভিভাবক পোর্টালে', paths: ['/routine'] },
+  { key: 'onlinePay', label: 'অনলাইন পেমেন্ট গেটওয়ে', desc: 'অভিভাবক পোর্টাল থেকে বিকাশ/নগদ/কার্ডে সরাসরি ফি (SSLCommerz) — টাকা এলেই রসিদ', paths: ['/online-pay'] },
   { key: 'questions', label: 'প্রশ্নপত্র', desc: 'প্রশ্নব্যাংক, সৃজনশীল ও MCQ প্রশ্নপত্র, একাধিক সেট ও উত্তরমালা — শিক্ষকরা নিজের বিষয়ের প্রশ্ন লেখেন', paths: ['/questions'] },
   { key: 'hifz', label: 'হিফজ বিভাগ', desc: 'সবক, সাবকি, আমুখতা ও পারা অগ্রগতি', paths: ['/hifz'] },
   { key: 'bills', label: 'অন্যদের বিল', desc: 'শিক্ষার্থী ছাড়া অন্যদের বিল — হল/দোকান ভাড়া, বই বিক্রি ইত্যাদি; আদায় ও রসিদ', paths: ['/finance/bills'] },
@@ -22,8 +25,19 @@ export const MODULES = [
   { key: 'notices', label: 'নোটিশ', desc: 'নোটিশ প্রকাশ (ওয়েবসাইট ও পোর্টালে)', paths: ['/notices'] },
   { key: 'admissions', label: 'অনলাইন ভর্তি', desc: 'ওয়েবসাইটে ভর্তির আবেদন ফর্ম ও আবেদন যাচাই', paths: ['/admissions'] },
   { key: 'staffAttendance', label: 'কর্মচারী হাজিরা', desc: 'নির্দিষ্ট লোকেশনে গিয়ে নিজের মোবাইলে চেক-ইন / চেক-আউট, ছুটির আবেদন', paths: ['/staff-attendance', '/my-attendance'] },
+  { key: 'help', label: 'সাহায্য বোতাম', desc: 'প্রতিটি পাতার উপরে "?" — এই পাতায় কী করা যায়, ধাপে ধাপে', paths: [] },
 ] as const;
 export type ModuleKey = (typeof MODULES)[number]['key'];
+
+/* ---------------- ক্লাস রুটিন ---------------- */
+
+/** শনি থেকে বৃহস্পতি (শুক্রবার ছুটি) */
+export const DEFAULT_ROUTINE_DAYS = [6, 0, 1, 2, 3, 4];
+export const DAY_NAMES = ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার'];
+export const DEFAULT_PERIODS = [
+  { label: '১ম', start: '09:00', end: '09:45' }, { label: '২য়', start: '09:45', end: '10:30' }, { label: '৩য়', start: '10:30', end: '11:15' },
+  { label: '৪র্থ', start: '11:30', end: '12:15' }, { label: '৫ম', start: '12:15', end: '13:00' }, { label: '৬ষ্ঠ', start: '13:00', end: '13:45' },
+];
 
 /* ---------------- পরীক্ষার ধরন ---------------- */
 
@@ -157,6 +171,12 @@ export type AppConfig = {
   promoteMap: Record<string, string>;
   /** প্রাথমিক ডাটা এন্ট্রি: চালু থাকলে নতুন শিক্ষার্থী যোগ করলে ভর্তি ফি ও চলতি মাসের বেতন নিজে থেকে বসে না */
   entryMode: boolean;
+  /** সনদপত্রের লেখা — ধরন অনুযায়ী, ফাঁকা হলে ডিফল্ট */
+  certTemplates: Partial<Record<string, string>>;
+  /** ক্লাস রুটিন: কোন কোন বার (০=রবি … ৬=শনি) আর পিরিয়ডের সময় */
+  routine: { days: number[]; periods: { label: string; start: string; end: string }[] };
+  /** অনলাইন পেমেন্ট — গোপন পাসওয়ার্ড এখানে নেই (site.gatewaySecret, শুধু সার্ভারে) */
+  gateway: { enabled: boolean; sandbox: boolean; storeId: string };
 };
 /** jsonb-তে যেমন থাকে — সব ঐচ্ছিক */
 export type StoredConfig = {
@@ -174,6 +194,9 @@ export type StoredConfig = {
   inactiveClasses?: string[];
   promoteMap?: Record<string, string>;
   entryMode?: boolean;
+  certTemplates?: Partial<Record<string, string>>;
+  routine?: { days?: number[]; periods?: { label?: string; start?: string; end?: string }[] };
+  gateway?: { enabled?: boolean; sandbox?: boolean; storeId?: string };
 };
 
 export const DEFAULT_RESULT: ResultDefaults = { preset: 'bd5', passPct: 33, componentPass: true, optionalBonus: 2, graceMax: 0, graceSubjects: 0 };
@@ -244,6 +267,17 @@ export function getConfig(site: { config?: StoredConfig } | null | undefined, in
     promoteMap: Object.fromEntries(Object.entries(c.promoteMap && typeof c.promoteMap === 'object' && !Array.isArray(c.promoteMap) ? c.promoteMap : {})
       .filter((e): e is [string, string] => typeof e[1] === 'string').slice(0, 200)),
     entryMode: c.entryMode === true,
+    certTemplates: Object.fromEntries(Object.entries(c.certTemplates && typeof c.certTemplates === 'object' ? c.certTemplates : {})
+      .filter((e): e is [string, string] => typeof e[1] === 'string' && e[1].trim().length > 0).map(([k, v]) => [k, v.slice(0, 5000)])),
+    routine: {
+      days: Array.isArray(c.routine?.days) && c.routine!.days!.length
+        ? [...new Set(c.routine!.days!.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))]
+        : DEFAULT_ROUTINE_DAYS,
+      periods: Array.isArray(c.routine?.periods) && c.routine!.periods!.length
+        ? c.routine!.periods!.slice(0, 12).map((p, i) => ({ label: String(p?.label ?? '').slice(0, 30) || `${i + 1}`, start: String(p?.start ?? '').slice(0, 5), end: String(p?.end ?? '').slice(0, 5) }))
+        : DEFAULT_PERIODS,
+    },
+    gateway: { enabled: c.gateway?.enabled === true, sandbox: c.gateway?.sandbox !== false, storeId: String(c.gateway?.storeId ?? '').slice(0, 80) },
   };
 }
 

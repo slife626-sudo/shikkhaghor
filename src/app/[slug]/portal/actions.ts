@@ -1,11 +1,16 @@
 'use server';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, gt, sql } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { db } from '@/db';
 import { invoices, paymentReports } from '@/db/schema';
+import { gatewayPayments } from '@/db/schema-extra';
+import { getConfig, pathEnabled } from '@/lib/config';
 import { normalizePhone } from '@/lib/format';
+import { gatewayCreds, initSession } from '@/lib/gateway';
+import { newTranId } from '@/lib/gateway-core';
+import { siteOrigin } from '@/lib/origin';
 import { requireGuardian } from '@/lib/guardian';
 import { instBase } from '@/lib/paths';
 import { errorText, UserError } from '@/lib/users';
@@ -37,4 +42,33 @@ export async function reportPayment(slug: string, studentId: string, fd: FormDat
   }
   revalidatePath(`/${slug}`, 'layout');
   redirect(back + (error ? '&e=' + encodeURIComponent(error) : '&ok=1'));
+}
+
+/** অনলাইনে পরিশোধ — বাছাই করা বকেয়ার মোট টাকা নিয়ে SSLCommerz-এর পাতায় পাঠায় */
+export async function startOnlinePay(slug: string, studentId: string, fd: FormData) {
+  const { inst, guardian, kids } = await requireGuardian(slug);
+  const back = `${instBase(slug)}/portal?c=${studentId}`;
+  let url = '';
+  try {
+    const kid = kids.find((k) => k.id === studentId);
+    if (!kid) throw new UserError('শিক্ষার্থী পাওয়া যায়নি');
+    const creds = gatewayCreds(inst);
+    if (!creds || !pathEnabled(getConfig(inst.site, inst.type), '/online-pay')) throw new UserError('অনলাইন পেমেন্ট এখন চালু নেই');
+    const picked = fd.getAll('inv').map(String);
+    const dues = await db.select().from(invoices)
+      .where(and(eq(invoices.institutionId, inst.id), eq(invoices.studentId, kid.id), gt(sql`${invoices.amount} - ${invoices.paid}`, 0)));
+    const chosen = dues.filter((i) => picked.includes(i.id));
+    if (!chosen.length) throw new UserError('কোন ফি দেবেন, বাছাই করুন');
+    const amount = chosen.reduce((a, i) => a + i.amount - i.paid, 0);
+    if (amount < 10) throw new UserError('সর্বনিম্ন ১০ টাকা');
+    const tranId = newTranId();
+    await db.insert(gatewayPayments).values({ institutionId: inst.id, studentId: kid.id, tranId, amount, invoiceIds: chosen.map((i) => i.id) });
+    url = await initSession(creds, {
+      tranId, amount, origin: await siteOrigin(), slug,
+      name: guardian.name, phone: guardian.phone, product: `${kid.name} — ${chosen.map((i) => i.label).join(', ')}`,
+    });
+  } catch (e) {
+    url = `${back}&e=${encodeURIComponent(errorText(e))}#fees`;
+  }
+  redirect(url);
 }
