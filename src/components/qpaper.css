@@ -1,0 +1,53 @@
+/* প্রশ্নপত্র — সম্পাদনা, প্রিভিউ ও প্রিন্ট */
+.qp-font { font-family: var(--qp-bn), var(--qp-ar), var(--font-bn), serif; }
+.qf { display: grid; gap: 10px; }
+.qf label { display: grid; gap: 4px; font-size: 13px; color: var(--mute); }
+.qf textarea { white-space: pre-wrap; }
+.qf-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.qf-opt > span { display: flex; align-items: center; gap: 4px; color: var(--ink); }
+.qf-part { display: grid; grid-template-columns: 1fr 110px; gap: 10px; }
+@media (max-width: 600px) { .qf-opts { grid-template-columns: 1fr; } }
+
+.qv { break-inside: avoid; margin: 0 0 10px; line-height: 1.6; }
+.qv-q { display: flex; gap: 6px; align-items: flex-start; }
+.qv-n { flex: none; min-width: 1.6em; }
+.qv-m { flex: none; padding-inline-start: 10px; }
+.qv [dir='auto'], .qv-stem { white-space: pre-wrap; unicode-bidi: plaintext; }
+.qv-stem { margin: 0; flex: 1; text-align: justify; }
+.qv-opts { list-style: none; margin: 4px 0 0; padding-inline-start: 1.9em; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 14px; }
+.qv-opts li.ans { background: #dcfce7; border-radius: 4px; }
+.qv-parts { width: calc(100% - 1.9em); margin: 4px 0 0 1.9em; border-collapse: collapse; }
+.qv-parts td { padding: 1px 4px; border: 0; vertical-align: top; background: none; }
+.qv-parts .l { width: 1.6em; font-weight: 700; }
+.qv-parts .m { width: 2.5em; text-align: end; font-weight: 700; }
+.qv-ans { color: #166534; margin: 2px 0 0 1.9em; }
+
+/* সম্পাদনার তালিকা */
+.qp-item { display: grid; grid-template-columns: 1fr auto; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+.qp-item .tools { display: flex; gap: 4px; align-items: flex-start; flex-wrap: wrap; justify-content: end; }
+.qp-item .tools .btn { padding: 4px 10px; min-height: 0; font-size: 13px; }
+.qp-sec-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.qp-bank { max-height: 420px; overflow: auto; border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; margin: 8px 0; }
+.qp-bank label { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; border-bottom: 1px dashed var(--line); color: var(--ink); }
+.qp-bank label:last-child { border-bottom: 0; }
+
+/* কাগজ */
+.qp-paper { background: #fff; color: #000; max-width: 210mm; margin: 0 auto; padding: 14mm 14mm 16mm; box-shadow: 0 1px 6px #0002; border-radius: 6px; font-size: 14.5px; }
+.qp-head { text-align: center; border-bottom: 1.5px solid #000; padding-bottom: 6px; margin-bottom: 10px; }
+.qp-head h1 { font-size: 21px; margin: 0; }
+.qp-head .t { font-size: 16px; font-weight: 700; margin: 2px 0; }
+.qp-head .meta { display: flex; justify-content: space-between; font-weight: 600; margin-top: 6px; gap: 10px; flex-wrap: wrap; }
+.qp-set { display: inline-block; border: 1.5px solid #000; padding: 0 10px; font-weight: 800; margin-inline-start: 8px; }
+.qp-ins { font-size: 13px; font-style: italic; margin: 0 0 8px; white-space: pre-wrap; }
+.qp-sec { margin: 12px 0 6px; display: flex; justify-content: space-between; gap: 10px; font-size: 15.5px; }
+.qp-sec small { display: block; font-weight: 400; font-size: 13px; }
+.qp-cols { column-count: 2; column-gap: 8mm; column-rule: 1px solid #ccc; }
+.qp-key { border-collapse: collapse; width: 100%; font-size: 14px; }
+.qp-key td, .qp-key th { border: 1px solid #999; padding: 3px 6px; text-align: center; }
+.qp-break { break-before: page; }
+
+@media print {
+  @page { size: A4; margin: 0; }
+  .qp-paper { box-shadow: none; border-radius: 0; max-width: none; margin: 0; padding: 12mm 13mm 14mm; }
+  .qv-opts li.ans { background: none; text-decoration: underline; }
+}

@@ -11,6 +11,7 @@
 export const MODULES = [
   { key: 'attendance', label: 'হাজিরা', desc: 'দৈনিক উপস্থিতি নেওয়া ও রিপোর্ট', paths: ['/attendance'] },
   { key: 'resultCenter', label: 'ফলাফল কেন্দ্র', desc: 'CQ/MCQ অংশ, অনুমোদনের ধাপ, টেবুলেশন, QR মার্কশিট, পুনঃনিরীক্ষণ', paths: ['/result-center', '/v'] },
+  { key: 'questions', label: 'প্রশ্নপত্র', desc: 'প্রশ্নব্যাংক, সৃজনশীল ও MCQ প্রশ্নপত্র, একাধিক সেট ও উত্তরমালা — শিক্ষকরা নিজের বিষয়ের প্রশ্ন লেখেন', paths: ['/questions'] },
   { key: 'hifz', label: 'হিফজ বিভাগ', desc: 'সবক, সাবকি, আমুখতা ও পারা অগ্রগতি', paths: ['/hifz'] },
   { key: 'bills', label: 'অন্যদের বিল', desc: 'শিক্ষার্থী ছাড়া অন্যদের বিল — হল/দোকান ভাড়া, বই বিক্রি ইত্যাদি; আদায় ও রসিদ', paths: ['/finance/bills'] },
   { key: 'financeCenter', label: 'হিসাব কেন্দ্র', desc: 'ক্যাশ বুক, ভাউচার, বাজেট, বেতন-ভাতা, আর্থিক রিপোর্ট', paths: ['/finance'] },

@@ -17,6 +17,8 @@ export const ADMIN_NAV: NavGroup[] = [
     ['/students/start', '— সিস্টেম শুরুর প্রস্তুতি', ['admin']],
     ['/attendance', 'হাজিরা', ['admin', 'teacher']],
     ['/exams', 'পরীক্ষা ও ফলাফল', ['admin', 'teacher']],
+    ['/questions', 'প্রশ্নপত্র', ['admin', 'teacher']],
+    ['/questions/bank', '— প্রশ্নব্যাংক', ['admin', 'teacher']],
     ['/result-center', 'ফলাফল কেন্দ্র', ['admin', 'teacher']],
     ['/result-center/go/entry', '— নম্বর এন্ট্রি', ['admin', 'teacher']],
     ['/result-center/go/tabulation', '— টেবুলেশন', ['admin', 'teacher']],
