@@ -16,7 +16,8 @@ export const requireGuardian = cache(async (slug: string) => {
   const inst = await getInstitution(slug);
   if (!inst || inst.status === 'suspended') notFound();
   const gs = await db.query.guardians.findMany({ where: and(eq(guardians.userId, session.uid), eq(guardians.institutionId, inst.id)) });
-  if (!gs.length) notFound();
+  // অভিভাবক নন (যেমন অ্যাডমিন/শিক্ষক লগইন) — খালি ৪০৪ না দেখিয়ে কারণ বলে দেয়
+  if (!gs.length) redirect(`/account?np=${encodeURIComponent(slug)}`);
   const kids = await db.query.students.findMany({
     where: and(inArray(students.guardianId, gs.map((g) => g.id)), eq(students.status, 'active')),
     with: { class: true, section: true, photo: true },

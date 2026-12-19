@@ -13,7 +13,7 @@ import { instBase } from '@/lib/paths';
 
 export const metadata = { title: 'আমার অ্যাকাউন্ট' };
 
-export default async function AccountPage({ searchParams }: { searchParams: Promise<{ force?: string; ok?: string; e?: string }> }) {
+export default async function AccountPage({ searchParams }: { searchParams: Promise<{ force?: string; ok?: string; e?: string; np?: string }> }) {
   const session = await getSession();
   if (!session) redirect('/login?next=/account');
   const sp = await searchParams;
@@ -36,6 +36,13 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
       {sp.ok === 'pw' && <p className="alert ok">পাসওয়ার্ড বদলানো হয়েছে। অন্য সব ডিভাইস থেকে লগআউট হয়ে গেছে।</p>}
       {sp.ok === 'profile' && <p className="alert ok">তথ্য সেভ হয়েছে।</p>}
       {sp.e && <p className="alert bad">{sp.e}</p>}
+      {sp.np && (
+        <div className="alert">
+          <b>অভিভাবক পোর্টাল এই অ্যাকাউন্টে খোলে না।</b> পোর্টাল শুধু অভিভাবকের লগইনে খোলে — আপনি এই প্রতিষ্ঠানে কোনো শিক্ষার্থীর অভিভাবক হিসেবে যুক্ত নন।
+          <br />অভিভাবককে লগইন দিতে: অ্যাডমিন → শিক্ষার্থী → শিক্ষার্থীর প্রোফাইল → <b>"অভিভাবকের লগইন"</b> অংশে একটা অস্থায়ী পাসওয়ার্ড দিন। অভিভাবক তাঁর মোবাইল নম্বর ও সেই পাসওয়ার্ডে লগইন করবেন।
+          {mine.some((m) => m.slug === sp.np) && <><br /><Link className="btn s" style={{ marginTop: 8 }} href={`${instBase(sp.np)}/admin`}>অ্যাডমিন প্যানেলে যান</Link></>}
+        </div>
+      )}
 
       <form action={changeOwnPassword} className="card">
         <h2>পাসওয়ার্ড বদলান</h2>
