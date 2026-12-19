@@ -44,6 +44,8 @@ export default async function VerifyCert({ params }: { params: Promise<{ code: s
               <tr><td>নাম</td><td><b>{row!.c.data.name ?? '—'}</b></td></tr>
               {row!.c.data.father && <tr><td>পিতা</td><td>{row!.c.data.father}</td></tr>}
               {row!.c.data.class && <tr><td>শ্রেণি</td><td>{row!.c.data.class}{row!.c.data.roll ? ` · রোল ${row!.c.data.roll}` : ''}</td></tr>}
+              {row!.c.data.exam && <tr><td>পরীক্ষা</td><td>{row!.c.data.exam}{row!.c.data.session ? ` · ${row!.c.data.session}` : ''}</td></tr>}
+              {row!.c.data.result && <tr><td>ফলাফল</td><td><b>{row!.c.data.result}</b></td></tr>}
               <tr><td>ইস্যুর তারিখ</td><td>{bnDate(row!.c.issuedOn)}</td></tr>
             </tbody>
           </table>

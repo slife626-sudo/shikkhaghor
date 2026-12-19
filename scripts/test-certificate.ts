@@ -13,3 +13,11 @@ const c = verifyCode();
 assert.equal(c.length, 10);
 assert.ok(/^[A-Z2-9]+$/.test(c) && !/[01IO]/.test(c));
 console.log('certificate: সব ঠিক আছে');
+
+// ফলাফল সনদ
+import { bnOrdinal as ord, DEFAULT_TEMPLATES as DT, renderTemplate as rt, usesResult as ur } from '../src/lib/certificate';
+if (ord(1) !== '১ম' || ord(2) !== '২য়' || ord(4) !== '৪র্থ' || ord(6) !== '৬ষ্ঠ' || ord(10) !== '১০ম' || ord(11) !== '১১তম' || ord(23) !== '২৩তম') throw new Error('ordinal');
+const rb = rt(DT.result, { name: 'ক', father: 'খ', mother: 'গ', inst: 'ঘ', class: '৫ম', section: 'ক', roll: '১', id: '২', session: '২০২৬', exam: 'বার্ষিক পরীক্ষা', marks: '৮৫০ / ১০০০', gpa: '৫.০০', grade: 'A+', merit: '১ম' });
+if (rb.includes('………') || !rb.includes('GPA ৫.০০ (গ্রেড A+)') || !rb.includes('১ম স্থান')) throw new Error('result template');
+if (!ur('result') || !ur('testimonial') || ur('transfer')) throw new Error('usesResult');
+console.log('result certificate: ঠিক আছে');

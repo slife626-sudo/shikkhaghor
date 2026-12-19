@@ -31,7 +31,7 @@ export async function issueCertificate(slug: string, back: string, fd: FormData)
     if (!/^\d{4}-\d{2}-\d{2}$/.test(issuedOn)) throw new UserError('তারিখ সঠিক নয়');
     const year = +issuedOn.slice(0, 4);
     const data: Record<string, string> = {};
-    for (const k of ['name', 'father', 'class', 'section', 'roll', 'id', 'session']) { const v = str(fd, `f_${k}`, 150); if (v) data[k] = v; }
+    for (const k of ['name', 'father', 'class', 'section', 'roll', 'id', 'session', 'exam', 'result']) { const v = str(fd, `f_${k}`, 150); if (v) data[k] = v; }
     if (!data.name) throw new UserError('শিক্ষার্থীর নাম দিন');
     const title = str(fd, 'title', 80) || CERT_KINDS.find((k) => k.key === kind)!.title;
     const prefix = serialOf(kind, year, 0).slice(0, -4);
