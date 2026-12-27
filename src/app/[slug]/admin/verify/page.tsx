@@ -11,7 +11,7 @@ import { acceptReport, rejectReport } from './actions';
 export const metadata = { title: 'পেমেন্ট যাচাই' };
 
 export default async function VerifyPage({ params, searchParams }: {
-  params: Promise<{ slug: string }>; searchParams: Promise<{ ok?: string; e?: string; r?: string }>;
+  params: Promise<{ slug: string }>; searchParams: Promise<{ ok?: string; e?: string; r?: string; x?: string }>;
 }) {
   const { slug } = await params;
   const sp = await searchParams;
@@ -27,6 +27,7 @@ export default async function VerifyPage({ params, searchParams }: {
       <PageHead title="পেমেন্ট যাচাই" sub={`${bn(pending.length)}টি অপেক্ষায়`} />
       <main className="page">
         {sp.ok === 'accepted' && <p className="alert ok">গ্রহণ করা হয়েছে, রসিদ তৈরি হয়েছে। {sp.r && <Link href={`${base}/receipts/${sp.r}`}>রসিদ দেখুন</Link>}</p>}
+        {sp.ok === 'accepted' && Number(sp.x) > 0 && <p className="alert bad">জমার টাকা মোট বকেয়ার চেয়ে {taka(Number(sp.x))} বেশি। রসিদে শুধু বকেয়াটুকু উঠেছে — বাড়তি টাকা ফেরত দিন বা পরের ফিতে সমন্বয় করুন (রসিদের নোটেও লেখা আছে)।</p>}
         {sp.ok === 'rejected' && <p className="alert ok">বাতিল করা হয়েছে — অভিভাবক পোর্টালে দেখতে পাবেন।</p>}
         {sp.e && <p className="alert bad">{sp.e}</p>}
         <div className="card">

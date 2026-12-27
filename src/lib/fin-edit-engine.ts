@@ -2,6 +2,8 @@
  * লেনদেন সম্পাদনার সহায়ক — ডেটাবেস নেই, তাই আলাদাভাবে পরীক্ষা করা যায়: npx tsx scripts/test-fin-edit.ts
  */
 
+import { isLocalPath } from './safe-next';
+
 export type Change = { field: string; from: string | number | null; to: string | number | null };
 
 /** আগের ও নতুন মানের তুলনা — শুধু যেগুলো বদলেছে (অডিট লগে "কী থেকে কী" দেখানোর জন্য) */
@@ -34,7 +36,7 @@ export function cleanReason(r: unknown) {
 /** ফর্ম থেকে ফেরার ঠিকানা — শুধু নিজের সাইটের পথ (/ দিয়ে শুরু, // নয়) */
 export function safeBack(v: unknown, fallback: string) {
   const s = String(v ?? '');
-  return /^\/(?!\/)[^\s]*$/.test(s) && s.length < 300 ? s : fallback;
+  return isLocalPath(s) && s.length < 300 ? s : fallback;
 }
 
 /** বাতিল রসিদ ফেরত আনা যাবে কি না: প্রতিটি ইনভয়েসে ততটুকু বকেয়া এখনো আছে কি না */

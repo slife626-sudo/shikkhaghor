@@ -4,7 +4,7 @@ import { db } from '@/db';
 import { guardians, institutions, students } from '@/db/schema';
 import { gatewayPayments } from '@/db/schema-extra';
 import { getConfig } from './config';
-import { collectPayment } from './fees';
+import { collectPayment, extraNote } from './fees';
 import { checkValidation, methodOf, sslHost, SSL_INIT_PATH, SSL_VALIDATE_PATH, type ValidationResp } from './gateway-core';
 
 type Inst = typeof institutions.$inferSelect;
@@ -72,9 +72,9 @@ export async function settle(tranId: string, valId: string) {
   try {
     const p = await collectPayment({
       institutionId: row.institutionId, studentId: row.studentId, invoiceIds: row.invoiceIds, amount: row.amount,
-      method: methodOf(v.card_type), trxId: v.bank_tran_id || tranId, note: `অনলাইন পেমেন্ট ${tranId}`, userId: g?.uid ?? null,
+      method: methodOf(v.card_type), trxId: v.bank_tran_id || tranId, note: `অনলাইন পেমেন্ট ${tranId}`, userId: g?.uid ?? null, extra: 'spread',
     });
-    await db.update(gatewayPayments).set({ paymentId: p.id, note: null, updatedAt: sql`now()` }).where(eq(gatewayPayments.id, row.id));
+    await db.update(gatewayPayments).set({ paymentId: p.id, note: p.extra > 0 ? extraNote(p.extra) : null, updatedAt: sql`now()` }).where(eq(gatewayPayments.id, row.id));
   } catch (e) {
     // টাকা এসেছে কিন্তু রসিদ হয়নি (যেমন ইতিমধ্যে হাতে আদায় হয়ে গেছে) — হিসাবরক্ষক দেখবেন
     await db.update(gatewayPayments).set({ note: `টাকা এসেছে, রসিদ হয়নি: ${e instanceof Error ? e.message : String(e)}`, updatedAt: sql`now()` }).where(eq(gatewayPayments.id, row.id));

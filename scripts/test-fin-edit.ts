@@ -14,6 +14,7 @@ assert.equal(cleanReason('না'), null);
 assert.equal(safeBack('/admin/accounts?m=2026-12', '/x'), '/admin/accounts?m=2026-12');
 assert.equal(safeBack('//evil.com', '/x'), '/x');
 assert.equal(safeBack('https://evil.com', '/x'), '/x');
+assert.equal(safeBack('/\\evil.com', '/x'), '/x');
 
 // ---- বাতিল রসিদ ফেরত আনা যাবে কি না
 const inv = new Map([['i1', { amount: 1200, paid: 0 }], ['i2', { amount: 500, paid: 400 }]]);

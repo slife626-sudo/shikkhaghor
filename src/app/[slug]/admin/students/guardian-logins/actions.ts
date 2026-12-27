@@ -25,7 +25,7 @@ export async function enableGuardianLogins(slug: string, back: string, fd: FormD
     let ok = 0, fail = 0;
     for (const g of gs) {
       if (g.userId) continue;
-      try { await linkGuardianLogin(g, password); ok++; } catch { fail++; }
+      try { await linkGuardianLogin(g, password, inst.id); ok++; } catch { fail++; }
     }
     add('ok', String(ok));
     if (fail) add('fail', String(fail));

@@ -1,10 +1,11 @@
 import 'server-only';
 import bcrypt from 'bcryptjs';
-import { and, count, eq, sql } from 'drizzle-orm';
+import { and, count, eq, ne, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '@/db';
-import { memberships, users } from '@/db/schema';
+import { guardians, memberships, users } from '@/db/schema';
 import { normalizePhone } from './format';
+import { clearAttempts } from './throttle';
 
 export const ROLE_LABEL = { admin: 'অ্যাডমিন', teacher: 'শিক্ষক', accountant: 'হিসাবরক্ষক' } as const;
 export type MemberRole = keyof typeof ROLE_LABEL;
@@ -35,6 +36,7 @@ export async function setPassword(userId: string, password: string, mustChange: 
     })
     .where(eq(users.id, userId))
     .returning({ v: users.sessionVersion });
+  await clearAttempts('login', userId);
   return u?.v;
 }
 
@@ -48,7 +50,9 @@ export async function onlyInInstitution(userId: string, institutionId: string) {
   const u = await db.query.users.findFirst({ where: eq(users.id, userId) });
   if (!u || u.isPlatformAdmin) return false;
   const ms = await db.select({ i: memberships.institutionId }).from(memberships).where(eq(memberships.userId, userId));
-  return ms.length > 0 && ms.every((m) => m.i === institutionId);
+  if (!ms.length || ms.some((m) => m.i !== institutionId)) return false;
+  // অন্য প্রতিষ্ঠানে অভিভাবক হিসেবে যুক্ত থাকলেও নয় — তাঁকে কর্মী বানিয়ে পাসওয়ার্ড বদলানো ঠেকাতে
+  return !(await db.query.guardians.findFirst({ where: and(eq(guardians.userId, userId), ne(guardians.institutionId, institutionId)) }));
 }
 
 export async function adminCount(institutionId: string) {

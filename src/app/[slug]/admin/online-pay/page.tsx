@@ -37,8 +37,10 @@ export default async function OnlinePay({ params, searchParams }: {
     .leftJoin(payments, eq(payments.id, gatewayPayments.paymentId))
     .where(and(eq(gatewayPayments.institutionId, inst.id), filter === 'paid' ? eq(gatewayPayments.status, 'paid') : undefined))
     .orderBy(desc(gatewayPayments.createdAt)).limit(200);
-  const shown = filter === 'issue' ? rows.filter((r) => r.g.status === 'paid' && !r.g.paymentId) : rows;
-  const issues = rows.filter((r) => r.g.status === 'paid' && !r.g.paymentId).length;
+  // রসিদ হয়নি, অথবা বকেয়ার চেয়ে বেশি টাকা এসেছে (নোটে কত বেশি লেখা থাকে)
+  const isIssue = (r: (typeof rows)[number]) => r.g.status === 'paid' && (!r.g.paymentId || Boolean(r.g.note));
+  const shown = filter === 'issue' ? rows.filter(isIssue) : rows;
+  const issues = rows.filter(isIssue).length;
   const origin = await siteOrigin();
 
   return (
@@ -47,7 +49,7 @@ export default async function OnlinePay({ params, searchParams }: {
       <main className="page">
         {sp.ok && <p className="alert ok">সেভ হয়েছে।</p>}
         {sp.e && <p className="alert bad">{sp.e}</p>}
-        {issues > 0 && <p className="alert bad">{issues}টি লেনদেনে টাকা এসেছে কিন্তু রসিদ হয়নি — <Link href="?f=issue">দেখুন</Link>। সাধারণত ফি আগেই হাতে আদায় হয়ে গেলে এমন হয়; ফেরত বা অন্য ফিতে সমন্বয় করুন।</p>}
+        {issues > 0 && <p className="alert bad">{issues}টি লেনদেনে টাকা এসেছে কিন্তু রসিদ হয়নি বা বকেয়ার চেয়ে বেশি এসেছে — <Link href="?f=issue">দেখুন</Link>। সাধারণত ফি আগেই হাতে আদায় হয়ে গেলে এমন হয়; ফেরত বা অন্য ফিতে সমন্বয় করুন।</p>}
 
         {role === 'admin' && (
           <details className="card" open={!g.enabled}>
@@ -73,7 +75,7 @@ export default async function OnlinePay({ params, searchParams }: {
             <span className="row" style={{ gap: 6 }}>
               <Link className={'btn s' + (!filter ? ' p' : '')} href="?">সব</Link>
               <Link className={'btn s' + (filter === 'paid' ? ' p' : '')} href="?f=paid">পরিশোধিত</Link>
-              <Link className={'btn s' + (filter === 'issue' ? ' p' : '')} href="?f=issue">রসিদ হয়নি</Link>
+              <Link className={'btn s' + (filter === 'issue' ? ' p' : '')} href="?f=issue">সমন্বয় বাকি</Link>
             </span>
           </div>
           <div className="scroll"><table className="tbl">

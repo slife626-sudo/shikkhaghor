@@ -12,14 +12,15 @@ import {
   bdParts, datesBetween, dayStatus, DEFAULT_SHIFT, distanceM, holidayMap, leaveWorkDays, type Shift,
 } from './staff-att-engine';
 import type { getInstitution } from './tenant';
+import { authSecret } from './secret';
+import { startAttempt } from './throttle';
 import { UserError } from './users';
 
 type Inst = NonNullable<Awaited<ReturnType<typeof getInstitution>>>;
 export type Member = typeof saMembers.$inferSelect;
 
-const secret = () => process.env.AUTH_SECRET || 'shikkhaghor-staff';
 const cookieName = (inst: Inst) => `sa_${inst.id.slice(0, 8)}`;
-const sign = (v: string) => createHmac('sha256', secret()).update('staff-att:' + v).digest('base64url').slice(0, 24);
+const sign = (v: string) => createHmac('sha256', authSecret()).update('staff-att:' + v).digest('base64url').slice(0, 24);
 
 /** মোবাইলে রাখা কুকি: কর্মী.PIN-সংস্করণ.মোবাইল-আইডি.স্বাক্ষর */
 async function readCookie(inst: Inst) {
@@ -59,8 +60,11 @@ export async function currentMember(inst: Inst): Promise<{ m: Member; via: 'devi
 /** কোড + PIN দিয়ে এই মোবাইল নিবন্ধন */
 export async function loginWithPin(inst: Inst, code: string, pin: string) {
   const [m] = await db.select().from(saMembers).where(and(eq(saMembers.institutionId, inst.id), eq(saMembers.code, code.trim()))).limit(1);
+  const t = await startAttempt('pin', m ? { id: m.id } : { typed: `${inst.id}:${code.trim()}` });
+  if (!t.ok) throw new UserError('অনেকবার ভুল হয়েছে — ১৫ মিনিট পরে চেষ্টা করুন, অথবা অফিসে যোগাযোগ করুন');
   // ভুল কোড আর ভুল PIN — একই বার্তা, যাতে কোড আন্দাজ করা না যায়
   if (!m || !m.pinHash || !(await bcrypt.compare(pin, m.pinHash))) throw new UserError('কোড বা PIN সঠিক নয়');
+  await t.success();
   if (!m.active) throw new UserError('আপনার হাজিরা অ্যাকাউন্ট বন্ধ আছে — অফিসে যোগাযোগ করুন');
   const lock = getConfig(inst.site, inst.type).staffAtt.deviceLock;
   const old = await readCookie(inst);

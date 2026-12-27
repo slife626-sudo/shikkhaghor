@@ -92,3 +92,10 @@ export const feedback = pgTable('feedback', {
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 }, (t) => [index('feedback_inst_status').on(t.institutionId, t.status, t.createdAt), index('feedback_guardian').on(t.guardianId)]);
+
+/* ---------- ভুল পাসওয়ার্ড/PIN-এর গণনা (neon-update-13.sql) ---------- */
+export const authAttempts = pgTable('auth_attempts', {
+  key: text('key').primaryKey(),
+  count: integer('count').notNull().default(0),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+}, (t) => [index('auth_attempts_expires').on(t.expiresAt)]);

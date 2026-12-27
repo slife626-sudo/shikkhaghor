@@ -6,6 +6,7 @@ type PDFDoc = { numPages: number; getPage: (n: number) => Promise<any>; destroy:
 /**
  * নিজস্ব PDF ভিউয়ার (pdf.js) — Google Drive-এর প্রিভিউ নয়।
  * পাতাগুলো স্ক্রলে চোখের সামনে এলে তবেই আঁকা হয়, তাই বড় PDF-ও দ্রুত খোলে।
+ * legacy সংস্করণ, যাতে পুরোনো মোবাইলের ব্রাউজারেও চলে (worker-ও একই — scripts/copy-pdf-worker.mjs)।
  * মোবাইল ব্রাউজারেও একইভাবে দেখায় (অনেক ফোনে iframe-এ PDF খোলে না, ডাউনলোড হয়ে যায়)।
  */
 export function PdfViewer({ src }: { src: string }) {
@@ -20,7 +21,7 @@ export function PdfViewer({ src }: { src: string }) {
     let loaded: PDFDoc | null = null;
     (async () => {
       try {
-        const pdfjs = await import('pdfjs-dist');
+        const pdfjs = (await import('pdfjs-dist/legacy/build/pdf.mjs')) as unknown as typeof import('pdfjs-dist');
         pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
         loaded = (await pdfjs.getDocument({ url: src, rangeChunkSize: 262144, disableAutoFetch: true }).promise) as unknown as PDFDoc;
         const p1 = await loaded.getPage(1);
