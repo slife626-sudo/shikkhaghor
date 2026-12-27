@@ -12,6 +12,7 @@ import { getConfig } from './config';
 import { isMissingTable, orEmpty } from './db-ready';
 import { takaInWords } from './finance-engine';
 import { bn, bnDate, taka } from './format';
+import { authSecret } from './secret';
 import { palette } from './site';
 import { waNumber, type ShareDoc } from './share-doc';
 import { voucherItems } from './voucher-extra';
@@ -24,13 +25,8 @@ import { voucherItems } from './voucher-extra';
 export type ShareKind = 'p' | 'v' | 'd' | 'b' | 'r';
 export const SHARE_KINDS: ShareKind[] = ['p', 'v', 'd', 'b', 'r'];
 
-function secret() {
-  const s = process.env.AUTH_SECRET;
-  if (!s || s.length < 32) throw new Error('AUTH_SECRET সেট করা নেই');
-  return s;
-}
 export function signShare(kind: ShareKind, id: string) {
-  return createHmac('sha256', secret()).update(`share:${kind}:${id}`).digest('base64url').slice(0, 22);
+  return createHmac('sha256', authSecret()).update(`share:${kind}:${id}`).digest('base64url').slice(0, 22);
 }
 export function verifyShare(kind: string, id: string, sig: string) {
   if (!SHARE_KINDS.includes(kind as ShareKind) || !/^[0-9a-f-]{36}$/i.test(id)) return false;

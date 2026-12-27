@@ -6,7 +6,6 @@ import '@/components/qpaper.css';
 import { instBase } from '@/lib/paths';
 import { answerKey, bnNum, mcqSet, SET_NAMES, sectionMarks, type McqBody, type QSection, type TextBody } from '@/lib/qpaper';
 import { loadPaper, type Item } from '@/lib/qpaper-server';
-import { qpFontClass } from '@/lib/qp-fonts';
 import { requireMember } from '@/lib/tenant';
 
 export const metadata = { title: 'প্রশ্নপত্র — প্রিন্ট' };
@@ -93,7 +92,7 @@ export default async function PrintPaper({ params, searchParams }: {
           <span className="sm mute">প্রিন্টের সময় "Background graphics" চালু, কাগজ A4, স্কেল 100%।</span>
         </div>
 
-        <div className={qpFontClass}>
+        <div className="qp-font">
           {sp.key ? (
             <div className="qp-paper">
               <Head set={null} />

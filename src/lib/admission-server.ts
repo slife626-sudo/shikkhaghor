@@ -5,10 +5,10 @@ import { and, eq } from 'drizzle-orm';
 import { db } from '@/db';
 import { admissionApplications, files } from '@/db/schema';
 import { FILE_MAX_BYTES } from './admission';
+import { authSecret } from './secret';
 import { UserError } from './users';
 
-const secret = () => process.env.AUTH_SECRET || 'shikkhaghor-admission';
-const sig = (id: string) => createHmac('sha256', secret()).update('admission:' + id).digest('hex').slice(0, 20);
+const sig = (id: string) => createHmac('sha256', authSecret()).update('admission:' + id).digest('hex').slice(0, 20);
 
 /** আবেদনের কপি দেখার লিংকের টোকেন — আবেদন নম্বর আন্দাজ করে অন্যের তথ্য দেখা যায় না */
 export const copyToken = (id: string) => `${id}.${sig(id)}`;

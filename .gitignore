@@ -1,0 +1,22 @@
+# প্যাকেজ ও বিল্ড
+node_modules/
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# গোপন তথ্য — কখনো GitHub-এ যাবে না
+.env
+.env.*
+!.env.example
+*.pem
+
+# npm install-এর সময় নিজে থেকে তৈরি হয় (scripts/copy-pdf-worker.mjs)
+public/pdf.worker.min.mjs
+
+# drizzle-kit generate-এর ফল
+drizzle/
+
+.vercel
+.DS_Store
+npm-debug.log*

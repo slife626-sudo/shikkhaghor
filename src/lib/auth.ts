@@ -5,6 +5,7 @@ import { cookies } from 'next/headers';
 import { cache } from 'react';
 import { db } from '@/db';
 import { users } from '@/db/schema';
+import { authSecret } from './secret';
 
 const COOKIE = 'sg_session';
 const MAX_AGE = 60 * 60 * 24 * 7; // ৭ দিন
@@ -12,9 +13,7 @@ const MAX_AGE = 60 * 60 * 24 * 7; // ৭ দিন
 export type Session = { uid: string; name: string; platform: boolean; mustChange: boolean };
 
 function key() {
-  const s = process.env.AUTH_SECRET;
-  if (!s || s.length < 32) throw new Error('AUTH_SECRET কমপক্ষে ৩২ অক্ষরের হতে হবে');
-  return new TextEncoder().encode(s);
+  return new TextEncoder().encode(authSecret());
 }
 
 /**

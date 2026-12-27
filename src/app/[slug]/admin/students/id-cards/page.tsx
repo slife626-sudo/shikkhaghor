@@ -1,5 +1,4 @@
 import { and, asc, eq } from 'drizzle-orm';
-import { Noto_Serif_Bengali } from 'next/font/google';
 import Link from 'next/link';
 import { db } from '@/db';
 import { classes, sections, students } from '@/db/schema';
@@ -18,7 +17,6 @@ import { saveIdCard } from './actions';
 export const metadata = { title: 'আইডি কার্ড' };
 
 /** কার্ডের ছোট লেখায় সংখ্যা (বিশেষ করে ১) স্পষ্ট রাখতে Noto Serif Bengali — সাইটের বাকি অংশ আগের ফন্টেই */
-const cardFont = Noto_Serif_Bengali({ subsets: ['bengali', 'latin'], weight: ['500', '600', '700', '800'], display: 'swap' });
 
 const EN_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -89,7 +87,7 @@ export default async function IdCards({ params, searchParams }: {
           </details>
         )}
 
-        <div className={`idc-sheet ${cardFont.className}`}>
+        <div className="idc-sheet font-serif-bn">
           {list.map((s) => {
             const name = en ? s.nameEn || s.name : s.name;
             const rows: [string, string][] = [

@@ -15,7 +15,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     <main style={{ maxWidth: 420, margin: '0 auto', padding: '64px 20px' }}>
       <div className="card">
         <h1>লগইন</h1>
-        {sp.e && <p className="alert bad">মোবাইল/ইমেইল বা পাসওয়ার্ড মেলেনি।</p>}
+        {sp.e && <p className="alert bad">{sp.e === 'wait' ? 'অনেকবার ভুল হয়েছে — ১৫ মিনিট পরে আবার চেষ্টা করুন, অথবা অ্যাডমিনকে পাসওয়ার্ড রিসেট করতে বলুন।' : 'মোবাইল/ইমেইল বা পাসওয়ার্ড মেলেনি।'}</p>}
         {sp.suspended && <p className="alert bad">এই প্রতিষ্ঠানের অ্যাকাউন্ট সাময়িকভাবে বন্ধ। প্ল্যাটফর্মের সাথে যোগাযোগ করুন।</p>}
         <form action={login} className="fg" style={{ gridTemplateColumns: '1fr' }}>
           <input type="hidden" name="next" value={sp.next ?? ''} />

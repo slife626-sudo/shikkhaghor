@@ -4,13 +4,14 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { db, withTx } from '@/db';
-import { admissionApplications, guardians, invoices, memberships, payments, students, users } from '@/db/schema';
+import { admissionApplications, guardians, invoices, payments, students } from '@/db/schema';
 import { getConfig } from '@/lib/config';
 import { collectPayment } from '@/lib/fees';
 import { createStudent, studentSchema, updateStudent } from '@/lib/students';
 import { need, permsFor } from '@/lib/perms-server';
 import { requireMember } from '@/lib/tenant';
-import { errorText, hashPassword, passwordSchema, setPassword, UserError } from '@/lib/users';
+import { errorText, passwordSchema, setPassword, UserError } from '@/lib/users';
+import { linkGuardianLogin, onlyGuardian } from '@/lib/guardian-login';
 import { instBase } from '@/lib/paths';
 
 function back(slug: string, path: string, error: string) {
@@ -93,33 +94,12 @@ export async function enableGuardianLogin(slug: string, studentId: string, fd: F
     const s = await db.query.students.findFirst({ where: and(eq(students.id, studentId), eq(students.institutionId, inst.id)), with: { guardian: true } });
     if (!s) throw new UserError('শিক্ষার্থী পাওয়া যায়নি');
     const g = s.guardian;
-    let u = await db.query.users.findFirst({ where: eq(users.phone, g.phone) });
-    const password = String(fd.get('password') ?? '');
-    if (!u) {
-      passwordSchema.parse(password);
-      [u] = await db.insert(users).values({ name: g.name, phone: g.phone, passwordHash: await hashPassword(password), mustChangePassword: true }).returning();
-      msg = 'guardian-new';
-    } else if (password && !g.userId && (await onlyGuardian(u.id))) {
-      // শুধু অভিভাবক হিসেবে থাকা অ্যাকাউন্ট — অ্যাডমিন পাসওয়ার্ড রিসেট করতে পারেন
-      await setPassword(u.id, passwordSchema.parse(password), true);
-      msg = 'guardian-reset';
-    } else {
-      msg = 'guardian-linked';
-    }
-    await db.update(guardians).set({ userId: u.id }).where(eq(guardians.id, g.id));
+    msg = `guardian-${await linkGuardianLogin(g, String(fd.get('password') ?? ''), inst.id)}`;
   } catch (e) {
     error = errorText(e);
   }
   if (error) back(slug, `/${studentId}`, error);
   redirect(`${instBase(slug)}/admin/students/${studentId}?ok=${msg}`);
-}
-
-/** এই অ্যাকাউন্ট কি শুধু অভিভাবকের (কোনো প্রতিষ্ঠানের কর্মী বা প্ল্যাটফর্ম মালিক নয়)? */
-async function onlyGuardian(userId: string) {
-  const u = await db.query.users.findFirst({ where: eq(users.id, userId) });
-  if (!u || u.isPlatformAdmin) return false;
-  const m = await db.query.memberships.findFirst({ where: eq(memberships.userId, userId) });
-  return !m;
 }
 
 /** অভিভাবকের পাসওয়ার্ড রিসেট (শুধু-অভিভাবক অ্যাকাউন্টের ক্ষেত্রে) */
@@ -129,7 +109,7 @@ export async function resetGuardianPassword(slug: string, studentId: string, fd:
   try {
     const s = await db.query.students.findFirst({ where: and(eq(students.id, studentId), eq(students.institutionId, inst.id)), with: { guardian: true } });
     if (!s?.guardian.userId) throw new UserError('অভিভাবকের লগইন চালু করা নেই');
-    if (!(await onlyGuardian(s.guardian.userId))) throw new UserError('এই নম্বরের অ্যাকাউন্টটি কর্মীরও — পাসওয়ার্ড "কর্মচারী ও লগইন" বা প্ল্যাটফর্ম থেকে রিসেট করুন');
+    if (!(await onlyGuardian(s.guardian.userId, inst.id))) throw new UserError('এই নম্বরের অ্যাকাউন্টটি কর্মীর, অথবা অন্য প্রতিষ্ঠানেও যুক্ত — পাসওয়ার্ড "কর্মচারী ও লগইন" পাতা থেকে বা সিস্টেম পরিচালক রিসেট করবেন');
     await setPassword(s.guardian.userId, passwordSchema.parse(fd.get('password')), true);
   } catch (e) {
     error = errorText(e);
@@ -154,7 +134,7 @@ export async function takePayment(slug: string, fd: FormData) {
   let paymentId = '';
   let error = '';
   try {
-    const pay = await collectPayment({ institutionId: inst.id, ...p.data, invoiceIds, userId: session.uid });
+    const pay = await collectPayment({ institutionId: inst.id, ...p.data, invoiceIds, userId: session.uid, extra: 'reject' });
     paymentId = pay.id;
   } catch (e) {
     error = e instanceof Error ? e.message : 'আদায় করা যায়নি';

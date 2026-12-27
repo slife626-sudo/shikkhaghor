@@ -10,6 +10,7 @@ import { instBase } from '@/lib/paths';
 import { addLeave, hashPin } from '@/lib/staff-att';
 import { toMin } from '@/lib/staff-att-engine';
 import { requireMember } from '@/lib/tenant';
+import { clearAttempts } from '@/lib/throttle';
 import { errorText, UserError } from '@/lib/users';
 
 const BN = '০১২৩৪৫৬৭৮৯';
@@ -137,6 +138,7 @@ export async function saveMember(slug: string, fd: FormData) {
     if (id) {
       const patch = pin ? { ...v, pinHash: await hashPin(pin), pinVersion: sql`${saMembers.pinVersion} + 1` } : v;
       await db.update(saMembers).set(patch).where(and(eq(saMembers.id, id), eq(saMembers.institutionId, inst.id)));
+      if (pin) await clearAttempts('pin', id);
       return pin ? 'সেভ হয়েছে — নতুন PIN দিয়ে আবার লগইন করতে হবে' : 'সেভ হয়েছে';
     }
     await db.insert(saMembers).values({ ...v, institutionId: inst.id, pinHash: await hashPin(pin) });
@@ -149,6 +151,7 @@ export async function resetDevice(slug: string, id: string) {
   await run(slug, '/members', async ({ inst }) => {
     await db.update(saMembers).set({ deviceId: null, pinVersion: sql`${saMembers.pinVersion} + 1` })
       .where(and(eq(saMembers.id, id), eq(saMembers.institutionId, inst.id)));
+    if (uuid(id)) await clearAttempts('pin', id);
     return 'মোবাইল রিসেট হয়েছে — কর্মী নতুন মোবাইলে কোড ও PIN দিয়ে লগইন করবেন';
   });
 }
