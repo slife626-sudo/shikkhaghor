@@ -1,15 +1,14 @@
-import { Noto_Serif_Bengali } from 'next/font/google';
 import Link from 'next/link';
 import { MIcon, MobileTabBar, type MSheetItem } from '@/components/MobileTabBar';
 import { getConfig } from '@/lib/config';
 import { bn } from '@/lib/format';
 import { instBase } from '@/lib/paths';
+import { preloadFonts } from '@/lib/preload-fonts';
 import { httpsUrl, officialLinks, palette } from '@/lib/site';
 import type { getInstitution } from '@/lib/tenant';
 import { term } from '@/lib/terms';
 import './site.css';
 
-const serif = Noto_Serif_Bengali({ subsets: ['bengali'], weight: ['600', '700', '800'], variable: '--font-serif', display: 'swap' });
 
 type Inst = NonNullable<Awaited<ReturnType<typeof getInstitution>>>;
 
@@ -61,8 +60,9 @@ export function SiteFrame({ inst, children, active }: { inst: Inst; children: Re
     ...(links.length ? [{ title: 'দরকারি লিংক', items: links.slice(0, 4).map(([l, u]) => it(u, l, 'g', true)) }] : []),
   ];
 
+  preloadFonts('noto-serif-bengali-bengali-var');
   return (
-    <div className={`ws ${serif.variable}${mobile ? ' ma-site' : ''}`} style={{ ['--acc' as string]: p.acc, ['--acc-d' as string]: p.dark, ['--acc-s' as string]: p.soft }}>
+    <div className={`ws${mobile ? ' ma-site' : ''}`} style={{ ['--acc' as string]: p.acc, ['--acc-d' as string]: p.dark, ['--acc-s' as string]: p.soft }}>
       <div className="ws-top">
         <div className="ws-in">
           {inst.phone && <a href={`tel:${inst.phone}`}>☎ {bn(inst.phone)}</a>}

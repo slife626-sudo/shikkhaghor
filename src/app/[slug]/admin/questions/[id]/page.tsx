@@ -12,7 +12,6 @@ import { bn } from '@/lib/format';
 import { instBase } from '@/lib/paths';
 import { KIND_LABEL, KINDS, paperTotal, preview, SET_NAMES, sectionMarks } from '@/lib/qpaper';
 import { canEdit, loadPaper, STATUS_LABEL } from '@/lib/qpaper-server';
-import { qpFontClass } from '@/lib/qp-fonts';
 import { getCurrentYear, requireMember } from '@/lib/tenant';
 import { addFromBank, addNew, deletePaper, editItem, moveItem, savePaperHead, saveSections, setPaperStatus } from '../actions';
 
@@ -123,7 +122,7 @@ export default async function PaperEditor({ params, searchParams }: {
                 <span className="sm mute">{bn(list.length)}টি প্রশ্ন{s.answer ? ` · যেকোনো ${bn(s.answer)}টি` : ''} · নম্বর {bn(sectionMarks(s, list.map((i) => i.marks)))}</span>
               </div>
               {s.note && <p className="sm mute" style={{ margin: '4px 0 0' }}>{s.note}</p>}
-              <div className={qpFontClass}>
+              <div className="qp-font">
                 {list.map((it, i) => (
                   <div key={it.id} className="qp-item" id={`i-${it.id}`}>
                     {sp.edit === it.id && editable ? (

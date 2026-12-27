@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { ImageResponse } from 'next/og';
 import { palette } from '@/lib/site';
 import { getInstitution } from '@/lib/tenant';
@@ -19,18 +21,9 @@ async function logoData(logo: { url: string | null; mime: string } | null | unde
   } catch { return null; }
 }
 
-/** বাংলা অক্ষরের জন্য শুধু সেই অক্ষরটুকুর ফন্ট (Google Fonts) — না পেলে null */
-async function letterFont(ch: string) {
-  try {
-    const css = await fetch(`https://fonts.googleapis.com/css2?family=Noto+Serif+Bengali:wght@700&text=${encodeURIComponent(ch)}`, {
-      signal: AbortSignal.timeout(5000), next: { revalidate: 604800 },
-    } as RequestInit).then((r) => r.text());
-    const src = css.match(/src:\s*url\(([^)]+)\)\s*format\('(?:opentype|truetype)'\)/)?.[1];
-    if (!src) return null;
-    const r = await fetch(src, { signal: AbortSignal.timeout(5000) });
-    return r.ok ? await r.arrayBuffer() : null;
-  } catch { return null; }
-}
+/** বাংলা অক্ষরের ফন্ট (src/fonts) — একবার পড়লেই চলে */
+let bnFont: Promise<Buffer> | undefined;
+const letterFont = () => (bnFont ??= readFile(join(process.cwd(), 'src/fonts/noto-serif-bengali-700.woff')));
 
 export async function GET(req: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -44,8 +37,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   const logo = await logoData(inst.logo);
 
   let ch = inst.name.trim()[0] ?? 'শ';
-  const font = logo ? null : await letterFont(ch);
-  if (!logo && !font) ch = (slug[0] ?? 'S').toUpperCase(); // ফন্ট না পেলে ইংরেজি অক্ষর
+  const bengali = /[\u0980-\u09ff]/.test(ch);
+  const font = !logo && bengali ? await letterFont().catch(() => null) : null;
+  // বাংলা বা ইংরেজি অক্ষর না হলে (বা ফন্ট না পেলে) ঠিকানার প্রথম ইংরেজি অক্ষর
+  if (!font && !/[a-z0-9]/i.test(ch)) ch = slug[0] ?? 'S';
+  if (!font) ch = ch.toUpperCase();
 
   const inner = Math.round(size * (mask ? 0.56 : 0.7));
   return new ImageResponse(

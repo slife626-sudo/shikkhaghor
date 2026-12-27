@@ -1,8 +1,7 @@
 import type { Metadata } from 'next';
-import { Hind_Siliguri } from 'next/font/google';
+import { preloadFonts } from '@/lib/preload-fonts';
+import './fonts.css';
 import './globals.css';
-
-const hind = Hind_Siliguri({ subsets: ['bengali', 'latin'], weight: ['400', '500', '600', '700'], variable: '--font-bn' });
 
 export const metadata: Metadata = {
   title: { default: 'শিক্ষাঘর', template: '%s · শিক্ষাঘর' },
@@ -10,8 +9,9 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  preloadFonts('hind-siliguri-bengali-400', 'hind-siliguri-bengali-600');
   return (
-    <html lang="bn" className={hind.variable}>
+    <html lang="bn">
       <body>{children}</body>
     </html>
   );

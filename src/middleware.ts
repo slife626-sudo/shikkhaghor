@@ -29,5 +29,5 @@ export function middleware(req: NextRequest) {
 
 export const config = {
   // স্ট্যাটিক ফাইল, API, ফাইল-রুট আর Next-এর নিজের পথ বাদ
-  matcher: ['/((?!_next/|api/|f/|favicon.ico|pdf.worker.min.mjs).*)'],
+  matcher: ['/((?!_next/|api/|f/|fonts/|favicon.ico|pdf.worker.min.mjs).*)'],
 };
